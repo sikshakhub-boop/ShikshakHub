@@ -1,0 +1,8 @@
+{
+  "name": "SikshakHub",
+  "description": "Nepal's dedicated digital platform for government and private teachers, Shikshak Sewa Aayog (TSC) aspirants, students, and schools.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+
+
