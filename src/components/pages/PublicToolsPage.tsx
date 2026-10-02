@@ -40,6 +40,7 @@ import {
   FREE_TOOL_CATEGORIES,
   FreeToolItem,
 } from '../../data/freeToolsData';
+import { TeacherLicenseEligibilityPage } from './TeacherLicenseEligibilityPage';
 
 interface PublicToolsPageProps {
   language: 'np' | 'en';
@@ -66,25 +67,34 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
     | 'tsc-result'
     | null
   >(() => {
-    if (typeof window !== 'undefined' && window.location.hash.includes('tool=')) {
-      const match = window.location.hash.match(/tool=([a-z-]+)/);
-      if (match) {
-        const id = match[1];
-        if (
-          [
-            'salary',
-            'edcu',
-            'license-eligibility',
-            'pension',
-            'gpa',
-            'lesson-plan',
-            'age-calculator',
-            'pass-marks',
-            'tsc-exam-center',
-            'tsc-result',
-          ].includes(id)
-        ) {
-          return id as any;
+    if (typeof window !== 'undefined') {
+      const h = window.location.hash;
+      if (
+        h.includes('nepal-government-teacher-license-eligibility-checker') ||
+        h.includes('license-eligibility')
+      ) {
+        return 'license-eligibility';
+      }
+      if (h.includes('tool=')) {
+        const match = h.match(/tool=([a-z-]+)/);
+        if (match) {
+          const id = match[1];
+          if (
+            [
+              'salary',
+              'edcu',
+              'license-eligibility',
+              'pension',
+              'gpa',
+              'lesson-plan',
+              'age-calculator',
+              'pass-marks',
+              'tsc-exam-center',
+              'tsc-result',
+            ].includes(id)
+          ) {
+            return id as any;
+          }
         }
       }
     }
@@ -93,13 +103,18 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
 
   const workspaceRef = useRef<HTMLDivElement>(null);
   const directoryRef = useRef<HTMLDivElement>(null);
-  const requestFormRef = useRef<HTMLFormElement>(null);
 
-  // Listen to hashchange if navigated via navbar mega menu while already on tools page
+  // Listen to hashchange if navigated via navbar mega menu or deep links
   useEffect(() => {
     const handleHash = () => {
-      if (window.location.hash.includes('tool=')) {
-        const match = window.location.hash.match(/tool=([a-z-]+)/);
+      const h = window.location.hash;
+      if (
+        h.includes('nepal-government-teacher-license-eligibility-checker') ||
+        h.includes('license-eligibility')
+      ) {
+        setActiveTool('license-eligibility');
+      } else if (h.includes('tool=')) {
+        const match = h.match(/tool=([a-z-]+)/);
         if (match) {
           const id = match[1];
           if (
@@ -119,7 +134,10 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
             setActiveTool(id as any);
           }
         }
-      } else if (!window.location.hash.includes('tool=')) {
+      } else if (
+        !h.includes('tool=') &&
+        !h.includes('nepal-government-teacher-license-eligibility-checker')
+      ) {
         setActiveTool(null);
       }
     };
@@ -129,7 +147,9 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
 
   const handleSelectTool = (toolId: typeof activeTool) => {
     setActiveTool(toolId);
-    if (toolId) {
+    if (toolId === 'license-eligibility') {
+      window.location.hash = 'free-tools/nepal-government-teacher-license-eligibility-checker';
+    } else if (toolId) {
       window.location.hash = `tools?tool=${toolId}`;
     } else {
       window.location.hash = 'tools';
@@ -474,7 +494,7 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
 
   const handleSuggestTool = (toolTitle: string) => {
     setRequestToolName(toolTitle);
-    requestFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    window.location.hash = 'contact';
   };
 
   // =========================================================================
@@ -526,17 +546,32 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
     }
   };
 
+  if (activeTool === 'license-eligibility') {
+    return (
+      <TeacherLicenseEligibilityPage
+        language={language}
+        onNavigate={(view) => {
+          if (view === 'tools') {
+            handleSelectTool(null);
+          } else {
+            onNavigate(view);
+          }
+        }}
+      />
+    );
+  }
+
   return (
     <div className="bg-[#f5f7fb] dark:bg-slate-950 min-h-screen pb-20 font-sans text-slate-900 dark:text-slate-100">
       {/* ===================================================================== */}
-      {/* 1. HERO BANNER & STATS (Matching PublicResourcesPage & BlogPage layout)*/}
+      {/* 1. HERO BANNER & STATS (Matching Navbar alignment)                   */}
       {/* ===================================================================== */}
-      <section className="bg-gradient-to-b from-emerald-950 via-slate-900 to-slate-900 text-white py-14 px-4 sm:px-6 lg:px-8 border-b border-slate-800 relative overflow-hidden">
+      <section className="bg-gradient-to-b from-emerald-950 via-slate-900 to-slate-900 text-white py-12 border-b border-slate-800 relative overflow-hidden">
         {/* Background Subtle Gradient Blobs */}
         <div className="absolute top-0 right-1/4 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-10 left-1/3 w-80 h-80 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="max-w-7xl mx-auto relative z-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           {/* Breadcrumb Bar */}
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-emerald-300 mb-3">
             <button
@@ -616,7 +651,6 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
                     <h2 className="text-base sm:text-lg font-black text-white truncate">
                       {activeTool === 'salary' && 'शिक्षक तलब क्याल्कुलेटर (Teacher Salary Calculator 2081/82)'}
                       {activeTool === 'edcu' && 'EDCU ७७ जिल्ला सम्पर्क निर्देशिका (77 District Directory)'}
-                      {activeTool === 'license-eligibility' && 'शिक्षक लाइसेन्स योग्यता जाँच (License Eligibility Checker)'}
                       {activeTool === 'pension' && 'शिक्षक पेन्सन तथा उपदान हिसाब (Retirement & Pension Estimator)'}
                       {activeTool === 'gpa' && 'अक्षराङ्कन GPA क्याल्कुलेटर (Letter Grading GPA Calculator)'}
                       {activeTool === 'lesson-plan' && 'डिजिटल दैनिक पाठ योजना ढाँचा (Lesson Plan Generator)'}
@@ -920,113 +954,7 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
                 </div>
               )}
 
-              {/* TOOL 3: LICENSE ELIGIBILITY */}
-              {activeTool === 'license-eligibility' && (
-                <div className="space-y-6">
-                  <div className="pb-4 border-b border-slate-200 dark:border-slate-800">
-                    <h3 className="text-xl font-extrabold text-slate-900 dark:text-white">
-                      शिक्षक अध्यापन अनुमति पत्र (License) योग्यता परीक्षक
-                    </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      शिक्षक सेवा आयोगको नियमानुसार आफ्नो शैक्षिक योग्यता र तालिमको आधारमा लाइसेन्स योग्यता जाँच्नुहोस्
-                    </p>
-                  </div>
 
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div className="space-y-4 bg-slate-50 dark:bg-slate-800/40 p-5 rounded-2xl border border-slate-200 dark:border-slate-700">
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                          आकांक्षा गरेको तह (Target Level)
-                        </label>
-                        <select
-                          value={targetLevel}
-                          onChange={(e) => setTargetLevel(e.target.value as any)}
-                          className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl"
-                        >
-                          <option value="primary">प्राथमिक तह (कक्षा १-५)</option>
-                          <option value="lower_sec">निम्न माध्यमिक तह (कक्षा ६-८)</option>
-                          <option value="secondary">माध्यमिक तह (कक्षा ९-१२)</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                          उच्चतम शैक्षिक योग्यता (Education Level)
-                        </label>
-                        <select
-                          value={educationLevel}
-                          onChange={(e) => setEducationLevel(e.target.value as any)}
-                          className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl"
-                        >
-                          <option value="plus2">कक्षा १२ / प्रवीणता प्रमाणपत्र तह (10+2 / PCL)</option>
-                          <option value="bachelor">स्नातक तह (Bachelor Degree / B.A., B.Sc., B.Ed.)</option>
-                          <option value="master">स्नातकोत्तर वा सोभन्दा माथि (Master Degree)</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                          अध्ययन संकाय (Faculty)
-                        </label>
-                        <select
-                          value={faculty}
-                          onChange={(e) => setFaculty(e.target.value as any)}
-                          className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl"
-                        >
-                          <option value="education">शिक्षा शास्त्र संकाय (Faculty of Education - B.Ed)</option>
-                          <option value="science">विज्ञान तथा प्रविधि संकाय (Science - B.Sc)</option>
-                          <option value="management">व्यवस्थापन संकाय (Management - B.B.S / B.B.A)</option>
-                          <option value="humanities">मानविकी तथा सामाजिक शास्त्र (Humanities - B.A)</option>
-                          <option value="other">अन्य संकाय (Other Faculties)</option>
-                        </select>
-                      </div>
-
-                      <div className="pt-2">
-                        <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-300">
-                          <input
-                            type="checkbox"
-                            checked={hasPedagogyTraining}
-                            onChange={(e) => setHasPedagogyTraining(e.target.checked)}
-                            className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500"
-                          />
-                          <span>१० महिने शिक्षक तालिम (१० Months Teacher Training) प्राप्त भएको छ</span>
-                        </label>
-                      </div>
-                    </div>
-
-                    <div className={`p-6 rounded-2xl border flex flex-col justify-between ${
-                      licenseEvaluation.eligible
-                        ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800'
-                        : 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800'
-                    }`}>
-                      <div>
-                        <div className="flex items-center gap-2.5">
-                          {licenseEvaluation.eligible ? (
-                            <CheckCircle2 className="w-7 h-7 text-emerald-600" />
-                          ) : (
-                            <XCircle className="w-7 h-7 text-rose-600" />
-                          )}
-                          <h4 className="text-lg font-black text-slate-900 dark:text-white">
-                            {licenseEvaluation.eligible ? 'लाइसेन्स परीक्षाका लागि योग्य (Eligible)' : 'तत्काल योग्य छैन (Not Yet Eligible)'}
-                          </h4>
-                        </div>
-                        <p className="mt-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-medium">
-                          {licenseEvaluation.reason}
-                        </p>
-                      </div>
-
-                      <div className="mt-6 pt-4 border-t border-slate-200/60 dark:border-slate-800/80">
-                        <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                          सुझाव / अर्को कदम:
-                        </span>
-                        <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-1">
-                          {licenseEvaluation.recommendation}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
 
               {/* TOOL 4: PENSION & RETIREMENT */}
               {activeTool === 'pension' && (
@@ -1601,157 +1529,6 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
               </button>
             </div>
           )}
-        </section>
-      </div>
-
-      {/* ===================================================================== */}
-      {/* 4. REQUEST A TOOL SECTION (Identical to sikshakhub.com sh-request)   */}
-      {/* ===================================================================== */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16">
-        <section
-          aria-labelledby="sh-request-title"
-          className="bg-gradient-to-br from-[#eaf2ff] via-[#edf4ff] to-[#f5f7fb] dark:from-slate-900 dark:via-blue-950/40 dark:to-slate-900 rounded-3xl border border-blue-200/80 dark:border-blue-900/60 p-6 sm:p-12 shadow-sm"
-        >
-          <div className="max-w-2xl mx-auto text-center space-y-3 mb-8">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-600/10 text-blue-700 dark:text-blue-300 text-xs font-bold">
-              <span>सुझाव तथा माग</span>
-            </div>
-            <h2
-              id="sh-request-title"
-              className="text-2xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight"
-            >
-              अर्को कुन उपकरण बनाऔँ?
-            </h2>
-            <p className="text-xs sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-              तपाईंको दैनिक शिक्षण, अध्ययन वा विद्यालय प्रशासनको समय बचाउने tool सुझाव पठाउनुहोस्। धेरै माग भएको उपयोगी tool लाई प्राथमिकता दिइनेछ।
-            </p>
-          </div>
-
-          {requestSubmitted && (
-            <div className="max-w-xl mx-auto mb-6 p-4 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700 text-center text-sm font-bold flex items-center justify-center gap-2">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-              <span>धन्यवाद! तपाईंको tool सुझाव प्राप्त भयो। हामी छिट्टै यसको निर्माण सुरु गर्नेछौं।</span>
-            </div>
-          )}
-
-          <form
-            ref={requestFormRef}
-            onSubmit={handleRequestSubmit}
-            className="max-w-4xl mx-auto bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
-          >
-            {/* Name */}
-            <fieldset className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20">
-              <legend className="px-2 text-[11px] font-extrabold text-slate-600 dark:text-slate-400">
-                नाम *
-              </legend>
-              <input
-                type="text"
-                required
-                value={requestName}
-                onChange={(e) => setRequestName(e.target.value)}
-                placeholder="तपाईंको नाम"
-                className="w-full px-2 py-1 text-sm bg-transparent outline-none text-slate-900 dark:text-white"
-              />
-            </fieldset>
-
-            {/* Email */}
-            <fieldset className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20">
-              <legend className="px-2 text-[11px] font-extrabold text-slate-600 dark:text-slate-400">
-                इमेल *
-              </legend>
-              <input
-                type="email"
-                required
-                value={requestEmail}
-                onChange={(e) => setRequestEmail(e.target.value)}
-                placeholder="name@example.com"
-                className="w-full px-2 py-1 text-sm bg-transparent outline-none text-slate-900 dark:text-white"
-              />
-            </fieldset>
-
-            {/* Phone */}
-            <fieldset className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20">
-              <legend className="px-2 text-[11px] font-extrabold text-slate-600 dark:text-slate-400">
-                फोन नम्बर
-              </legend>
-              <input
-                type="tel"
-                value={requestPhone}
-                onChange={(e) => setRequestPhone(e.target.value)}
-                placeholder="९८xxxxxxxx"
-                className="w-full px-2 py-1 text-sm bg-transparent outline-none text-slate-900 dark:text-white"
-              />
-            </fieldset>
-
-            {/* Role */}
-            <fieldset className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20">
-              <legend className="px-2 text-[11px] font-extrabold text-slate-600 dark:text-slate-400">
-                तपाईंको भूमिका
-              </legend>
-              <select
-                value={requestRole}
-                onChange={(e) => setRequestRole(e.target.value)}
-                className="w-full px-2 py-1 text-sm bg-transparent outline-none text-slate-900 dark:text-white"
-              >
-                <option value="शिक्षक">शिक्षक (Teacher)</option>
-                <option value="विद्यार्थी">विद्यार्थी (Student)</option>
-                <option value="प्रधानाध्यापक">प्रधानाध्यापक (Principal)</option>
-                <option value="शिक्षक सेवा तयारीकर्ता">शिक्षक सेवा तयारीकर्ता (TSC Aspirant)</option>
-                <option value="अन्य">अन्य (Other)</option>
-              </select>
-            </fieldset>
-
-            {/* Tool Name */}
-            <fieldset className="sm:col-span-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20">
-              <legend className="px-2 text-[11px] font-extrabold text-slate-600 dark:text-slate-400">
-                कस्तो उपकरण चाहिन्छ? *
-              </legend>
-              <input
-                type="text"
-                required
-                value={requestToolName}
-                onChange={(e) => setRequestToolName(e.target.value)}
-                placeholder="जस्तै: हाजिरी प्रतिशत क्याल्कुलेटर, परीक्षा रुटिन मेकर"
-                className="w-full px-2 py-1 text-sm bg-transparent outline-none text-slate-900 dark:text-white"
-              />
-            </fieldset>
-
-            {/* Problem */}
-            <fieldset className="sm:col-span-2 lg:col-span-3 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20">
-              <legend className="px-2 text-[11px] font-extrabold text-slate-600 dark:text-slate-400">
-                यसले कुन समस्या समाधान गर्नुपर्छ? *
-              </legend>
-              <textarea
-                required
-                rows={3}
-                value={requestProblem}
-                onChange={(e) => setRequestProblem(e.target.value)}
-                placeholder="यस उपकरणले तपाईंको कुन दैनिक काम सजिलो बनाउँछ? छोटकरीमा लेख्नुहोस्..."
-                className="w-full px-2 py-1 text-sm bg-transparent outline-none text-slate-900 dark:text-white resize-y"
-              />
-            </fieldset>
-
-            {/* Submit */}
-            <div className="sm:col-span-2 lg:col-span-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                सीधै इमेल पठाउन चाहनुहुन्छ?{' '}
-                <a
-                  href={`mailto:sikshakhub@gmail.com?subject=नयाँ Tool अनुरोध: ${encodeURIComponent(requestToolName)}`}
-                  className="text-blue-600 dark:text-blue-400 font-bold hover:underline"
-                >
-                  sikshakhub@gmail.com
-                </a>
-              </p>
-
-              <button
-                type="submit"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm transition-all shadow-md cursor-pointer"
-              >
-                <span>Tool अनुरोध पठाउनुहोस्</span>
-                <Send className="w-4 h-4" />
-              </button>
-            </div>
-          </form>
         </section>
       </div>
 

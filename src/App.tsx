@@ -79,7 +79,12 @@ export default function App() {
       let hash = window.location.hash.replace('#', '');
       if (hash.startsWith('blog')) hash = 'blog';
       if (hash.startsWith('resources')) hash = 'resources';
-      if (hash.startsWith('tools')) hash = 'tools';
+      if (
+        hash.startsWith('tools') ||
+        hash.startsWith('free-tools') ||
+        hash.includes('nepal-government-teacher-license-eligibility-checker')
+      )
+        hash = 'tools';
       if (hash === 'privacy') hash = 'privacy-policy';
       if (['home', 'tools', 'resources', 'about', 'blog', 'contact', 'disclaimer', 'privacy-policy', 'login', 'register', 'dashboard'].includes(hash)) {
         setCurrentView(hash as WebsiteView);
