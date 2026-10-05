@@ -12,6 +12,9 @@ import { AboutUsPage } from './components/pages/AboutUsPage';
 import { BlogPage } from './components/pages/BlogPage';
 import { DisclaimerPage } from './components/pages/DisclaimerPage';
 import { PrivacyPolicyPage } from './components/pages/PrivacyPolicyPage';
+import { TermsAndConditionsPage } from './components/pages/TermsAndConditionsPage';
+import { TscOmrSheetPage } from './components/pages/TscOmrSheetPage';
+import { TscAnnualCalendarPage } from './components/pages/TscAnnualCalendarPage';
 import { User, WebsiteView } from './types';
 import { DEMO_EDUCATOR } from './data/mockData';
 import { Language } from './data/translations';
@@ -19,13 +22,16 @@ import { Language } from './data/translations';
 export default function App() {
   const VIEW_TO_PATH: Record<WebsiteView, string> = {
     home: '',
-    tools: 'free-tools',
+    tools: 'free-tools/',
     resources: 'resources',
     about: 'about-us',
     blog: 'blog',
     contact: 'contact',
     disclaimer: 'disclaimer',
     'privacy-policy': 'privacy-policy',
+    terms: 'terms-and-conditions/',
+    'tsc-omr-sheet': 'tsc-omr-sheet/',
+    'tsc-annual-calendar': 'teacher-service-commision-annual-calendar/',
     login: 'login',
     register: 'register',
     dashboard: 'dashboard',
@@ -34,9 +40,9 @@ export default function App() {
   // Helper to extract view from pathname or hash
   const getViewFromUrl = (): WebsiteView => {
     if (typeof window === 'undefined') return 'home';
-    const path = window.location.pathname.replace(/\/$/, '');
+    const path = window.location.pathname;
     const cleanPath = path.startsWith('/en') ? path.replace(/^\/en/, '') : path;
-    const pathSegment = cleanPath.replace(/^\//, '');
+    const pathSegment = cleanPath.replace(/^\//, '').replace(/\/$/, '');
 
     if (pathSegment === 'about-us' || pathSegment === 'about') return 'about';
     if (pathSegment === 'free-tools' || pathSegment === 'tools') return 'tools';
@@ -45,6 +51,14 @@ export default function App() {
     if (pathSegment === 'contact') return 'contact';
     if (pathSegment === 'disclaimer') return 'disclaimer';
     if (pathSegment === 'privacy-policy' || pathSegment === 'privacy') return 'privacy-policy';
+    if (pathSegment === 'terms-and-conditions' || pathSegment === 'terms') return 'terms';
+    if (pathSegment === 'tsc-omr-sheet' || pathSegment === 'omr-sheet' || pathSegment === 'omr') return 'tsc-omr-sheet';
+    if (
+      pathSegment === 'teacher-service-commision-annual-calendar' ||
+      pathSegment === 'teacher-service-commission-annual-calendar' ||
+      pathSegment === 'tsc-calendar' ||
+      pathSegment === 'annual-calendar'
+    ) return 'tsc-annual-calendar';
     if (pathSegment === 'login') return 'login';
     if (pathSegment === 'register') return 'register';
     if (pathSegment === 'dashboard') return 'dashboard';
@@ -57,6 +71,14 @@ export default function App() {
     if (hash === 'contact') return 'contact';
     if (hash === 'disclaimer') return 'disclaimer';
     if (hash === 'privacy-policy' || hash === 'privacy') return 'privacy-policy';
+    if (hash === 'terms-and-conditions' || hash === 'terms') return 'terms';
+    if (hash === 'tsc-omr-sheet' || hash === 'omr-sheet' || hash === 'omr') return 'tsc-omr-sheet';
+    if (
+      hash === 'teacher-service-commision-annual-calendar' ||
+      hash === 'teacher-service-commission-annual-calendar' ||
+      hash === 'tsc-calendar' ||
+      hash === 'annual-calendar'
+    ) return 'tsc-annual-calendar';
 
     return 'home';
   };
@@ -280,6 +302,27 @@ export default function App() {
 
             {currentView === 'privacy-policy' && (
               <PrivacyPolicyPage
+                language={language}
+                onNavigate={handleNavigate}
+              />
+            )}
+
+            {currentView === 'terms' && (
+              <TermsAndConditionsPage
+                language={language}
+                onNavigate={handleNavigate}
+              />
+            )}
+
+            {currentView === 'tsc-omr-sheet' && (
+              <TscOmrSheetPage
+                language={language}
+                onNavigate={handleNavigate}
+              />
+            )}
+
+            {currentView === 'tsc-annual-calendar' && (
+              <TscAnnualCalendarPage
                 language={language}
                 onNavigate={handleNavigate}
               />

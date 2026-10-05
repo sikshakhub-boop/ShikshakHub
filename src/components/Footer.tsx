@@ -103,6 +103,22 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
               </li>
               <li>
                 <button
+                  onClick={() => onNavigate('tsc-annual-calendar')}
+                  className="hover:text-emerald-400 transition-colors text-left text-amber-400 font-semibold"
+                >
+                  {language === 'np' ? 'TSC वार्षिक कार्यतालिका २०८३/८४' : 'TSC Annual Calendar 2083/84'}
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => onNavigate('tsc-omr-sheet')}
+                  className="hover:text-emerald-400 transition-colors text-left text-emerald-400 font-semibold"
+                >
+                  {language === 'np' ? 'TSC OMR Sheet & डाउनलोड/प्रिन्ट' : 'TSC OMR Sheet & PDF Print'}
+                </button>
+              </li>
+              <li>
+                <button
                   onClick={() => onNavigate('resources')}
                   className="hover:text-emerald-400 transition-colors text-left text-slate-300"
                 >
@@ -204,7 +220,15 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
                   onClick={() => onNavigate('privacy-policy')}
                   className="hover:text-emerald-400 transition-colors text-left text-slate-300"
                 >
-                  {language === 'np' ? 'गोपनीयता नीति (Privacy)' : 'Privacy Policy'}
+                  {language === 'np' ? 'गोपनीयता नीति (Privacy Policy)' : 'Privacy Policy'}
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => onNavigate('terms')}
+                  className="hover:text-emerald-400 transition-colors text-left text-slate-300 font-medium"
+                >
+                  {language === 'np' ? 'नियम तथा सर्तहरू (Terms & Conditions)' : 'Terms & Conditions'}
                 </button>
               </li>
               <li>

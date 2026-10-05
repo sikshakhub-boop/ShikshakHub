@@ -41,6 +41,13 @@ import {
   FreeToolItem,
 } from '../../data/freeToolsData';
 import { TeacherLicenseEligibilityPage } from './TeacherLicenseEligibilityPage';
+import { TeacherSalaryCalculatorPage } from './TeacherSalaryCalculatorPage';
+import { EdcuDirectoryPage } from './EdcuDirectoryPage';
+import { TeacherPensionCalculatorPage } from './TeacherPensionCalculatorPage';
+import { GpaCalculatorPage } from './GpaCalculatorPage';
+import { LessonPlanGeneratorPage } from './LessonPlanGeneratorPage';
+import { NepaliAgeCalculatorPage } from './NepaliAgeCalculatorPage';
+import { TscPassMarksCalculatorPage } from './TscPassMarksCalculatorPage';
 
 interface PublicToolsPageProps {
   language: 'np' | 'en';
@@ -561,6 +568,111 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
     );
   }
 
+  if (activeTool === 'salary') {
+    return (
+      <TeacherSalaryCalculatorPage
+        language={language}
+        onNavigate={(view) => {
+          if (view === 'tools') {
+            handleSelectTool(null);
+          } else {
+            onNavigate(view);
+          }
+        }}
+      />
+    );
+  }
+
+  if (activeTool === 'edcu') {
+    return (
+      <EdcuDirectoryPage
+        language={language}
+        onNavigate={(view) => {
+          if (view === 'tools') {
+            handleSelectTool(null);
+          } else {
+            onNavigate(view);
+          }
+        }}
+      />
+    );
+  }
+
+  if (activeTool === 'pension') {
+    return (
+      <TeacherPensionCalculatorPage
+        language={language}
+        onNavigate={(view) => {
+          if (view === 'tools') {
+            handleSelectTool(null);
+          } else {
+            onNavigate(view);
+          }
+        }}
+      />
+    );
+  }
+
+  if (activeTool === 'gpa') {
+    return (
+      <GpaCalculatorPage
+        language={language}
+        onNavigate={(view) => {
+          if (view === 'tools') {
+            handleSelectTool(null);
+          } else {
+            onNavigate(view);
+          }
+        }}
+      />
+    );
+  }
+
+  if (activeTool === 'lesson-plan') {
+    return (
+      <LessonPlanGeneratorPage
+        language={language}
+        onNavigate={(view) => {
+          if (view === 'tools') {
+            handleSelectTool(null);
+          } else {
+            onNavigate(view);
+          }
+        }}
+      />
+    );
+  }
+
+  if (activeTool === 'age-calculator') {
+    return (
+      <NepaliAgeCalculatorPage
+        language={language}
+        onNavigate={(view) => {
+          if (view === 'tools') {
+            handleSelectTool(null);
+          } else {
+            onNavigate(view);
+          }
+        }}
+      />
+    );
+  }
+
+  if (activeTool === 'pass-marks') {
+    return (
+      <TscPassMarksCalculatorPage
+        language={language}
+        onNavigate={(view) => {
+          if (view === 'tools') {
+            handleSelectTool(null);
+          } else {
+            onNavigate(view);
+          }
+        }}
+      />
+    );
+  }
+
   return (
     <div className="bg-[#f5f7fb] dark:bg-slate-950 min-h-screen pb-20 font-sans text-slate-900 dark:text-slate-100">
       {/* ===================================================================== */}
@@ -626,21 +738,65 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
       </section>
 
       {/* ===================================================================== */}
-      {/* 2. INTERACTIVE TOOL MODAL (Popup when a live tool is opened)          */}
+      {/* 2. DIRECTORY SECTION                                                 */}
       {/* ===================================================================== */}
-      {activeTool && (
-        <div
-          ref={workspaceRef}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto animate-in fade-in"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) handleCloseActiveTool();
-          }}
-        >
-          <div className="bg-white dark:bg-slate-900 w-full max-w-5xl rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
-            {/* Modal Header */}
-            <div className="bg-gradient-to-r from-emerald-950 via-slate-900 to-teal-950 text-white px-6 py-4 flex items-center justify-between gap-4 border-b border-slate-800 shrink-0">
+      {false && activeTool && (
+        <div ref={workspaceRef} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-6">
+          {/* Proper Breadcrumb Navigation Bar */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 sm:px-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 flex-wrap">
+              <button
+                onClick={() => onNavigate('home')}
+                className="hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer flex items-center gap-1"
+              >
+                <span>{language === 'np' ? 'गृहपृष्ठ' : 'Home'}</span>
+              </button>
+              <span>/</span>
+              <button
+                onClick={handleCloseActiveTool}
+                className="hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer"
+              >
+                {language === 'np' ? 'निःशुल्क औजारहरू' : 'Free Tools'}
+              </button>
+              <span>/</span>
+              <span className="text-blue-600 dark:text-blue-400 font-bold truncate">
+                {activeTool === 'pension' && (language === 'np' ? 'पेन्सन तथा उपदान हिसाब' : 'Pension Estimator')}
+                {activeTool === 'gpa' && (language === 'np' ? 'अक्षराङ्कन GPA क्याल्कुलेटर' : 'GPA Calculator')}
+                {activeTool === 'lesson-plan' && (language === 'np' ? 'दैनिक पाठ योजना ढाँचा' : 'Lesson Plan Generator')}
+                {activeTool === 'age-calculator' && (language === 'np' ? 'नेपाली उमेर क्याल्कुलेटर' : 'Nepali Age Calculator')}
+                {activeTool === 'pass-marks' && (language === 'np' ? 'पास मार्क्स क्याल्कुलेटर' : 'Pass Marks Calculator')}
+                {activeTool === 'tsc-exam-center' && (language === 'np' ? 'TSC परीक्षा केन्द्र खोजी' : 'TSC Exam Center Finder')}
+                {activeTool === 'tsc-result' && (language === 'np' ? 'TSC नतिजा जाँच' : 'TSC Result Checker')}
+              </span>
+            </nav>
+
+            <div className="flex items-center gap-2">
+              <a
+                href={`#tools?tool=${activeTool}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-xs font-extrabold hover:bg-blue-100 dark:hover:bg-blue-900 transition-colors cursor-pointer"
+                title="Open tool in a new browser tab"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>{language === 'np' ? 'नयाँ ट्याबमा खोल्नुहोस्' : 'Open in New Tab'}</span>
+              </a>
+
+              <button
+                onClick={handleCloseActiveTool}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition-all cursor-pointer"
+              >
+                ← {language === 'np' ? 'सबै औजारहरूमा फर्कनुहोस्' : 'Back to All Tools'}
+              </button>
+            </div>
+          </div>
+
+          {/* Standalone Tool Container (No fixed popup overlay) */}
+          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-md overflow-hidden">
+            {/* Header Banner */}
+            <div className="bg-gradient-to-r from-emerald-950 via-slate-900 to-teal-950 text-white px-6 py-5 flex items-center justify-between gap-4 border-b border-slate-800">
               <div className="flex items-center gap-3 min-w-0">
-                <span className="p-2 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 shrink-0">
+                <span className="p-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 shrink-0">
                   <Sparkles className="w-5 h-5" />
                 </span>
                 <div className="min-w-0">
@@ -649,8 +805,6 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
                       Live Tool
                     </span>
                     <h2 className="text-base sm:text-lg font-black text-white truncate">
-                      {activeTool === 'salary' && 'शिक्षक तलब क्याल्कुलेटर (Teacher Salary Calculator 2081/82)'}
-                      {activeTool === 'edcu' && 'EDCU ७७ जिल्ला सम्पर्क निर्देशिका (77 District Directory)'}
                       {activeTool === 'pension' && 'शिक्षक पेन्सन तथा उपदान हिसाब (Retirement & Pension Estimator)'}
                       {activeTool === 'gpa' && 'अक्षराङ्कन GPA क्याल्कुलेटर (Letter Grading GPA Calculator)'}
                       {activeTool === 'lesson-plan' && 'डिजिटल दैनिक पाठ योजना ढाँचा (Lesson Plan Generator)'}
@@ -666,14 +820,14 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
               <button
                 onClick={handleCloseActiveTool}
                 className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-all cursor-pointer shrink-0"
-                title="Close"
+                title="Close Tool"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Quick Switcher Subnav */}
-            <div className="bg-slate-100 dark:bg-slate-800/80 px-4 py-2 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2 overflow-x-auto scrollbar-none shrink-0">
+            <div className="bg-slate-100 dark:bg-slate-800/80 px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2 overflow-x-auto scrollbar-none">
               <span className="text-xs font-bold text-slate-500 whitespace-nowrap pl-1">
                 द्रुत उपकरण:
               </span>
@@ -702,261 +856,9 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
               ))}
             </div>
 
-            {/* Modal Body - Scrollable */}
-            <div className="p-6 sm:p-8 overflow-y-auto max-h-[calc(92vh-130px)]">
-              {/* TOOL 1: SALARY */}
-              {activeTool === 'salary' && (
-                <div className="space-y-6">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
-                    <div>
-                      <h3 className="text-xl font-extrabold text-slate-900 dark:text-white">
-                        नेपालका सरकारी शिक्षकहरूको तलब क्याल्कुलेटर (२०८१/८२)
-                      </h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        तह, श्रेणी, ग्रेड, महंगी भत्ता र सञ्चय कोष कट्टी अनुसारको यथार्थ खुद तलब हिसाब
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => copyToClipboard(salarySlipText, 'slip')}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-xs font-bold hover:bg-blue-100 transition-colors"
-                    >
-                      {copiedKey === 'slip' ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-                      <span>{copiedKey === 'slip' ? 'तलब विवरण कपी भयो!' : 'तलब स्लिप कपी गर्नुहोस्'}</span>
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    {/* Controls */}
-                    <div className="lg:col-span-2 space-y-4 bg-slate-50 dark:bg-slate-800/40 p-5 rounded-2xl border border-slate-200 dark:border-slate-700">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                            शिक्षक तह (Level)
-                          </label>
-                          <select
-                            value={selectedLevelKey}
-                            onChange={(e) => setSelectedLevelKey(e.target.value as any)}
-                            className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500"
-                          >
-                            <option value="secondary">माध्यमिक तह (Secondary Level 9-12)</option>
-                            <option value="lower_secondary">निम्न माध्यमिक तह (Lower Secondary 6-8)</option>
-                            <option value="primary">प्राथमिक तह (Primary Level 1-5)</option>
-                          </select>
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                            श्रेणी (Rank)
-                          </label>
-                          <select
-                            value={selectedRankKey}
-                            onChange={(e) => setSelectedRankKey(e.target.value as any)}
-                            className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500"
-                          >
-                            <option value="first">प्रथम श्रेणी (First Class / विशिष्ट)</option>
-                            <option value="second">द्वितीय श्रेणी (Second Class)</option>
-                            <option value="third">तृतीय श्रेणी (Third Class / प्रवेश तह)</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                        <div>
-                          <div className="flex items-center justify-between mb-1.5">
-                            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                              ग्रेड सङ्ख्या (Grades)
-                            </label>
-                            <span className="text-xs font-extrabold text-blue-600 dark:text-blue-400">
-                              {gradeCount} ग्रेड (रु {totalGradeAmount.toLocaleString()})
-                            </span>
-                          </div>
-                          <input
-                            type="range"
-                            min="0"
-                            max="8"
-                            value={gradeCount}
-                            onChange={(e) => setGradeCount(Number(e.target.value))}
-                            className="w-full accent-blue-600"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                            स्थानीय / दुर्गम भत्ता (Remote Allowance)
-                          </label>
-                          <select
-                            value={remoteAllowanceType}
-                            onChange={(e) => setRemoteAllowanceType(Number(e.target.value))}
-                            className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl"
-                          >
-                            <option value={0}>सुगम क्षेत्र (रु ०)</option>
-                            <option value={1000}>मध्यम क्षेत्र (रु १,०००)</option>
-                            <option value={2000}>दुर्गम क्षेत्र 'ख' (रु २,०००)</option>
-                            <option value={3500}>अति दुर्गम क्षेत्र 'क' (रु ३,५००)</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                        <div>
-                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                            प्रधानाध्यापक / विषयगत भत्ता
-                          </label>
-                          <select
-                            value={principalAllowance}
-                            onChange={(e) => setPrincipalAllowance(Number(e.target.value))}
-                            className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl"
-                          >
-                            <option value={0}>छैन (रु ०)</option>
-                            <option value={500}>प्राथमिक प्र.अ. (रु ५००)</option>
-                            <option value={1000}>नि.मा.वि. प्र.अ. (रु १,०००)</option>
-                            <option value={1500}>मा.वि. प्र.अ. (रु १,५००)</option>
-                          </select>
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                            नागरिक लगानी कोष (CIT मासिक कट्टी)
-                          </label>
-                          <input
-                            type="number"
-                            min="0"
-                            step="500"
-                            value={citDeduction}
-                            onChange={(e) => setCitDeduction(Number(e.target.value))}
-                            className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Summary Pay Slip */}
-                    <div className="bg-gradient-to-br from-blue-900 to-indigo-950 text-white p-6 rounded-2xl shadow-lg flex flex-col justify-between">
-                      <div>
-                        <div className="flex items-center justify-between border-b border-white/20 pb-3">
-                          <span className="text-xs uppercase tracking-wider text-blue-200 font-bold">मासिक तलब परिणाम</span>
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/30 text-emerald-300 font-bold">२०८१/८२</span>
-                        </div>
-
-                        <div className="mt-4 space-y-2 text-xs">
-                          <div className="flex justify-between text-blue-100">
-                            <span>सुरु स्केल:</span>
-                            <span className="font-bold">रु {basicSalary.toLocaleString()}</span>
-                          </div>
-                          <div className="flex justify-between text-blue-100">
-                            <span>ग्रेड रकम ({gradeCount}):</span>
-                            <span className="font-bold">रु {totalGradeAmount.toLocaleString()}</span>
-                          </div>
-                          <div className="flex justify-between text-blue-100">
-                            <span>महंगी भत्ता:</span>
-                            <span className="font-bold">रु {dearnessAllowance.toLocaleString()}</span>
-                          </div>
-                          <div className="flex justify-between text-emerald-300 font-bold pt-1 border-t border-white/10">
-                            <span>कुल आम्दानी (Gross):</span>
-                            <span>रु {grossSalary.toLocaleString()}</span>
-                          </div>
-                          <div className="flex justify-between text-rose-300 pt-1">
-                            <span>जम्मा कट्टी (Deductions):</span>
-                            <span>- रु {totalDeductions.toLocaleString()}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="mt-6 pt-4 border-t border-white/20">
-                        <span className="text-xs text-blue-200 font-medium">खातामा आउने खुद तलब (Net Take-home):</span>
-                        <div className="text-2xl sm:text-3xl font-black text-emerald-400 mt-1">
-                          रु {netTakeHome.toLocaleString()}
-                        </div>
-                        <p className="text-[11px] text-blue-200/70 mt-1">
-                          कर्मचारी सञ्चय कोष १०%, सावधिक जीवन बीमा र १% कर कट्टा सहित।
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* TOOL 2: EDCU DIRECTORY */}
-              {activeTool === 'edcu' && (
-                <div className="space-y-6">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
-                    <div>
-                      <h3 className="text-xl font-extrabold text-slate-900 dark:text-white">
-                        शिक्षा विकास तथा समन्वय इकाई (EDCU) ७७ जिल्ला सम्पर्क निर्देशिका
-                      </h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        नेपालका सबै ७७ जिल्लाका शिक्षा प्रमुख, आधिकारिक कार्यालय फोन, इमेल र ठेगाना विवरण
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row gap-3">
-                    <div className="relative flex-1">
-                      <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                      <input
-                        type="text"
-                        placeholder="जिल्ला वा अधिकृतको नाम खोज्नुहोस् (उदा: काठमाडौं, पोखरा, झापा)..."
-                        value={edcuSearch}
-                        onChange={(e) => setEdcuSearch(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"
-                      />
-                    </div>
-                    <select
-                      value={selectedProvinceNo}
-                      onChange={(e) => setSelectedProvinceNo(Number(e.target.value))}
-                      className="px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold"
-                    >
-                      <option value={0}>सबै प्रदेश (All Provinces)</option>
-                      <option value={1}>कोशी प्रदेश (Koshi)</option>
-                      <option value={2}>मधेश प्रदेश (Madhesh)</option>
-                      <option value={3}>बागमती प्रदेश (Bagmati)</option>
-                      <option value={4}>गण्डकी प्रदेश (Gandaki)</option>
-                      <option value={5}>लुम्बिनी प्रदेश (Lumbini)</option>
-                      <option value={6}>कर्णाली प्रदेश (Karnali)</option>
-                      <option value={7}>सुदूरपश्चिम प्रदेश (Sudurpashchim)</option>
-                    </select>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-[500px] overflow-y-auto pr-1">
-                    {filteredEdcuList.map((office) => (
-                      <div
-                        key={office.id || office.districtEn}
-                        className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs hover:border-blue-300 transition-all space-y-2 text-xs"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-extrabold text-sm text-slate-900 dark:text-white">
-                            {office.districtNp} ({office.districtEn})
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-[10px] font-bold">
-                            {office.provinceNp}
-                          </span>
-                        </div>
-                        <p className="text-slate-600 dark:text-slate-300 font-medium">
-                          इकाई प्रमुख: <strong>{office.chiefNp}</strong>
-                        </p>
-                        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1 text-slate-500 dark:text-slate-400">
-                          <div className="flex items-center gap-1.5">
-                            <Phone className="w-3.5 h-3.5 text-emerald-600" />
-                            <a href={`tel:${office.phone}`} className="hover:underline text-slate-800 dark:text-slate-200 font-medium">
-                              {office.phone}
-                            </a>
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                            <Mail className="w-3.5 h-3.5 text-blue-600" />
-                            <a href={`mailto:${office.email}`} className="hover:underline truncate text-slate-800 dark:text-slate-200">
-                              {office.email}
-                            </a>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-
-
-              {/* TOOL 4: PENSION & RETIREMENT */}
+            {/* Tool Body */}
+            <div className="p-6 sm:p-8">
+              {/* TOOL 3: PENSION & RETIREMENT */}
               {activeTool === 'pension' && (
                 <div className="space-y-6">
                   <div className="pb-4 border-b border-slate-200 dark:border-slate-800">
@@ -1458,22 +1360,17 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
                     </div>
 
                     {/* Bottom CTA Action */}
-                    <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                    <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
                       {isLive ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (tool.interactiveToolId) {
-                              handleSelectTool(tool.interactiveToolId as any);
-                            } else {
-                              handleSelectTool('salary');
-                            }
-                          }}
-                          className="inline-flex items-center gap-2 text-xs sm:text-sm font-extrabold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 group/btn cursor-pointer"
+                        <a
+                          href={`#tools?tool=${tool.interactiveToolId || 'salary'}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-full inline-flex items-center justify-between text-xs sm:text-sm font-extrabold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 group/btn cursor-pointer py-1"
                         >
-                          <span>{tool.cta || (language === 'np' ? 'उपकरण खोल्नुहोस्' : 'Open Tool')}</span>
-                          <ArrowRight className="w-4 h-4 transition-transform group-hover/btn:translate-x-1" />
-                        </button>
+                          <span>{tool.cta || (language === 'np' ? 'नयाँ ट्याबमा उपकरण खोल्नुहोस्' : 'Open Tool in New Tab')}</span>
+                          <ExternalLink className="w-4 h-4 transition-transform group-hover/btn:translate-x-0.5" />
+                        </a>
                       ) : (
                         <div className="w-full flex items-center justify-between text-xs">
                           <span className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-1.5">

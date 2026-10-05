@@ -27,6 +27,8 @@ import {
   MapPin,
   Moon,
   Sun,
+  Printer,
+  Calendar,
 } from 'lucide-react';
 import { User, WebsiteView } from '../types';
 import { Language, TRANSLATIONS } from '../data/translations';
@@ -325,6 +327,24 @@ const MEGA_MENUS: MegaMenuDef[] = [
             tag: 'Download',
             href: '#resources?tab=old-questions',
           },
+          {
+            title: 'TSC OMR Sheet & Guide',
+            titleNp: 'शिक्षक सेवा आयोग OMR Sheet & प्रिन्ट',
+            desc: 'A4 Printable OMR Answer Sheet with filling guidelines',
+            descNp: 'आधिकारिक OMR उत्तरपुस्तिका, रोल नं. ग्रिड र प्रिन्ट व्यवस्था',
+            icon: Printer,
+            tag: 'प्रिन्ट OMR',
+            href: '#tsc-omr-sheet',
+          },
+          {
+            title: 'TSC Annual Calendar',
+            titleNp: 'शिक्षक सेवा आयोग वार्षिक कार्यतालिका',
+            desc: 'Official annual timeline for license, open exam & promotion',
+            descNp: 'नेपाल सरकार शिक्षक सेवा आयोगको स्वीकृत वार्षिक कार्यतालिका',
+            icon: Calendar,
+            tag: 'वार्षिक कार्यतालिका',
+            href: '#teacher-service-commision-annual-calendar',
+          },
         ],
       },
     ],
@@ -571,6 +591,18 @@ export const Navbar: React.FC<NavbarProps> = ({
     setActiveMegaMenu(null);
     setMobileMenuOpen(false);
 
+    if (href.includes('annual-calendar') || href.includes('tsc-calendar')) {
+      setCurrentView('tsc-annual-calendar');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (href.includes('tsc-omr-sheet') || href.includes('omr')) {
+      setCurrentView('tsc-omr-sheet');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     if (href.startsWith('#tools') || href.startsWith('tools') || href.includes('free-tools')) {
       setCurrentView('tools');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -649,9 +681,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           {/* SaaS Navigation Menus: Courses | Resources | Tools */}
-          {(currentView === 'home' || currentView === 'tools' || currentView === 'resources' || currentView === 'contact' || currentView === 'about' || currentView === 'blog' || currentView === 'disclaimer' || currentView === 'privacy-policy') && (
-            <nav className="hidden md:flex items-center gap-1 lg:gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
-              {MEGA_MENUS.map((menu) => {
+          <nav className="hidden md:flex items-center gap-1 lg:gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+            {MEGA_MENUS.map((menu) => {
                 const isOpen = activeMegaMenu === menu.id;
                 const isTools = menu.id === 'tools';
                 const isCurrentActive =
@@ -714,7 +745,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <span>{language === 'np' ? 'ब्लग' : 'Blog'}</span>
               </button>
             </nav>
-          )}
 
           {/* Right Action Controls */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">

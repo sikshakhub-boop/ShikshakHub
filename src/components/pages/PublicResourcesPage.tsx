@@ -616,6 +616,35 @@ export const PublicResourcesPage: React.FC<PublicResourcesPageProps> = ({
                 </div>
               </div>
 
+              {/* Card 5: TSC OMR Sheet & Printable Guide */}
+              <div
+                onClick={() => onNavigate('tsc-omr-sheet')}
+                className="bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-900 text-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all cursor-pointer group flex flex-col justify-between border border-emerald-700/50"
+              >
+                <div>
+                  <div className="w-12 h-12 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
+                    <Printer className="w-6 h-6" />
+                  </div>
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300 bg-emerald-950/80 border border-emerald-700 px-2 py-0.5 rounded">
+                    {language === 'np' ? 'प्रिन्ट तथा गाइड' : 'A4 PDF Printable'}
+                  </span>
+                  <h3 className="text-lg font-extrabold text-white mt-2 group-hover:text-emerald-400 transition-colors">
+                    {language === 'np'
+                      ? 'शिक्षक सेवा आयोग (TSC) OMR Sheet'
+                      : 'TSC Official OMR Answer Sheet'}
+                  </h3>
+                  <p className="text-xs text-slate-300 mt-2 leading-relaxed">
+                    {language === 'np'
+                      ? 'प्रा.वि., नि.मा.वि. र मा.वि. लाइसेन्स तथा खुला परीक्षाको आधिकारिक नमुना OMR शिट डाउनलोड, प्रिन्ट र भर्ने सम्पूर्ण गाइड।'
+                      : 'Official 50-question TSC OMR sheet with Roll No. grid, Set A/B/C/D selection, online bubbling practice, and PDF printing.'}
+                  </p>
+                </div>
+                <div className="mt-5 pt-4 border-t border-emerald-800/80 flex items-center justify-between text-xs font-bold text-emerald-300">
+                  <span>{language === 'np' ? 'OMR शिट खोल्नुहोस् र प्रिन्ट गर्नुहोस्' : 'Open OMR Sheet & Print'}</span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                </div>
+              </div>
+
               {/* Card 5: Free Teacher Tools */}
               <div
                 onClick={() => {
