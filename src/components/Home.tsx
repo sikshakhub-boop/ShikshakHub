@@ -126,51 +126,51 @@ export const Home: React.FC<HomeProps> = ({
   };
 
   return (
-    <div className="w-full bg-slate-50 min-h-screen">
+    <div className="w-full bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen transition-colors">
       {/* Toast notification */}
       {previewNotification && (
-        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 border border-slate-700 animate-in fade-in slide-in-from-bottom-2">
+        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 border border-slate-700 animate-in fade-in slide-in-from-bottom-2">
           <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
           <span className="text-sm font-medium">{previewNotification}</span>
         </div>
       )}
 
       {/* HERO SECTION - NEPAL FOCUSED */}
-      <section className="relative overflow-hidden pt-10 pb-16 md:pt-16 md:pb-24 border-b border-slate-200/60 bg-gradient-to-b from-emerald-50/50 via-white to-slate-50">
+      <section className="relative overflow-hidden pt-10 pb-16 md:pt-16 md:pb-24 border-b border-slate-200/60 dark:border-slate-800 bg-gradient-to-b from-emerald-50/50 via-white to-slate-50 dark:from-emerald-950/30 dark:via-slate-950 dark:to-slate-950">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center max-w-3xl mx-auto space-y-6">
             {/* Pill badge with Nepal Flag */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-100/80 border border-emerald-200 text-emerald-800 text-xs font-semibold shadow-2xs">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-100/80 dark:bg-emerald-950/80 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-semibold shadow-2xs">
               <span className="text-sm">🇳🇵</span>
               <span>{t.hero.badge}</span>
             </div>
 
             {/* Main Headline */}
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-[1.15]">
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.15]">
               {t.hero.titleStart}{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-teal-600">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-teal-600 dark:from-emerald-400 dark:to-teal-400">
                 {t.hero.titleHighlight}
               </span>
               , {t.hero.titleEnd}
             </h1>
 
             {/* Subhead with Nepal specifics */}
-            <p className="text-base sm:text-lg text-slate-600 font-normal leading-relaxed max-w-2xl mx-auto">
+            <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 font-normal leading-relaxed max-w-2xl mx-auto">
               {t.hero.subtitle}
             </p>
 
             {/* Target Audience Pills */}
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-xs font-semibold text-slate-600">
-              <span className="px-3 py-1 bg-white rounded-full border border-slate-200 shadow-2xs">
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <span className="px-3 py-1 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 rounded-full border border-slate-200 dark:border-slate-800 shadow-2xs">
                 ✅ सरकारी/सामुदायिक शिक्षक
               </span>
-              <span className="px-3 py-1 bg-white rounded-full border border-slate-200 shadow-2xs">
+              <span className="px-3 py-1 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 rounded-full border border-slate-200 dark:border-slate-800 shadow-2xs">
                 ✅ निजी विद्यालय शिक्षक
               </span>
-              <span className="px-3 py-1 bg-white rounded-full border border-slate-200 shadow-2xs">
+              <span className="px-3 py-1 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 rounded-full border border-slate-200 dark:border-slate-800 shadow-2xs">
                 ✅ शिक्षक सेवा आयोग (TSC)
               </span>
-              <span className="px-3 py-1 bg-white rounded-full border border-slate-200 shadow-2xs">
+              <span className="px-3 py-1 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 rounded-full border border-slate-200 dark:border-slate-800 shadow-2xs">
                 ✅ SEE तथा कक्षा ११-१२
               </span>
             </div>
@@ -181,7 +181,7 @@ export const Home: React.FC<HomeProps> = ({
                 <button
                   id="hero-go-to-dashboard-btn"
                   onClick={() => onNavigate('dashboard')}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 text-base font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-lg shadow-emerald-600/25 transition-all hover:-translate-y-0.5"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 text-base font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-lg shadow-emerald-600/25 transition-all hover:-translate-y-0.5 cursor-pointer"
                 >
                   <GraduationCap className="w-5 h-5" />
                   <span>
@@ -196,7 +196,7 @@ export const Home: React.FC<HomeProps> = ({
                   <button
                     id="hero-register-btn"
                     onClick={() => onNavigate('register')}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-lg shadow-emerald-600/25 transition-all hover:-translate-y-0.5"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-lg shadow-emerald-600/25 transition-all hover:-translate-y-0.5 cursor-pointer"
                   >
                     <span>{t.hero.getStarted}</span>
                     <ArrowRight className="w-4 h-4" />
@@ -205,9 +205,9 @@ export const Home: React.FC<HomeProps> = ({
                   <button
                     id="hero-demo-login-btn"
                     onClick={onQuickDemoLogin}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 text-base font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl shadow-2xs transition-all hover:border-slate-300"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 text-base font-semibold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xs transition-all hover:border-slate-300 dark:hover:border-slate-600 cursor-pointer"
                   >
-                    <Play className="w-4 h-4 text-emerald-600 fill-emerald-600" />
+                    <Play className="w-4 h-4 text-emerald-600 dark:text-emerald-400 fill-emerald-600 dark:fill-emerald-400" />
                     <span>{t.hero.exploreDemo}</span>
                   </button>
                 </>
@@ -215,28 +215,28 @@ export const Home: React.FC<HomeProps> = ({
             </div>
 
             {/* Metrics ticker for Nepal */}
-            <div className="pt-8 border-t border-slate-200/80 mt-10 grid grid-cols-2 sm:grid-cols-4 gap-6 text-center">
+            <div className="pt-8 border-t border-slate-200/80 dark:border-slate-800 mt-10 grid grid-cols-2 sm:grid-cols-4 gap-6 text-center">
               <div>
-                <p className="text-2xl sm:text-3xl font-extrabold text-slate-900">२४,०००+</p>
-                <p className="text-xs sm:text-sm font-medium text-slate-500 mt-0.5">
+                <p className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">२४,०००+</p>
+                <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mt-0.5">
                   {t.hero.stats.teachers}
                 </p>
               </div>
               <div>
-                <p className="text-2xl sm:text-3xl font-extrabold text-slate-900">६५०+</p>
-                <p className="text-xs sm:text-sm font-medium text-slate-500 mt-0.5">
+                <p className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">६५०+</p>
+                <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mt-0.5">
                   {t.hero.stats.schools}
                 </p>
               </div>
               <div>
-                <p className="text-2xl sm:text-3xl font-extrabold text-slate-900">१२,५००+</p>
-                <p className="text-xs sm:text-sm font-medium text-slate-500 mt-0.5">
+                <p className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">१२,५००+</p>
+                <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mt-0.5">
                   {t.hero.stats.resources}
                 </p>
               </div>
               <div>
-                <p className="text-2xl sm:text-3xl font-extrabold text-slate-900">७७ वटै</p>
-                <p className="text-xs sm:text-sm font-medium text-slate-500 mt-0.5">
+                <p className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">७७ वटै</p>
+                <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mt-0.5">
                   जिल्लाहरूमा पहुँच (All 77 Districts)
                 </p>
               </div>
@@ -246,9 +246,9 @@ export const Home: React.FC<HomeProps> = ({
 
         {/* Dashboard Preview Card - Nepal Model */}
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-14">
-          <div className="bg-white rounded-2xl shadow-xl shadow-slate-200/60 border border-slate-200 overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl shadow-slate-200/60 dark:shadow-none border border-slate-200 dark:border-slate-800 overflow-hidden">
             {/* Header bar */}
-            <div className="bg-slate-900 text-slate-300 px-4 py-3 flex items-center justify-between border-b border-slate-800">
+            <div className="bg-slate-900 dark:bg-slate-950 text-slate-300 px-4 py-3 flex items-center justify-between border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <span className="w-3 h-3 rounded-full bg-rose-500/80 inline-block"></span>
                 <span className="w-3 h-3 rounded-full bg-amber-500/80 inline-block"></span>
@@ -265,53 +265,53 @@ export const Home: React.FC<HomeProps> = ({
             </div>
 
             {/* Dashboard snippet */}
-            <div className="p-6 bg-slate-50/50">
+            <div className="p-6 bg-slate-50/50 dark:bg-slate-950/50">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
+                <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs">
+                  <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-medium">
                     <span>शिक्षक सेवा आयोग (TSC) तयारी ब्याच</span>
-                    <Users className="w-4 h-4 text-emerald-600" />
+                    <Users className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   </div>
-                  <p className="text-2xl font-bold text-slate-900 mt-2">८४ परीक्षार्थी</p>
-                  <p className="text-xs text-emerald-600 font-semibold mt-1">
+                  <p className="text-2xl font-bold text-slate-900 dark:text-white mt-2">८४ परीक्षार्थी</p>
+                  <p className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold mt-1">
                     प्रथम पत्र दैनिक बिहान ६:३० बजे
                   </p>
                 </div>
 
-                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
+                <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs">
+                  <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-medium">
                     <span>दैनिक पाठ योजना (Daily Lesson Plans)</span>
-                    <FileText className="w-4 h-4 text-blue-600" />
+                    <FileText className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                   </div>
-                  <p className="text-2xl font-bold text-slate-900 mt-2">CDC Model Plans</p>
-                  <p className="text-xs text-blue-600 font-semibold mt-1">
+                  <p className="text-2xl font-bold text-slate-900 dark:text-white mt-2">CDC Model Plans</p>
+                  <p className="text-xs text-blue-600 dark:text-blue-400 font-semibold mt-1">
                     कक्षा १०, ११ र १२ का सबै विषय
                   </p>
                 </div>
 
-                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-                  <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
+                <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs">
+                  <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-medium">
                     <span>SEE & NEB नमुना प्रश्नपत्र</span>
-                    <Award className="w-4 h-4 text-indigo-600" />
+                    <Award className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                   </div>
-                  <p className="text-2xl font-bold text-slate-900 mt-2">५०+ नमुना सेट</p>
-                  <p className="text-xs text-indigo-600 font-semibold mt-1">
+                  <p className="text-2xl font-bold text-slate-900 dark:text-white mt-2">५०+ नमुना सेट</p>
+                  <p className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold mt-1">
                     उत्तरपुस्तिका तथा ग्रिड सहित
                   </p>
                 </div>
               </div>
 
               {/* Action Banner inside preview */}
-              <div className="bg-white p-4 rounded-xl border border-emerald-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-emerald-200 dark:border-emerald-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5">
-                  <div className="w-11 h-11 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0 border border-emerald-200">
+                  <div className="w-11 h-11 rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-xs shrink-0 border border-emerald-200 dark:border-emerald-800">
                     TSC-01
                   </div>
                   <div>
-                    <h4 className="font-bold text-slate-900 text-sm sm:text-base">
+                    <h4 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base">
                       शिक्षक सेवा आयोग (TSC) प्रथम पत्र - सामान्य ज्ञान तथा शिक्षा ऐन
                     </h4>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                       मा.वि. र नि.मा.वि. खुला परीक्षा तयारी • ८४ जना अनलाइन
                     </p>
                   </div>
@@ -319,7 +319,7 @@ export const Home: React.FC<HomeProps> = ({
 
                 <button
                   onClick={() => onNavigate('dashboard')}
-                  className="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-2xs flex items-center gap-1.5 transition-colors"
+                  className="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-2xs flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Video className="w-3.5 h-3.5" />
                   <span>
@@ -333,85 +333,85 @@ export const Home: React.FC<HomeProps> = ({
       </section>
 
       {/* THREE NEPAL PILLARS */}
-      <section id="features" className="py-20 bg-white border-b border-slate-200">
+      <section id="features" className="py-20 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-16">
-            <span className="text-xs font-bold text-emerald-600 tracking-wider uppercase">
+            <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 tracking-wider uppercase">
               {t.features.tag}
             </span>
-            <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mt-2">
+            <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight mt-2">
               {t.features.title}
             </h2>
-            <p className="text-slate-600 text-sm sm:text-base mt-3 leading-relaxed">
+            <p className="text-slate-600 dark:text-slate-300 text-sm sm:text-base mt-3 leading-relaxed">
               {t.features.sub}
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {/* Pillar 1: TSC */}
-            <div className="bg-slate-50 rounded-2xl p-8 border border-slate-200 hover:border-emerald-200 transition-all hover:shadow-md">
+            <div className="bg-slate-50 dark:bg-slate-900 rounded-2xl p-8 border border-slate-200 dark:border-slate-800 hover:border-emerald-200 dark:hover:border-emerald-700 transition-all hover:shadow-md">
               <div className="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center mb-6 shadow-xs">
                 <Award className="w-6 h-6" />
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-2">
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
                 {t.features.f1_title}
               </h3>
-              <p className="text-slate-600 text-sm leading-relaxed">
+              <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed">
                 {t.features.f1_desc}
               </p>
-              <ul className="mt-4 space-y-2 text-xs font-medium text-slate-600">
+              <ul className="mt-4 space-y-2 text-xs font-medium text-slate-600 dark:text-slate-400">
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>शिक्षा ऐन २०२८ तथा नियमावली २०५९</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>प्रा.वि., नि.मा.वि. र मा.वि. नमुना प्रश्नोत्तर</span>
                 </li>
               </ul>
             </div>
 
             {/* Pillar 2: CDC Lesson Plans */}
-            <div className="bg-slate-50 rounded-2xl p-8 border border-slate-200 hover:border-emerald-200 transition-all hover:shadow-md">
+            <div className="bg-slate-50 dark:bg-slate-900 rounded-2xl p-8 border border-slate-200 dark:border-slate-800 hover:border-emerald-200 dark:hover:border-emerald-700 transition-all hover:shadow-md">
               <div className="w-12 h-12 rounded-xl bg-teal-600 text-white flex items-center justify-center mb-6 shadow-xs">
                 <FileText className="w-6 h-6" />
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-2">
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
                 {t.features.f2_title}
               </h3>
-              <p className="text-slate-600 text-sm leading-relaxed">
+              <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed">
                 {t.features.f2_desc}
               </p>
-              <ul className="mt-4 space-y-2 text-xs font-medium text-slate-600">
+              <ul className="mt-4 space-y-2 text-xs font-medium text-slate-600 dark:text-slate-400">
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-teal-600" />
+                  <CheckCircle2 className="w-4 h-4 text-teal-600 dark:text-teal-400" />
                   <span>दैनिक पाठ योजना (Editable Word & PDF)</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-teal-600" />
+                  <CheckCircle2 className="w-4 h-4 text-teal-600 dark:text-teal-400" />
                   <span>शिक्षक निर्देशिका र विशिष्टीकरण तालिका</span>
                 </li>
               </ul>
             </div>
 
             {/* Pillar 3: Live Classrooms & Attendance */}
-            <div className="bg-slate-50 rounded-2xl p-8 border border-slate-200 hover:border-emerald-200 transition-all hover:shadow-md">
+            <div className="bg-slate-50 dark:bg-slate-900 rounded-2xl p-8 border border-slate-200 dark:border-slate-800 hover:border-emerald-200 dark:hover:border-emerald-700 transition-all hover:shadow-md">
               <div className="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center mb-6 shadow-xs">
                 <Users className="w-6 h-6" />
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-2">
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
                 {t.features.f3_title}
               </h3>
-              <p className="text-slate-600 text-sm leading-relaxed">
+              <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed">
                 {t.features.f3_desc}
               </p>
-              <ul className="mt-4 space-y-2 text-xs font-medium text-slate-600">
+              <ul className="mt-4 space-y-2 text-xs font-medium text-slate-600 dark:text-slate-400">
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-blue-600" />
+                  <CheckCircle2 className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                   <span>विद्यार्थी डिजिटल हाजिरी र प्रगति रेकर्ड</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-blue-600" />
+                  <CheckCircle2 className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                   <span>SEE र NEB बोर्ड परीक्षा परामर्श कक्षाहरू</span>
                 </li>
               </ul>
@@ -421,19 +421,19 @@ export const Home: React.FC<HomeProps> = ({
       </section>
 
       {/* STUDY HUB SECTION */}
-      <section id="resources" className="py-20 bg-slate-50 border-b border-slate-200">
+      <section id="resources" className="py-20 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
             <div>
-              <span className="text-xs font-bold uppercase text-emerald-600 tracking-wider">
+              <span className="text-xs font-bold uppercase text-emerald-600 dark:text-emerald-400 tracking-wider">
                 {language === 'np' ? 'नेपाली शैक्षिक सामग्री भण्डार' : 'Academic Library for Nepal'}
               </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">
                 {language === 'np'
                   ? 'पाठ योजना, नमुना प्रश्नपत्र तथा अध्ययन सामग्री'
                   : 'Lesson Plans, TSC Model Sets & Study Guides'}
               </h2>
-              <p className="text-slate-600 text-sm mt-1">
+              <p className="text-slate-600 dark:text-slate-300 text-sm mt-1">
                 {language === 'np'
                   ? 'नेपालका शिक्षकहरूद्वारा प्रमाणित निःशुल्क सामग्रीहरू डाउनलोड गर्नुहोस्।'
                   : 'Verified educational resources shared by teachers across Nepal.'}
@@ -452,22 +452,22 @@ export const Home: React.FC<HomeProps> = ({
                     ? 'TSC नमुना सेट, पाठ योजना खोज्नुहोस्...'
                     : 'Search TSC, SEE, lesson plans...'
                 }
-                className="w-full pl-9 pr-4 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-hidden focus:border-emerald-500 shadow-2xs"
+                className="w-full pl-9 pr-4 py-2.5 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:outline-hidden focus:border-emerald-500 shadow-2xs"
               />
             </div>
           </div>
 
           {/* Curriculum Filter Pills & Link to Resources Page */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-slate-200">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-slate-200 dark:border-slate-800">
             <div className="flex items-center gap-2 overflow-x-auto">
               {curriculums.map((c) => (
                 <button
                   key={c.id}
                   onClick={() => setSelectedCurriculum(c.id)}
-                  className={`px-4 py-2 text-xs font-semibold rounded-lg transition-all whitespace-nowrap ${
+                  className={`px-4 py-2 text-xs font-semibold rounded-lg transition-all whitespace-nowrap cursor-pointer ${
                     selectedCurriculum === c.id
                       ? 'bg-emerald-600 text-white shadow-2xs'
-                      : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
                   }`}
                 >
                   {c.label}
@@ -481,9 +481,9 @@ export const Home: React.FC<HomeProps> = ({
                 window.location.hash = 'resources';
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/80 hover:bg-emerald-100 dark:hover:bg-emerald-900 border border-emerald-300 dark:border-emerald-800 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
             >
-              <BookOpen className="w-3.5 h-3.5 text-emerald-600" />
+              <BookOpen className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>
                 {language === 'np'
                   ? 'सबै शिक्षण चरणका स्रोत सामग्रीहरू हेर्नुहोस्'
@@ -498,23 +498,23 @@ export const Home: React.FC<HomeProps> = ({
             {filteredResources.map((res) => (
               <div
                 key={res.id}
-                className="bg-white rounded-xl border border-slate-200 p-5 hover:border-emerald-300 transition-all hover:shadow-md flex flex-col justify-between"
+                className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 hover:border-emerald-300 dark:hover:border-emerald-700 transition-all hover:shadow-md flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                    <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                       {res.curriculum} • {res.grade}
                     </span>
-                    <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                    <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
                       {res.format}
                     </span>
                   </div>
 
-                  <h4 className="font-bold text-slate-900 text-base leading-snug line-clamp-2">
+                  <h4 className="font-bold text-slate-900 dark:text-white text-base leading-snug line-clamp-2">
                     {res.title}
                   </h4>
 
-                  <div className="mt-3 text-xs text-slate-500 flex items-center justify-between">
+                  <div className="mt-3 text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between">
                     <span className="truncate max-w-[180px]">द्वारा: {res.uploaderName}</span>
                     <span className="flex items-center gap-1 text-amber-500 font-bold">
                       <Star className="w-3.5 h-3.5 fill-amber-400" />
@@ -523,14 +523,14 @@ export const Home: React.FC<HomeProps> = ({
                   </div>
                 </div>
 
-                <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
+                <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
                   <span className="text-xs text-slate-400">
                     {res.fileSize} • {res.downloads.toLocaleString()} डाउनलोड
                   </span>
 
                   <button
                     onClick={() => handleDownload(res)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/80 hover:bg-emerald-100 dark:hover:bg-emerald-900 border border-emerald-200 dark:border-emerald-800 rounded-lg transition-colors cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>{language === 'np' ? 'डाउनलोड' : 'Download'}</span>
@@ -541,7 +541,7 @@ export const Home: React.FC<HomeProps> = ({
           </div>
 
           {/* Dedicated Tools Callout Box */}
-          <div className="mt-10 p-6 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-700 text-white shadow-lg flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="mt-10 p-6 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-700 dark:from-emerald-700 dark:to-teal-800 text-white shadow-lg flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="space-y-1.5 text-center md:text-left">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-emerald-100 text-xs font-bold uppercase tracking-wider">
                 <Wrench className="w-3.5 h-3.5" />
@@ -574,19 +574,19 @@ export const Home: React.FC<HomeProps> = ({
       </section>
 
       {/* FOR EDUCATORS / NEPAL TEACHER SECTION */}
-      <section id="for-educators" className="py-20 bg-white border-b border-slate-200">
+      <section id="for-educators" className="py-20 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div>
-              <span className="text-xs font-bold uppercase text-emerald-600 tracking-wider">
+              <span className="text-xs font-bold uppercase text-emerald-600 dark:text-emerald-400 tracking-wider">
                 {language === 'np' ? 'शिक्षक सेवा र विद्यालय व्यवस्थापन' : 'Empowering Nepal Educators'}
               </span>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mt-2">
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight mt-2">
                 {language === 'np'
                   ? 'नेपालका शिक्षक र विद्यालयका लागि समर्पित'
                   : 'Designed Specifically for Nepal Schools & Educators'}
               </h2>
-              <p className="text-slate-600 text-base mt-4 leading-relaxed">
+              <p className="text-slate-600 dark:text-slate-300 text-base mt-4 leading-relaxed">
                 {language === 'np'
                   ? 'सरकारी विद्यालयको हाजिरी र पाठ योजनादेखि निजी विद्यालयको कक्षा व्यवस्थापन र शिक्षक सेवा आयोगको तयारीसम्म सबै कार्यहरू सहज बनाउनुहोस्।'
                   : 'From daily lesson planning and student rosters to national TSC preparation, SikshakHub centralizes everything in one secure hub.'}
@@ -594,14 +594,14 @@ export const Home: React.FC<HomeProps> = ({
 
               <div className="mt-8 space-y-4">
                 <div className="flex items-start gap-4">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-sm shrink-0 mt-0.5 border border-emerald-200">
+                  <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-sm shrink-0 mt-0.5 border border-emerald-200 dark:border-emerald-800">
                     १
                   </div>
                   <div>
-                    <h4 className="font-bold text-slate-900 text-base">
+                    <h4 className="font-bold text-slate-900 dark:text-white text-base">
                       {language === 'np' ? 'दैनिक पाठ योजनाको सहज ढाँचा' : 'Standard CDC Lesson Plan Templates'}
                     </h4>
-                    <p className="text-sm text-slate-600 mt-0.5">
+                    <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
                       {language === 'np'
                         ? 'पाठ्यक्रम विकास केन्द्रको मापदण्ड अनुसार सजिलै दैनिक पाठ योजना बनाउनुहोस् र प्रिन्ट गर्नुहोस्।'
                         : 'Generate, edit, and print daily lesson plans matching CDC guidelines.'}
@@ -610,14 +610,14 @@ export const Home: React.FC<HomeProps> = ({
                 </div>
 
                 <div className="flex items-start gap-4">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-sm shrink-0 mt-0.5 border border-emerald-200">
+                  <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-sm shrink-0 mt-0.5 border border-emerald-200 dark:border-emerald-800">
                     २
                   </div>
                   <div>
-                    <h4 className="font-bold text-slate-900 text-base">
+                    <h4 className="font-bold text-slate-900 dark:text-white text-base">
                       {language === 'np' ? 'शिक्षक सेवा आयोग नमुना परीक्षा' : 'TSC Licensing & Open Competition Sets'}
                     </h4>
-                    <p className="text-sm text-slate-600 mt-0.5">
+                    <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
                       {language === 'np'
                         ? 'शिक्षा ऐन, नियमावली, सामान्य ज्ञान र शिक्षण विधिका बहुवैकल्पिक प्रश्नहरूको अनलाइन अभ्यास।'
                         : 'Real-time practice for General Knowledge, Education Act 2028, and pedagogical MCQs.'}
@@ -626,14 +626,14 @@ export const Home: React.FC<HomeProps> = ({
                 </div>
 
                 <div className="flex items-start gap-4">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-sm shrink-0 mt-0.5 border border-emerald-200">
+                  <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-sm shrink-0 mt-0.5 border border-emerald-200 dark:border-emerald-800">
                     ३
                   </div>
                   <div>
-                    <h4 className="font-bold text-slate-900 text-base">
+                    <h4 className="font-bold text-slate-900 dark:text-white text-base">
                       {language === 'np' ? 'सामुदायिक तथा संस्थागत विद्यालय सहकार्य' : 'School Administration & Batch Management'}
                     </h4>
-                    <p className="text-sm text-slate-600 mt-0.5">
+                    <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
                       {language === 'np'
                         ? 'प्रधानाध्यापक र शिक्षकहरू बीच विषयगत शिक्षण सामग्री र विद्यार्थी नतिजा आदानप्रदान।'
                         : 'Collaborate between headmasters, department coordinators, and subject teachers.'}
@@ -645,7 +645,7 @@ export const Home: React.FC<HomeProps> = ({
               <div className="mt-8">
                 <button
                   onClick={() => onNavigate('register')}
-                  className="inline-flex items-center gap-2 px-6 py-3 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-md transition-all"
+                  className="inline-flex items-center gap-2 px-6 py-3 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-md transition-all cursor-pointer"
                 >
                   <span>
                     {language === 'np' ? 'शिक्षक खाता खोल्नुहोस्' : 'Create Educator Account'}
@@ -656,7 +656,7 @@ export const Home: React.FC<HomeProps> = ({
             </div>
 
             {/* Testimonial Quote Card from Nepal */}
-            <div className="bg-slate-900 text-slate-100 rounded-3xl p-8 sm:p-10 relative overflow-hidden shadow-xl">
+            <div className="bg-slate-900 text-slate-100 rounded-3xl p-8 sm:p-10 relative overflow-hidden shadow-xl border border-slate-800">
               <div className="relative z-10 space-y-6">
                 <div className="flex items-center gap-1 text-amber-400">
                   {[...Array(5)].map((_, i) => (
@@ -687,19 +687,19 @@ export const Home: React.FC<HomeProps> = ({
       </section>
 
       {/* EDUCATIONAL BLOG & INSIGHTS PREVIEW SECTION */}
-      <section id="blog-preview" className="py-20 bg-slate-50 border-b border-slate-200">
+      <section id="blog-preview" className="py-20 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-              <span className="text-xs font-bold uppercase text-emerald-600 tracking-wider">
+              <span className="text-xs font-bold uppercase text-emerald-600 dark:text-emerald-400 tracking-wider">
                 {language === 'np' ? 'शैक्षिक लेख तथा नीतिगत जानकारी' : 'Educational Blog & Policy Insights'}
               </span>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mt-2">
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight mt-2">
                 {language === 'np'
                   ? 'शिक्षा र शिक्षक ब्लग'
                   : 'Teacher Guides & Educational Blog'}
               </h2>
-              <p className="text-slate-600 text-sm sm:text-base mt-2 max-w-2xl">
+              <p className="text-slate-600 dark:text-slate-300 text-sm sm:text-base mt-2 max-w-2xl">
                 {language === 'np'
                   ? 'कासमू फाराम, शिक्षक सेवा आयोग तयारी, पेन्सन नियमावली र कक्षाकोठा शिक्षण सम्बन्धी उपयोगी विश्लेषणात्मक लेखहरू।'
                   : 'Actionable guidance on teacher evaluation (KASAMU), TSC exam preparation, pension formulas, and classroom methodologies.'}
@@ -728,10 +728,10 @@ export const Home: React.FC<HomeProps> = ({
                   window.location.hash = `blog`;
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="group bg-white rounded-2xl border border-slate-200 hover:border-emerald-500/50 shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden cursor-pointer"
+                className="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden cursor-pointer"
               >
                 <div>
-                  <div className="h-44 relative overflow-hidden bg-slate-100">
+                  <div className="h-44 relative overflow-hidden bg-slate-100 dark:bg-slate-800">
                     <img
                       src={post.coverImage}
                       alt={post.title}
@@ -739,36 +739,36 @@ export const Home: React.FC<HomeProps> = ({
                     />
                   </div>
                   <div className="p-5 space-y-2.5">
-                    <div className="flex items-center gap-2 text-[11px] font-semibold text-emerald-600">
+                    <div className="flex items-center gap-2 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
                       <span>{language === 'np' ? post.categoryNp : post.categoryEn}</span>
-                      <span className="text-slate-300">•</span>
-                      <span className="text-slate-500">{language === 'np' ? post.readTimeNp : post.readTimeEn}</span>
+                      <span className="text-slate-300 dark:text-slate-700">•</span>
+                      <span className="text-slate-500 dark:text-slate-400">{language === 'np' ? post.readTimeNp : post.readTimeEn}</span>
                     </div>
 
-                    <h3 className="text-base font-bold text-slate-900 group-hover:text-emerald-600 transition-colors line-clamp-2 leading-snug">
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors line-clamp-2 leading-snug">
                       {language === 'np' ? post.title : post.titleEn}
                     </h3>
 
-                    <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
+                    <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed">
                       {language === 'np' ? post.summary : post.summaryEn}
                     </p>
                   </div>
                 </div>
 
                 <div className="p-5 pt-0">
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <img
                         src={post.author.avatar}
                         alt={post.author.name}
                         className="w-6 h-6 rounded-full object-cover"
                       />
-                      <span className="text-[11px] font-semibold text-slate-700 truncate max-w-[130px]">
+                      <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 truncate max-w-[130px]">
                         {post.author.name}
                       </span>
                     </div>
 
-                    <span className="text-[11px] font-bold text-emerald-600 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                    <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
                       <span>{language === 'np' ? 'पढ्नुहोस्' : 'Read'}</span>
                       <ArrowRight className="w-3 h-3" />
                     </span>
@@ -803,13 +803,13 @@ export const Home: React.FC<HomeProps> = ({
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
             <button
               onClick={() => onNavigate('register')}
-              className="w-full sm:w-auto px-8 py-3.5 bg-white text-emerald-900 hover:bg-slate-100 font-bold text-sm rounded-xl shadow-lg transition-transform hover:-translate-y-0.5"
+              className="w-full sm:w-auto px-8 py-3.5 bg-white text-emerald-900 hover:bg-slate-100 font-bold text-sm rounded-xl shadow-lg transition-transform hover:-translate-y-0.5 cursor-pointer"
             >
               {language === 'np' ? 'दर्ता गर्नुहोस् (निःशुल्क)' : 'Register Free in 10s'}
             </button>
             <button
               onClick={onQuickDemoLogin}
-              className="w-full sm:w-auto px-7 py-3.5 bg-emerald-900/80 hover:bg-emerald-900 text-white font-semibold text-sm rounded-xl border border-emerald-600 transition-colors"
+              className="w-full sm:w-auto px-7 py-3.5 bg-emerald-900/80 hover:bg-emerald-900 text-white font-semibold text-sm rounded-xl border border-emerald-600 transition-colors cursor-pointer"
             >
               {language === 'np' ? 'डेमो ड्यासबोर्ड हेर्नुहोस्' : 'Explore Demo Dashboard'}
             </button>

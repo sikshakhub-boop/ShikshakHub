@@ -112,7 +112,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onNavigateHome,
   language = 'np',
   setLanguage,
-  theme: propsTheme,
+  theme: propsTheme = 'light',
   onToggleTheme,
 }) => {
   const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
@@ -420,11 +420,27 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <button
                 id="dash-language-toggle-btn"
                 onClick={() => setLanguage(language === 'en' ? 'np' : 'en')}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors shadow-2xs"
-                title="Switch language (नेपाली / English)"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors shadow-2xs cursor-pointer"
+                title="Switch language (NP / EN)"
               >
                 <Globe className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                <span className="hidden sm:inline">{language === 'en' ? 'नेपाली' : 'English'}</span>
+                <span className="font-bold">{language === 'en' ? 'NP' : 'EN'}</span>
+              </button>
+            )}
+
+            {onToggleTheme && (
+              <button
+                id="dash-theme-toggle-btn"
+                onClick={onToggleTheme}
+                className="p-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors border border-slate-200 dark:border-slate-700 shadow-2xs flex items-center justify-center cursor-pointer"
+                title={isDarkMode ? 'Switch to Default Mode' : 'Switch to Dark Mode'}
+                aria-label="Toggle dark/default mode"
+              >
+                {isDarkMode ? (
+                  <Sun className="w-4 h-4 text-amber-400 shrink-0" />
+                ) : (
+                  <Moon className="w-4 h-4 text-slate-600 dark:text-slate-300 shrink-0" />
+                )}
               </button>
             )}
 

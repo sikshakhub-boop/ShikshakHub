@@ -17,9 +17,40 @@ import { DEMO_EDUCATOR } from './data/mockData';
 import { Language } from './data/translations';
 
 export default function App() {
-  const [currentView, setCurrentView] = useState<WebsiteView>('home');
+  // Helper to extract view from pathname or hash
+  const getViewFromUrl = (): WebsiteView => {
+    if (typeof window === 'undefined') return 'home';
+    const path = window.location.pathname.replace(/\/$/, '');
+    const cleanPath = path.startsWith('/en') ? path.replace(/^\/en/, '') : path;
+    const pathSegment = cleanPath.replace(/^\//, '');
+
+    const validViews: WebsiteView[] = ['home', 'tools', 'resources', 'about', 'blog', 'contact', 'disclaimer', 'privacy-policy', 'login', 'register', 'dashboard'];
+    
+    if (validViews.includes(pathSegment as WebsiteView)) {
+      return pathSegment as WebsiteView;
+    }
+
+    const hash = window.location.hash.replace('#', '');
+    if (hash.startsWith('blog')) return 'blog';
+    if (hash.startsWith('resources')) return 'resources';
+    if (hash.startsWith('tools') || hash.startsWith('free-tools') || hash.includes('nepal-government-teacher-license-eligibility-checker')) return 'tools';
+    if (hash === 'privacy') return 'privacy-policy';
+    if (validViews.includes(hash as WebsiteView)) {
+      return hash as WebsiteView;
+    }
+
+    return 'home';
+  };
+
+  const [currentView, setCurrentView] = useState<WebsiteView>(getViewFromUrl);
   const [language, setLanguage] = useState<Language>(() => {
     try {
+      if (typeof window !== 'undefined') {
+        const path = window.location.pathname;
+        if (path.startsWith('/en') || path === '/en') {
+          return 'en';
+        }
+      }
       const saved = localStorage.getItem('sikshakhub_lang');
       return (saved === 'en' || saved === 'np') ? saved : 'np';
     } catch {
@@ -68,45 +99,55 @@ export default function App() {
     setLanguage(lang);
     try {
       localStorage.setItem('sikshakhub_lang', lang);
+      const prefix = lang === 'en' ? '/en' : '';
+      const pagePath = currentView === 'home' ? '' : `/${currentView}`;
+      const targetPath = (prefix + pagePath) || '/';
+      window.history.pushState({}, '', targetPath);
     } catch {
       // ignore
     }
   };
 
+  // Sync URL path and state on mount / popstate
+  useEffect(() => {
+    const handlePopState = () => {
+      const path = window.location.pathname;
+      if (path.startsWith('/en') || path === '/en') {
+        setLanguage('en');
+      } else {
+        setLanguage('np');
+      }
+      setCurrentView(getViewFromUrl());
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   // Keep state synchronized with URL hash if provided
   useEffect(() => {
     const handleHashChange = () => {
-      let hash = window.location.hash.replace('#', '');
-      if (hash.startsWith('blog')) hash = 'blog';
-      if (hash.startsWith('resources')) hash = 'resources';
-      if (
-        hash.startsWith('tools') ||
-        hash.startsWith('free-tools') ||
-        hash.includes('nepal-government-teacher-license-eligibility-checker')
-      )
-        hash = 'tools';
-      if (hash === 'privacy') hash = 'privacy-policy';
-      if (['home', 'tools', 'resources', 'about', 'blog', 'contact', 'disclaimer', 'privacy-policy', 'login', 'register', 'dashboard'].includes(hash)) {
-        setCurrentView(hash as WebsiteView);
-      }
+      setCurrentView(getViewFromUrl());
     };
-
-    if (window.location.hash) {
-      handleHashChange();
-    }
 
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
   const handleNavigate = (view: WebsiteView) => {
-    // If navigating to dashboard without being logged in, default to demo educator or login
     if (view === 'dashboard' && !currentUser) {
       setCurrentUser(DEMO_EDUCATOR);
       localStorage.setItem('sikshakhub_user', JSON.stringify(DEMO_EDUCATOR));
     }
     setCurrentView(view);
-    window.location.hash = view;
+    const prefix = language === 'en' ? '/en' : '';
+    const pagePath = view === 'home' ? '' : `/${view}`;
+    const targetPath = (prefix + pagePath) || '/';
+    try {
+      window.history.pushState({}, '', targetPath);
+    } catch {
+      window.location.hash = view;
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -160,6 +201,8 @@ export default function App() {
             onLogout={handleLogout}
             language={language}
             setLanguage={handleLanguageChange}
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
           />
 
           <div className="flex-1">

@@ -25,6 +25,8 @@ import {
   Building2,
   TrendingUp,
   MapPin,
+  Moon,
+  Sun,
 } from 'lucide-react';
 import { User, WebsiteView } from '../types';
 import { Language, TRANSLATIONS } from '../data/translations';
@@ -36,6 +38,8 @@ interface NavbarProps {
   onLogout: () => void;
   language: Language;
   setLanguage: (lang: Language) => void;
+  theme?: 'light' | 'dark';
+  onToggleTheme?: () => void;
 }
 
 interface MegaMenuItem {
@@ -527,6 +531,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onLogout,
   language,
   setLanguage,
+  theme = 'light',
+  onToggleTheme,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeMegaMenu, setActiveMegaMenu] = useState<string | null>(null);
@@ -629,7 +635,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header ref={navRef} className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 transition-all">
+    <header ref={navRef} className="sticky top-0 z-40 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 transition-all">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 md:h-20">
           {/* Brand Logo - STRICTLY SikshakHub & Logo Only. Never wrapped. */}
@@ -644,14 +650,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-md shadow-emerald-600/20 group-hover:scale-105 transition-transform">
               <GraduationCap className="w-6 h-6" />
             </div>
-            <span className="font-extrabold text-xl tracking-tight text-slate-900 whitespace-nowrap">
-              Sikshak<span className="text-emerald-600">Hub</span>
+            <span className="font-extrabold text-xl tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
+              Sikshak<span className="text-emerald-600 dark:text-emerald-400">Hub</span>
             </span>
           </div>
 
           {/* SaaS Navigation Menus: Courses | Resources | Tools */}
           {(currentView === 'home' || currentView === 'tools' || currentView === 'resources' || currentView === 'contact' || currentView === 'about' || currentView === 'blog' || currentView === 'disclaimer' || currentView === 'privacy-policy') && (
-            <nav className="hidden md:flex items-center gap-1 lg:gap-2 text-sm font-semibold text-slate-700">
+            <nav className="hidden md:flex items-center gap-1 lg:gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
               {MEGA_MENUS.map((menu) => {
                 const isOpen = activeMegaMenu === menu.id;
                 const isTools = menu.id === 'tools';
@@ -678,21 +684,21 @@ export const Navbar: React.FC<NavbarProps> = ({
                       }}
                       className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                         isCurrentActive
-                          ? 'text-emerald-700 bg-emerald-50 font-bold'
+                          ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 font-bold'
                           : isOpen
-                          ? 'text-emerald-700 bg-emerald-50'
-                          : 'hover:text-emerald-600 hover:bg-slate-50'
+                          ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60'
+                          : 'hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-50 dark:hover:bg-slate-900'
                       }`}
                     >
                       <span className="whitespace-nowrap">{language === 'np' ? menu.labelNp : menu.label}</span>
                       {isTools && (
-                        <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 font-extrabold">
+                        <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-extrabold">
                           {language === 'np' ? 'निःशुल्क' : 'Free'}
                         </span>
                       )}
                       <ChevronDown
                         className={`w-3.5 h-3.5 transition-transform duration-200 text-slate-400 ${
-                          isOpen ? 'rotate-180 text-emerald-600' : ''
+                          isOpen ? 'rotate-180 text-emerald-600 dark:text-emerald-400' : ''
                         }`}
                       />
                     </button>
@@ -710,8 +716,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }}
                 className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg transition-colors whitespace-nowrap text-sm font-semibold cursor-pointer ${
                   currentView === 'blog'
-                    ? 'text-emerald-700 bg-emerald-50 font-bold'
-                    : 'text-slate-700 hover:text-emerald-600 hover:bg-slate-50'
+                    ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 font-bold'
+                    : 'text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-50 dark:hover:bg-slate-900'
                 }`}
               >
                 <span>{language === 'np' ? 'ब्लग' : 'Blog'}</span>
@@ -721,16 +727,33 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Right Action Controls */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            {/* Language Switcher Pill */}
+            {/* Language Switcher Pill (Short Form) */}
             <button
               id="language-toggle-btn"
               onClick={toggleLanguage}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 transition-colors shadow-2xs whitespace-nowrap"
-              title="Switch language (नेपाली / English)"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors shadow-2xs whitespace-nowrap cursor-pointer"
+              title="Switch language (NP / EN)"
             >
-              <Globe className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span className="whitespace-nowrap">{language === 'en' ? 'नेपाली' : 'English'}</span>
+              <Globe className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span className="whitespace-nowrap font-bold">{language === 'en' ? 'NP' : 'EN'}</span>
             </button>
+
+            {/* Theme Toggle Button (Dark / Default Mode) */}
+            {onToggleTheme && (
+              <button
+                id="theme-toggle-btn"
+                onClick={onToggleTheme}
+                className="inline-flex items-center justify-center p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors shadow-2xs cursor-pointer"
+                title={theme === 'dark' ? 'Switch to Default Mode' : 'Switch to Dark Mode'}
+                aria-label="Toggle dark or default mode"
+              >
+                {theme === 'dark' ? (
+                  <Sun className="w-4 h-4 text-amber-400 shrink-0" />
+                ) : (
+                  <Moon className="w-4 h-4 text-slate-600 dark:text-slate-300 shrink-0" />
+                )}
+              </button>
+            )}
 
             {currentUser ? (
               <div className="flex items-center gap-2 sm:gap-3">
