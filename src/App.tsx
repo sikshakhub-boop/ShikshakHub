@@ -17,6 +17,20 @@ import { DEMO_EDUCATOR } from './data/mockData';
 import { Language } from './data/translations';
 
 export default function App() {
+  const VIEW_TO_PATH: Record<WebsiteView, string> = {
+    home: '',
+    tools: 'free-tools',
+    resources: 'resources',
+    about: 'about-us',
+    blog: 'blog',
+    contact: 'contact',
+    disclaimer: 'disclaimer',
+    'privacy-policy': 'privacy-policy',
+    login: 'login',
+    register: 'register',
+    dashboard: 'dashboard',
+  };
+
   // Helper to extract view from pathname or hash
   const getViewFromUrl = (): WebsiteView => {
     if (typeof window === 'undefined') return 'home';
@@ -24,20 +38,25 @@ export default function App() {
     const cleanPath = path.startsWith('/en') ? path.replace(/^\/en/, '') : path;
     const pathSegment = cleanPath.replace(/^\//, '');
 
-    const validViews: WebsiteView[] = ['home', 'tools', 'resources', 'about', 'blog', 'contact', 'disclaimer', 'privacy-policy', 'login', 'register', 'dashboard'];
-    
-    if (validViews.includes(pathSegment as WebsiteView)) {
-      return pathSegment as WebsiteView;
-    }
+    if (pathSegment === 'about-us' || pathSegment === 'about') return 'about';
+    if (pathSegment === 'free-tools' || pathSegment === 'tools') return 'tools';
+    if (pathSegment === 'resources') return 'resources';
+    if (pathSegment === 'blog') return 'blog';
+    if (pathSegment === 'contact') return 'contact';
+    if (pathSegment === 'disclaimer') return 'disclaimer';
+    if (pathSegment === 'privacy-policy' || pathSegment === 'privacy') return 'privacy-policy';
+    if (pathSegment === 'login') return 'login';
+    if (pathSegment === 'register') return 'register';
+    if (pathSegment === 'dashboard') return 'dashboard';
 
     const hash = window.location.hash.replace('#', '');
-    if (hash.startsWith('blog')) return 'blog';
+    if (hash === 'about-us' || hash === 'about') return 'about';
+    if (hash.startsWith('free-tools') || hash.startsWith('tools') || hash.includes('nepal-government-teacher-license-eligibility-checker')) return 'tools';
     if (hash.startsWith('resources')) return 'resources';
-    if (hash.startsWith('tools') || hash.startsWith('free-tools') || hash.includes('nepal-government-teacher-license-eligibility-checker')) return 'tools';
-    if (hash === 'privacy') return 'privacy-policy';
-    if (validViews.includes(hash as WebsiteView)) {
-      return hash as WebsiteView;
-    }
+    if (hash.startsWith('blog')) return 'blog';
+    if (hash === 'contact') return 'contact';
+    if (hash === 'disclaimer') return 'disclaimer';
+    if (hash === 'privacy-policy' || hash === 'privacy') return 'privacy-policy';
 
     return 'home';
   };
@@ -100,7 +119,8 @@ export default function App() {
     try {
       localStorage.setItem('sikshakhub_lang', lang);
       const prefix = lang === 'en' ? '/en' : '';
-      const pagePath = currentView === 'home' ? '' : `/${currentView}`;
+      const slug = VIEW_TO_PATH[currentView] || '';
+      const pagePath = slug ? `/${slug}` : '';
       const targetPath = (prefix + pagePath) || '/';
       window.history.pushState({}, '', targetPath);
     } catch {
@@ -141,12 +161,13 @@ export default function App() {
     }
     setCurrentView(view);
     const prefix = language === 'en' ? '/en' : '';
-    const pagePath = view === 'home' ? '' : `/${view}`;
+    const slug = VIEW_TO_PATH[view] || '';
+    const pagePath = slug ? `/${slug}` : '';
     const targetPath = (prefix + pagePath) || '/';
     try {
       window.history.pushState({}, '', targetPath);
     } catch {
-      window.location.hash = view;
+      window.history.replaceState({}, '', targetPath);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };

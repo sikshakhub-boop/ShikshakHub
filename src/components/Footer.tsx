@@ -120,10 +120,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
             <ul className="space-y-2 text-xs">
               <li>
                 <button
-                  onClick={() => {
-                    onNavigate('tools');
-                    window.location.hash = 'tools?tool=salary';
-                  }}
+                  onClick={() => onNavigate('tools')}
                   className="hover:text-emerald-400 transition-colors text-left text-slate-300 cursor-pointer"
                 >
                   {language === 'np' ? 'शिक्षक तलब क्याल्कुलेटर' : 'Salary Calculator 2081'}
@@ -131,10 +128,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
               </li>
               <li>
                 <button
-                  onClick={() => {
-                    onNavigate('tools');
-                    window.location.hash = 'tools?tool=edcu';
-                  }}
+                  onClick={() => onNavigate('tools')}
                   className="hover:text-emerald-400 transition-colors text-left text-slate-300 cursor-pointer"
                 >
                   {language === 'np' ? 'EDCU ७७ जिल्ला निर्देशिका' : 'EDCU 77 Directory'}
@@ -142,10 +136,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
               </li>
               <li>
                 <button
-                  onClick={() => {
-                    onNavigate('tools');
-                    window.location.hash = 'tools?tool=license-eligibility';
-                  }}
+                  onClick={() => onNavigate('tools')}
                   className="hover:text-emerald-400 transition-colors text-left text-slate-300 cursor-pointer"
                 >
                   {language === 'np' ? 'लाइसेन्स योग्यता परीक्षक' : 'License Eligibility'}
@@ -153,10 +144,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
               </li>
               <li>
                 <button
-                  onClick={() => {
-                    onNavigate('tools');
-                    window.location.hash = 'tools?tool=pension';
-                  }}
+                  onClick={() => onNavigate('tools')}
                   className="hover:text-emerald-400 transition-colors text-left text-slate-300 cursor-pointer"
                 >
                   {language === 'np' ? 'निवृत्तिभरण (पेन्सन) हिसाब' : 'Pension Estimator'}
@@ -164,10 +152,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
               </li>
               <li>
                 <button
-                  onClick={() => {
-                    onNavigate('tools');
-                    window.location.hash = 'tools?tool=gpa';
-                  }}
+                  onClick={() => onNavigate('tools')}
                   className="hover:text-emerald-400 transition-colors text-left text-slate-300 cursor-pointer"
                 >
                   {language === 'np' ? 'SEE/NEB GPA क्याल्कुलेटर' : 'GPA Calculator (2078)'}

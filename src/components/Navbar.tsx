@@ -571,51 +571,44 @@ export const Navbar: React.FC<NavbarProps> = ({
     setActiveMegaMenu(null);
     setMobileMenuOpen(false);
 
-    if (href.startsWith('#tools') || href.startsWith('tools')) {
+    if (href.startsWith('#tools') || href.startsWith('tools') || href.includes('free-tools')) {
       setCurrentView('tools');
-      window.location.hash = href.startsWith('#') ? href.slice(1) : href;
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     if (href.startsWith('#resources') || href.startsWith('resources')) {
       setCurrentView('resources');
-      window.location.hash = href.startsWith('#') ? href.slice(1) : href;
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     if (href === '#contact' || href === 'contact') {
       setCurrentView('contact');
-      window.location.hash = 'contact';
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
-    if (href === '#about' || href === 'about') {
+    if (href === '#about' || href === 'about' || href === '#about-us' || href === 'about-us') {
       setCurrentView('about');
-      window.location.hash = 'about';
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     if (href === '#blog' || href === 'blog') {
       setCurrentView('blog');
-      window.location.hash = 'blog';
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     if (href === '#disclaimer' || href === 'disclaimer') {
       setCurrentView('disclaimer');
-      window.location.hash = 'disclaimer';
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     if (href === '#privacy-policy' || href === 'privacy-policy' || href === '#privacy' || href === 'privacy') {
       setCurrentView('privacy-policy');
-      window.location.hash = 'privacy-policy';
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -676,7 +669,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                       onClick={() => {
                         if (isTools) {
                           setCurrentView('tools');
-                          window.location.hash = 'tools';
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         } else {
                           setActiveMegaMenu(isOpen ? null : menu.id);
@@ -711,7 +703,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                 id="nav-blog-btn"
                 onClick={() => {
                   setCurrentView('blog');
-                  window.location.hash = 'blog';
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
                 className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg transition-colors whitespace-nowrap text-sm font-semibold cursor-pointer ${
