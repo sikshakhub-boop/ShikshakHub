@@ -45,7 +45,7 @@ export default function App() {
     const pathSegment = cleanPath.replace(/^\//, '').replace(/\/$/, '');
 
     if (pathSegment === 'about-us' || pathSegment === 'about') return 'about';
-    if (pathSegment === 'free-tools' || pathSegment === 'tools') return 'tools';
+    if (pathSegment.startsWith('free-tools') || pathSegment.startsWith('tools')) return 'tools';
     if (pathSegment === 'resources') return 'resources';
     if (pathSegment === 'blog') return 'blog';
     if (pathSegment === 'contact') return 'contact';

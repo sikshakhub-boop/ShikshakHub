@@ -10,6 +10,7 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import { Language } from '../../data/translations';
+import { ToolsInternalNav } from '../ToolsInternalNav';
 
 interface TeacherPensionCalculatorPageProps {
   language: Language;
@@ -202,6 +203,9 @@ export const TeacherPensionCalculatorPage: React.FC<TeacherPensionCalculatorPage
             </div>
           </div>
         </section>
+
+        {/* Internal Cross-Linking to Other Tools */}
+        <ToolsInternalNav currentToolId="pension" language={language} />
       </div>
     </div>
   );

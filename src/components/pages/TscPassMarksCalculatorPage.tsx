@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Target, Printer, Sparkles, CheckCircle2 } from 'lucide-react';
 import { Language } from '../../data/translations';
+import { ToolsInternalNav } from '../ToolsInternalNav';
 
 interface TscPassMarksCalculatorPageProps {
   language: Language;
@@ -121,6 +122,9 @@ export const TscPassMarksCalculatorPage: React.FC<TscPassMarksCalculatorPageProp
             </div>
           </div>
         </section>
+
+        {/* Internal Cross-Linking to Other Tools */}
+        <ToolsInternalNav currentToolId="pass-marks" language={language} />
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { FileText, Printer, Copy, Check, Sparkles } from 'lucide-react';
 import { Language } from '../../data/translations';
+import { ToolsInternalNav } from '../ToolsInternalNav';
 
 interface LessonPlanGeneratorPageProps {
   language: Language;
@@ -139,6 +140,9 @@ export const LessonPlanGeneratorPage: React.FC<LessonPlanGeneratorPageProps> = (
             </div>
           </div>
         </section>
+
+        {/* Internal Cross-Linking to Other Tools */}
+        <ToolsInternalNav currentToolId="lesson-plan" language={language} />
       </div>
     </div>
   );

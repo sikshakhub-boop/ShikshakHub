@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Calendar, Printer, Sparkles, CheckCircle2 } from 'lucide-react';
 import { Language } from '../../data/translations';
+import { ToolsInternalNav } from '../ToolsInternalNav';
 
 interface NepaliAgeCalculatorPageProps {
   language: Language;
@@ -127,6 +128,9 @@ export const NepaliAgeCalculatorPage: React.FC<NepaliAgeCalculatorPageProps> = (
             </div>
           </div>
         </section>
+
+        {/* Internal Cross-Linking to Other Tools */}
+        <ToolsInternalNav currentToolId="age-calculator" language={language} />
       </div>
     </div>
   );

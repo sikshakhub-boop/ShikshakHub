@@ -39,6 +39,7 @@ import {
   SIKSHAKHUB_FREE_TOOLS,
   FREE_TOOL_CATEGORIES,
   FreeToolItem,
+  getToolPath,
 } from '../../data/freeToolsData';
 import { TeacherLicenseEligibilityPage } from './TeacherLicenseEligibilityPage';
 import { TeacherSalaryCalculatorPage } from './TeacherSalaryCalculatorPage';
@@ -58,9 +59,27 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
   // Directory Search and Category Filter
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [visibleLimit, setVisibleLimit] = useState<number>(12);
+  const [visibleLimit, setVisibleLimit] = useState<number>(9);
 
-  // Active Interactive Tool (null when browsing general directory, or one of the interactive IDs)
+  const parseToolFromUrl = () => {
+    if (typeof window === 'undefined') return null;
+    const loc = (window.location.pathname + ' ' + window.location.hash + ' ' + window.location.search).toLowerCase();
+
+    if (loc.includes('teacher-salary-calculator') || loc.includes('salary')) return 'salary';
+    if (loc.includes('nepal-government-teacher-license-eligibility-checker') || loc.includes('license-eligibility')) return 'license-eligibility';
+    if (loc.includes('edcu-77-district-directory') || loc.includes('edcu')) return 'edcu';
+    if (loc.includes('teacher-pension-calculator') || loc.includes('pension')) return 'pension';
+    if (loc.includes('gpa-calculator') || loc.includes('gpa')) return 'gpa';
+    if (loc.includes('lesson-plan-generator') || loc.includes('lesson-plan')) return 'lesson-plan';
+    if (loc.includes('nepali-age-calculator') || loc.includes('age-calculator') || loc.includes('nepali-age')) return 'age-calculator';
+    if (loc.includes('tsc-pass-marks-calculator') || loc.includes('pass-marks')) return 'pass-marks';
+    if (loc.includes('tsc-exam-center-finder') || loc.includes('tsc-exam-center')) return 'tsc-exam-center';
+    if (loc.includes('tsc-result-checker') || loc.includes('tsc-result')) return 'tsc-result';
+
+    return null;
+  };
+
+  // Active Interactive Tool
   const [activeTool, setActiveTool] = useState<
     | 'salary'
     | 'edcu'
@@ -73,99 +92,36 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
     | 'tsc-exam-center'
     | 'tsc-result'
     | null
-  >(() => {
-    if (typeof window !== 'undefined') {
-      const h = window.location.hash;
-      if (
-        h.includes('nepal-government-teacher-license-eligibility-checker') ||
-        h.includes('license-eligibility')
-      ) {
-        return 'license-eligibility';
-      }
-      if (h.includes('tool=')) {
-        const match = h.match(/tool=([a-z-]+)/);
-        if (match) {
-          const id = match[1];
-          if (
-            [
-              'salary',
-              'edcu',
-              'license-eligibility',
-              'pension',
-              'gpa',
-              'lesson-plan',
-              'age-calculator',
-              'pass-marks',
-              'tsc-exam-center',
-              'tsc-result',
-            ].includes(id)
-          ) {
-            return id as any;
-          }
-        }
-      }
-    }
-    return null;
-  });
+  >(parseToolFromUrl);
 
   const workspaceRef = useRef<HTMLDivElement>(null);
   const directoryRef = useRef<HTMLDivElement>(null);
 
-  // Listen to hashchange if navigated via navbar mega menu or deep links
+  // Listen to hashchange and popstate
   useEffect(() => {
-    const handleHash = () => {
-      const h = window.location.hash;
-      if (
-        h.includes('nepal-government-teacher-license-eligibility-checker') ||
-        h.includes('license-eligibility')
-      ) {
-        setActiveTool('license-eligibility');
-      } else if (h.includes('tool=')) {
-        const match = h.match(/tool=([a-z-]+)/);
-        if (match) {
-          const id = match[1];
-          if (
-            [
-              'salary',
-              'edcu',
-              'license-eligibility',
-              'pension',
-              'gpa',
-              'lesson-plan',
-              'age-calculator',
-              'pass-marks',
-              'tsc-exam-center',
-              'tsc-result',
-            ].includes(id)
-          ) {
-            setActiveTool(id as any);
-          }
-        }
-      } else if (
-        !h.includes('tool=') &&
-        !h.includes('nepal-government-teacher-license-eligibility-checker')
-      ) {
-        setActiveTool(null);
-      }
+    const handleLocation = () => {
+      setActiveTool(parseToolFromUrl());
     };
-    window.addEventListener('hashchange', handleHash);
-    return () => window.removeEventListener('hashchange', handleHash);
+    window.addEventListener('hashchange', handleLocation);
+    window.addEventListener('popstate', handleLocation);
+    return () => {
+      window.removeEventListener('hashchange', handleLocation);
+      window.removeEventListener('popstate', handleLocation);
+    };
   }, []);
 
   const handleSelectTool = (toolId: typeof activeTool) => {
     setActiveTool(toolId);
-    if (toolId === 'license-eligibility') {
-      window.location.hash = 'free-tools/nepal-government-teacher-license-eligibility-checker';
-    } else if (toolId) {
-      window.location.hash = `tools?tool=${toolId}`;
+    if (toolId) {
+      window.history.pushState({}, '', getToolPath(toolId));
     } else {
-      window.location.hash = 'tools';
+      window.history.pushState({}, '', '/free-tools/');
     }
   };
 
   const handleCloseActiveTool = () => {
     setActiveTool(null);
-    window.location.hash = 'tools';
+    window.history.pushState({}, '', '/free-tools/');
   };
 
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -1259,7 +1215,7 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
-                setVisibleLimit(12);
+                setVisibleLimit(9);
               }}
               placeholder={
                 language === 'np'
@@ -1297,7 +1253,7 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
                   type="button"
                   onClick={() => {
                     setSelectedCategory(cat.id);
-                    setVisibleLimit(12);
+                    setVisibleLimit(9);
                   }}
                   className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer shadow-2xs ${
                     isSelected
@@ -1363,7 +1319,7 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
                     <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
                       {isLive ? (
                         <a
-                          href={`#tools?tool=${tool.interactiveToolId || 'salary'}`}
+                          href={getToolPath(tool.interactiveToolId || tool.id)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="w-full inline-flex items-center justify-between text-xs sm:text-sm font-extrabold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 group/btn cursor-pointer py-1"
@@ -1418,10 +1374,10 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
             <div className="flex justify-center pt-6">
               <button
                 type="button"
-                onClick={() => setVisibleLimit((prev) => prev + 12)}
-                className="inline-flex items-center gap-2 px-6 py-3 bg-[#1c273b] dark:bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-extrabold shadow-md transition-all cursor-pointer"
+                onClick={() => setVisibleLimit((prev) => prev + 9)}
+                className="inline-flex items-center gap-2 px-6 py-3.5 bg-[#1c273b] dark:bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-sm font-extrabold shadow-md transition-all cursor-pointer"
               >
-                <span>थप उपकरण हेर्नुहोस्</span>
+                <span>{language === 'np' ? 'थप उपकरणहरू हेर्नुहोस् (Load More Tools)' : 'Load More Tools'}</span>
                 <ChevronDown className="w-4 h-4" />
               </button>
             </div>

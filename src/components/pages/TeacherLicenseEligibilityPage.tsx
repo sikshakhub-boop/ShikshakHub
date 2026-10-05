@@ -23,6 +23,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { Language } from '../../data/translations';
+import { ToolsInternalNav } from '../ToolsInternalNav';
 
 interface TeacherLicenseEligibilityPageProps {
   language: Language;
@@ -955,6 +956,9 @@ export const TeacherLicenseEligibilityPage: React.FC<TeacherLicenseEligibilityPa
             </button>
           </div>
         </div>
+
+        {/* Internal Cross-Linking to Other Tools */}
+        <ToolsInternalNav currentToolId="license-eligibility" language={language} />
       </footer>
     </main>
   );

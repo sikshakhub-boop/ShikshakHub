@@ -1,5 +1,7 @@
 export interface FreeToolItem {
   id: string;
+  slug?: string;
+  path?: string;
   title: string;
   titleNp: string;
   desc: string;
@@ -10,6 +12,34 @@ export interface FreeToolItem {
   cta?: string;
   interactiveToolId?: string;
 }
+
+export const getToolPath = (toolId: string) => {
+  switch (toolId) {
+    case 'salary':
+      return '/free-tools/teacher-salary-calculator';
+    case 'license-eligibility':
+    case 'tsc-eligibility':
+      return '/free-tools/nepal-government-teacher-license-eligibility-checker';
+    case 'edcu':
+      return '/free-tools/edcu-77-district-directory';
+    case 'pension':
+      return '/free-tools/teacher-pension-calculator';
+    case 'gpa':
+      return '/free-tools/gpa-calculator';
+    case 'lesson-plan':
+      return '/free-tools/lesson-plan-generator';
+    case 'age-calculator':
+      return '/free-tools/nepali-age-calculator';
+    case 'pass-marks':
+      return '/free-tools/tsc-pass-marks-calculator';
+    case 'tsc-exam-center':
+      return '/free-tools/tsc-exam-center-finder';
+    case 'tsc-result':
+      return '/free-tools/tsc-result-checker';
+    default:
+      return `/free-tools/${toolId}`;
+  }
+};
 
 export const FREE_TOOL_CATEGORIES = [
   { id: 'all', label: 'All Tools', labelNp: 'सबै उपकरण' },

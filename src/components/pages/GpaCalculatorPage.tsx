@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Calculator, Printer, Sparkles, Plus, Trash2, HelpCircle } from 'lucide-react';
 import { Language } from '../../data/translations';
+import { ToolsInternalNav } from '../ToolsInternalNav';
 
 interface SubjectRow {
   id: string;
@@ -174,6 +175,9 @@ export const GpaCalculatorPage: React.FC<GpaCalculatorPageProps> = ({ language, 
             </div>
           </div>
         </section>
+
+        {/* Internal Cross-Linking to Other Tools */}
+        <ToolsInternalNav currentToolId="gpa" language={language} />
       </div>
     </div>
   );

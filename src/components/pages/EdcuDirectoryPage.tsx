@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Language } from '../../data/translations';
 import { EDCU_OFFICES, EdcuOffice } from '../../data/edcuDirectoryData';
+import { ToolsInternalNav } from '../ToolsInternalNav';
 
 interface EdcuDirectoryPageProps {
   language: Language;
@@ -210,6 +211,9 @@ export const EdcuDirectoryPage: React.FC<EdcuDirectoryPageProps> = ({
             </div>
           ))}
         </div>
+
+        {/* Internal Cross-Linking to Other Tools */}
+        <ToolsInternalNav currentToolId="edcu" language={language} />
       </div>
     </div>
   );

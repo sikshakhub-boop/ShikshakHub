@@ -214,7 +214,7 @@ const MEGA_MENUS: MegaMenuDef[] = [
             descNp: 'नेपाल सरकारको नयाँ तलबमान, ग्रेड र खुद तलबको हिसाब',
             icon: Calculator,
             tag: 'लोकप्रिय',
-            href: '#tools?tool=salary',
+            href: '/free-tools/teacher-salary-calculator',
           },
           {
             title: 'EDCU 77 District Directory',
@@ -223,7 +223,7 @@ const MEGA_MENUS: MegaMenuDef[] = [
             descNp: 'सबै जिल्लाका इकाई प्रमुख, ठेगाना, फोन र इमेल',
             icon: Building2,
             tag: '७७ जिल्ला',
-            href: '#tools?tool=edcu',
+            href: '/free-tools/edcu-77-district-directory',
           },
           {
             title: 'TSC License Eligibility',
@@ -231,7 +231,7 @@ const MEGA_MENUS: MegaMenuDef[] = [
             desc: 'Check eligibility by faculty, degree, age and 10-month training',
             descNp: 'संकाय, उमेर, तालिम र न्यूनतम योग्यता प्रमाणीकरण',
             icon: GraduationCap,
-            href: '#tools?tool=license-eligibility',
+            href: '/free-tools/nepal-government-teacher-license-eligibility-checker',
           },
           {
             title: 'Pension & Gratuity Calculator',
@@ -239,7 +239,7 @@ const MEGA_MENUS: MegaMenuDef[] = [
             desc: 'Pension calculation as per Education Regulation 2059',
             descNp: '२० वर्ष स्थायी सेवाको पेन्सन तथा औषधोपचार भत्ता',
             icon: TrendingUp,
-            href: '#tools?tool=pension',
+            href: '/free-tools/teacher-pension-calculator',
           },
           {
             title: 'Lesson Plan Generator',
@@ -248,7 +248,7 @@ const MEGA_MENUS: MegaMenuDef[] = [
             descNp: 'नेपालको राष्ट्रिय पाठ्यक्रम ढाँचामा आधारित योजना',
             icon: Wrench,
             tag: 'निःशुल्क',
-            href: '#tools?tool=lesson-plan',
+            href: '/free-tools/lesson-plan-generator',
           },
           {
             title: 'SEE & NEB GPA Calculator',
@@ -256,7 +256,7 @@ const MEGA_MENUS: MegaMenuDef[] = [
             desc: 'Calculate letter grades & GPA with NG / Pass verification',
             descNp: 'नयाँ अक्षराङ्कन पद्धति अनुसार GPA हिसाब गर्नुहोस्',
             icon: Calculator,
-            href: '#tools?tool=gpa',
+            href: '/free-tools/gpa-calculator',
           },
         ],
       },
