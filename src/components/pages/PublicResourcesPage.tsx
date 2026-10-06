@@ -334,72 +334,17 @@ export const PublicResourcesPage: React.FC<PublicResourcesPageProps> = ({
         <div className="absolute top-0 right-1/4 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-10 left-1/3 w-80 h-80 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="max-w-7xl mx-auto relative z-10">
-          {/* Breadcrumb Bar */}
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-emerald-300 mb-3">
-            <button
-              onClick={() => onNavigate('home')}
-              className="hover:underline text-slate-300 hover:text-white cursor-pointer"
-            >
-              {language === 'np' ? 'गृहपृष्ठ' : 'Home'}
-            </button>
-            <span>/</span>
-            <span className="text-emerald-400 font-bold">
-              {language === 'np' ? 'शैक्षिक स्रोत केन्द्र (Resource Hub)' : 'Resource Hub'}
-            </span>
-          </div>
-
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="max-w-3xl">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold uppercase tracking-wider mb-3">
-                <BookOpen className="w-3.5 h-3.5" />
-                {language === 'np'
-                  ? 'नेपालको राष्ट्रिय खुला शैक्षिक स्रोत भण्डार'
-                  : 'Nepal National Open Educational Resource Repository'}
-              </span>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-tight">
-                {language === 'np'
-                  ? 'शिक्षक तथा विद्यार्थी स्रोत केन्द्र'
-                  : 'Educator & Student Resource Center'}
-              </h1>
-              <p className="mt-3 text-slate-300 text-sm sm:text-base leading-relaxed">
-                {language === 'np'
-                  ? 'पाठ्यक्रम विकास केन्द्र (CDC) को नयाँ पाठ्यक्रम, दैनिक पाठ योजना, शिक्षक सेवा आयोग (TSC) र बोर्ड परीक्षाका पुराना प्रश्नपत्र, शिक्षा ऐन नियम र सम्पादनयोग्य प्रशासनिक फारामहरू।'
-                  : 'Official CDC curricula (Grades 1-12), daily lesson plans, past solved exam sets (TSC/SEE/NEB), statutory education acts, and editable teacher forms.'}
-              </p>
-            </div>
-
-            {/* Hub Quick Stats */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-white/10 backdrop-blur-md p-3.5 rounded-2xl border border-white/15 shrink-0 text-center">
-              <div className="px-3 py-1">
-                <p className="text-2xl font-black text-emerald-400">१६+</p>
-                <p className="text-[11px] text-slate-300">
-                  {language === 'np' ? 'पाठ योजना ढाँचा' : 'Lesson Plans'}
-                </p>
-              </div>
-              <div className="px-3 py-1">
-                <p className="text-2xl font-black text-sky-400">५००+</p>
-                <p className="text-[11px] text-slate-300">
-                  {language === 'np' ? 'CDC एकाइहरू' : 'Curriculum Units'}
-                </p>
-              </div>
-              <div className="px-3 py-1">
-                <p className="text-2xl font-black text-rose-400">५०+</p>
-                <p className="text-[11px] text-slate-300">
-                  {language === 'np' ? 'हल प्रश्नपत्र' : 'Solved Papers'}
-                </p>
-              </div>
-              <div className="px-3 py-1">
-                <p className="text-2xl font-black text-amber-400">१००%</p>
-                <p className="text-[11px] text-slate-300">
-                  {language === 'np' ? 'निःशुल्क पहुँच' : 'Free Access'}
-                </p>
-              </div>
-            </div>
+        <div className="max-w-7xl mx-auto relative z-10 flex flex-col items-center text-center">
+          <div className="max-w-4xl mx-auto flex flex-col items-center">
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-tight text-center whitespace-nowrap mb-4">
+              {language === 'np'
+                ? 'शिक्षक तथा विद्यार्थी स्रोत केन्द्र'
+                : 'Educator & Student Resource Center'}
+            </h1>
           </div>
 
           {/* Unified Global Search Bar */}
-          <div className="mt-8 max-w-3xl relative">
+          <div className="mt-6 w-full max-w-2xl mx-auto relative text-left">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
             <input
               type="text"
@@ -421,6 +366,26 @@ export const PublicResourcesPage: React.FC<PublicResourcesPageProps> = ({
                 <X className="w-4 h-4" />
               </button>
             )}
+          </div>
+
+          {/* Hub Quick Stats - Micro Copy Style Below Search Input */}
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-xs text-slate-300">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-medium">
+              <span className="font-black text-emerald-400">१६+</span>
+              <span>{language === 'np' ? 'पाठ योजना ढाँचा' : 'Lesson Plans'}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-medium">
+              <span className="font-black text-sky-400">५००+</span>
+              <span>{language === 'np' ? 'CDC एकाइहरू' : 'Curriculum Units'}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-medium">
+              <span className="font-black text-rose-400">५०+</span>
+              <span>{language === 'np' ? 'हल प्रश्नपत्र' : 'Solved Papers'}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-medium">
+              <span className="font-black text-amber-400">१००%</span>
+              <span>{language === 'np' ? 'निःशुल्क पहुँच' : 'Free Access'}</span>
+            </span>
           </div>
         </div>
       </section>

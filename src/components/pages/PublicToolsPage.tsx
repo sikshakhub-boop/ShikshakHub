@@ -693,56 +693,34 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
         <div className="absolute top-0 right-1/4 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-10 left-1/3 w-80 h-80 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          {/* Breadcrumb Bar */}
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-emerald-300 mb-3">
-            <button
-              onClick={() => onNavigate('home')}
-              className="hover:underline text-slate-300 hover:text-white cursor-pointer"
-            >
-              {language === 'np' ? 'गृहपृष्ठ' : 'Home'}
-            </button>
-            <span>/</span>
-            <span className="text-emerald-400 font-bold">
-              {language === 'np' ? 'निःशुल्क शिक्षक औजारहरू (Free Tools)' : 'Free Tools'}
-            </span>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 flex flex-col items-center text-center">
+          <div className="max-w-3xl mx-auto flex flex-col items-center">
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-tight text-center">
+              {language === 'np'
+                ? 'शिक्षक, विद्यालय र विद्यार्थीका उपयोगी उपकरणहरू'
+                : 'Useful Tools for Teachers, Schools & Students'}
+            </h1>
+            <p className="mt-3 text-slate-300 text-sm sm:text-base leading-relaxed text-center max-w-2xl">
+              {language === 'np'
+                ? 'पाठ योजना, प्रश्नपत्र, शिक्षक सेवा, तलब, GPA र विद्यालयका दैनिक कामका लागि चाहिएको उपकरण खोज्नुहोस्।'
+                : 'Free calculators, directories and generators for teacher salary, EDCU contacts, license eligibility, pension, and school admin.'}
+            </p>
           </div>
 
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="max-w-3xl">
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-tight">
-                {language === 'np'
-                  ? 'शिक्षक, विद्यालय र विद्यार्थीका उपयोगी उपकरणहरू'
-                  : 'Useful Tools for Teachers, Schools & Students'}
-              </h1>
-              <p className="mt-3 text-slate-300 text-sm sm:text-base leading-relaxed">
-                {language === 'np'
-                  ? 'पाठ योजना, प्रश्नपत्र, शिक्षक सेवा, तलब, GPA र विद्यालयका दैनिक कामका लागि चाहिएको उपकरण खोज्नुहोस्।'
-                  : 'Free calculators, directories and generators for teacher salary, EDCU contacts, license eligibility, pension, and school admin.'}
-              </p>
-            </div>
-
-            {/* Hub Quick Stats */}
-            <div className="grid grid-cols-3 gap-2 sm:gap-3 bg-white/10 backdrop-blur-md p-3.5 rounded-2xl border border-white/15 shrink-0 text-center">
-              <div className="px-3 py-1">
-                <p className="text-2xl font-black text-emerald-400">४२+</p>
-                <p className="text-[11px] text-slate-300">
-                  {language === 'np' ? 'डिजिटल उपकरण' : 'Free Tools'}
-                </p>
-              </div>
-              <div className="px-3 py-1">
-                <p className="text-2xl font-black text-rose-400">१०+</p>
-                <p className="text-[11px] text-slate-300">
-                  {language === 'np' ? 'लाइभ क्याल्कुलेटर' : 'Live Tools'}
-                </p>
-              </div>
-              <div className="px-3 py-1">
-                <p className="text-2xl font-black text-amber-400">१००%</p>
-                <p className="text-[11px] text-slate-300">
-                  {language === 'np' ? 'निःशुल्क पहुँच' : 'Free Access'}
-                </p>
-              </div>
-            </div>
+          {/* Micro-copy stats below */}
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-xs text-slate-300">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-medium">
+              <span className="font-black text-emerald-400">४२+</span>
+              <span>{language === 'np' ? 'डिजिटल उपकरण' : 'Free Tools'}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-medium">
+              <span className="font-black text-rose-400">१०+</span>
+              <span>{language === 'np' ? 'लाइभ क्याल्कुलेटर' : 'Live Tools'}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-medium">
+              <span className="font-black text-amber-400">१००%</span>
+              <span>{language === 'np' ? 'निःशुल्क पहुँच' : 'Free Access'}</span>
+            </span>
           </div>
         </div>
       </section>
