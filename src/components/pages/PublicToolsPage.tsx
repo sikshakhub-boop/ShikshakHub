@@ -49,6 +49,9 @@ import { GpaCalculatorPage } from './GpaCalculatorPage';
 import { LessonPlanGeneratorPage } from './LessonPlanGeneratorPage';
 import { NepaliAgeCalculatorPage } from './NepaliAgeCalculatorPage';
 import { TscPassMarksCalculatorPage } from './TscPassMarksCalculatorPage';
+import { TpdDirectoryPage } from './TpdDirectoryPage';
+import { SpecificationGridDirectoryPage } from './SpecificationGridDirectoryPage';
+import { ShikshakNirdeshikaPage } from './ShikshakNirdeshikaPage';
 
 interface PublicToolsPageProps {
   language: 'np' | 'en';
@@ -68,13 +71,16 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
     if (loc.includes('teacher-salary-calculator') || loc.includes('salary')) return 'salary';
     if (loc.includes('nepal-government-teacher-license-eligibility-checker') || loc.includes('license-eligibility')) return 'license-eligibility';
     if (loc.includes('edcu-77-district-directory') || loc.includes('edcu')) return 'edcu';
+    if (loc.includes('tpd-training-directory') || loc.includes('tpd-directory') || loc.includes('tpd')) return 'tpd';
+    if (loc.includes('specification-grid-directory') || loc.includes('specification-grid')) return 'specification-grid';
+    if (loc.includes('shikshak-nirdeshika') || loc.includes('teacher-guide')) return 'shikshak-nirdeshika';
     if (loc.includes('teacher-pension-calculator') || loc.includes('pension')) return 'pension';
     if (loc.includes('gpa-calculator') || loc.includes('gpa')) return 'gpa';
     if (loc.includes('lesson-plan-generator') || loc.includes('lesson-plan')) return 'lesson-plan';
     if (loc.includes('nepali-age-calculator') || loc.includes('age-calculator') || loc.includes('nepali-age')) return 'age-calculator';
     if (loc.includes('tsc-pass-marks-calculator') || loc.includes('pass-marks')) return 'pass-marks';
     if (loc.includes('tsc-exam-center-finder') || loc.includes('tsc-exam-center')) return 'tsc-exam-center';
-    if (loc.includes('tsc-result-checker') || loc.includes('tsc-result')) return 'tsc-result';
+    if (loc.includes('tsc-result-checker') || loc.includes('teacher-license-result-checker') || loc.includes('tsc-result')) return 'tsc-result';
 
     return null;
   };
@@ -83,6 +89,9 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
   const [activeTool, setActiveTool] = useState<
     | 'salary'
     | 'edcu'
+    | 'tpd'
+    | 'specification-grid'
+    | 'shikshak-nirdeshika'
     | 'license-eligibility'
     | 'pension'
     | 'gpa'
@@ -542,6 +551,51 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
   if (activeTool === 'edcu') {
     return (
       <EdcuDirectoryPage
+        language={language}
+        onNavigate={(view) => {
+          if (view === 'tools') {
+            handleSelectTool(null);
+          } else {
+            onNavigate(view);
+          }
+        }}
+      />
+    );
+  }
+
+  if (activeTool === 'tpd') {
+    return (
+      <TpdDirectoryPage
+        language={language}
+        onNavigate={(view) => {
+          if (view === 'tools') {
+            handleSelectTool(null);
+          } else {
+            onNavigate(view);
+          }
+        }}
+      />
+    );
+  }
+
+  if (activeTool === 'specification-grid') {
+    return (
+      <SpecificationGridDirectoryPage
+        language={language}
+        onNavigate={(view) => {
+          if (view === 'tools') {
+            handleSelectTool(null);
+          } else {
+            onNavigate(view);
+          }
+        }}
+      />
+    );
+  }
+
+  if (activeTool === 'shikshak-nirdeshika') {
+    return (
+      <ShikshakNirdeshikaPage
         language={language}
         onNavigate={(view) => {
           if (view === 'tools') {
@@ -1306,9 +1360,22 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
                       </div>
 
                       {/* Title & Desc */}
-                      <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-4 line-clamp-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                        {language === 'np' ? tool.titleNp : tool.title}
-                      </h3>
+                      {isLive ? (
+                        <a
+                          href={getToolPath(tool.interactiveToolId || tool.id)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block mt-4"
+                        >
+                          <h3 className="text-lg font-bold text-slate-900 dark:text-white line-clamp-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                            {language === 'np' ? tool.titleNp : tool.title}
+                          </h3>
+                        </a>
+                      ) : (
+                        <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-4 line-clamp-2">
+                          {language === 'np' ? tool.titleNp : tool.title}
+                        </h3>
+                      )}
 
                       <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-2 line-clamp-2 leading-relaxed">
                         {language === 'np' ? tool.desc : tool.descEn}
@@ -1324,7 +1391,7 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
                           rel="noopener noreferrer"
                           className="w-full inline-flex items-center justify-between text-xs sm:text-sm font-extrabold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 group/btn cursor-pointer py-1"
                         >
-                          <span>{tool.cta || (language === 'np' ? 'नयाँ ट्याबमा उपकरण खोल्नुहोस्' : 'Open Tool in New Tab')}</span>
+                          <span>{tool.cta || (language === 'np' ? 'उपकरण खोल्नुहोस् (Open Tool)' : 'Open Tool')}</span>
                           <ExternalLink className="w-4 h-4 transition-transform group-hover/btn:translate-x-0.5" />
                         </a>
                       ) : (

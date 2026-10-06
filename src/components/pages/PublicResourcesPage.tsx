@@ -34,6 +34,7 @@ import {
   Share2,
   Users,
   Compass,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   TEACHING_PHASES,
@@ -53,6 +54,8 @@ import { WebsiteView } from '../../types';
 import { SyllabusView } from '../resources/SyllabusView';
 import { OldQuestionsView } from '../resources/OldQuestionsView';
 import { DocumentsView } from '../resources/DocumentsView';
+import { SPECIFIC_RESOURCES_LIST, SpecificResourceItem } from '../../data/specificResourcesData';
+import { SpecificResourceDetailPage } from './SpecificResourceDetailPage';
 
 export type ResourceMainTab =
   | 'overview'
@@ -75,6 +78,20 @@ export const PublicResourcesPage: React.FC<PublicResourcesPageProps> = ({
   initialPhase = 'all',
   initialTab = 'overview',
 }) => {
+  const getSpecificResourceFromUrl = (): SpecificResourceItem | null => {
+    if (typeof window === 'undefined') return null;
+    const loc = (window.location.pathname + ' ' + window.location.hash + ' ' + window.location.search).toLowerCase();
+
+    for (const item of SPECIFIC_RESOURCES_LIST) {
+      if (loc.includes(item.slug)) {
+        return item;
+      }
+    }
+    return null;
+  };
+
+  const activeSpecificResource = getSpecificResourceFromUrl();
+
   // Main Tab Navigation
   const [activeTab, setActiveTab] = useState<ResourceMainTab>(() => {
     // Check if URL hash has a specific resource tab e.g. #resources?tab=syllabus
@@ -102,6 +119,35 @@ export const PublicResourcesPage: React.FC<PublicResourcesPageProps> = ({
 
   // Preview modals
   const [previewResource, setPreviewResource] = useState<TeachingResource | null>(null);
+
+  // Specific Resources Category Sub-State
+  const [selectedSpecificCategory, setSelectedSpecificCategory] = useState<string>('ALL');
+
+  const filteredSpecificResources = useMemo(() => {
+    return SPECIFIC_RESOURCES_LIST.filter((item) => {
+      if (selectedSpecificCategory === 'ALL') return true;
+      if (selectedSpecificCategory === 'tsc_license') {
+        return (
+          item.slug === 'mabi-license-application' ||
+          item.slug === 'nimabi-license-application' ||
+          item.slug === 'license-correction-application'
+        );
+      }
+      if (selectedSpecificCategory === 'appraisal') {
+        return item.slug === 'shikshak-karya-sampadan-mulyankan-form';
+      }
+      if (selectedSpecificCategory === 'compliance') {
+        return item.slug === 'shikshak-sampati-bibaran';
+      }
+      if (selectedSpecificCategory === 'forms') {
+        return item.slug === 'nirogita-praman-patra' || item.slug === 'license-correction-application';
+      }
+      if (selectedSpecificCategory === 'database') {
+        return item.slug === 'nepal-government-school-database';
+      }
+      return true;
+    });
+  }, [selectedSpecificCategory]);
   const [copiedNotification, setCopiedNotification] = useState(false);
   const [downloadToast, setDownloadToast] = useState<string | null>(null);
 
@@ -252,6 +298,23 @@ export const PublicResourcesPage: React.FC<PublicResourcesPageProps> = ({
     setCopiedNotification(true);
     setTimeout(() => setCopiedNotification(false), 2200);
   };
+
+  if (activeSpecificResource) {
+    return (
+      <SpecificResourceDetailPage
+        resource={activeSpecificResource}
+        language={language}
+        onNavigate={(view) => {
+          if (view === 'resources') {
+            window.history.pushState({}, '', '/resources');
+            window.location.reload();
+          } else {
+            onNavigate(view);
+          }
+        }}
+      />
+    );
+  }
 
   return (
     <div className="w-full bg-slate-50 dark:bg-slate-950 min-h-screen pb-24 text-slate-800 dark:text-slate-100 transition-colors">
@@ -680,6 +743,98 @@ export const PublicResourcesPage: React.FC<PublicResourcesPageProps> = ({
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </div>
               </div>
+            </div>
+          </div>
+
+          {/* Official Forms, License Applications & School Database Direct Links Section */}
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-xs space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+              <div>
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-xs font-bold mb-2">
+                  <ShieldCheck className="w-4 h-4 text-blue-600" />
+                  <span>आधिकारिक सरकारी फाराम तथा दरखास्त निर्देशिका</span>
+                </div>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
+                  शिक्षक सेवा आयोग तथा विद्यालय आधिकारिक फारामहरू
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                  लाइसेन्स दरखास्त, कासमू फाराम, सम्पत्ति विवरण, निरोगिताको प्रमाण पत्र र विद्यालय तथ्याङ्क
+                </p>
+              </div>
+
+              <button
+                onClick={() => handleTabChange('documents')}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-800 dark:text-slate-200 text-xs font-bold transition-colors shrink-0 cursor-pointer"
+              >
+                <span>सबै फारामहरू हेर्नुहोस्</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {/* Category Filter Pills for Specific Resources */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+              {[
+                { id: 'ALL', labelNp: 'सबै (७ वटा)', labelEn: 'All (7)' },
+                { id: 'tsc_license', labelNp: 'TSC लाइसेन्स फाराम', labelEn: 'TSC License' },
+                { id: 'appraisal', labelNp: 'कासमू मूल्याङ्कन', labelEn: 'Performance & Kasamu' },
+                { id: 'compliance', labelNp: 'सम्पत्ति विवरण', labelEn: 'Property Declaration' },
+                { id: 'forms', labelNp: 'निरोगिता र निवेदन', labelEn: 'Medical & Requests' },
+                { id: 'database', labelNp: 'विद्यालय तथ्याङ्क', labelEn: 'School Database' },
+              ].map((cat) => {
+                const isActive = selectedSpecificCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    onClick={() => setSelectedSpecificCategory(cat.id)}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-blue-600 text-white shadow-xs'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    {language === 'np' ? cat.labelNp : cat.labelEn}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filteredSpecificResources.map((res) => (
+                <a
+                  key={res.slug}
+                  href={res.urlPath}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 hover:bg-blue-50/80 dark:hover:bg-blue-950/50 border border-slate-200/80 dark:border-slate-700/80 hover:border-blue-400 transition-all flex flex-col justify-between space-y-3 cursor-pointer shadow-2xs hover:shadow-md"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
+                        {res.categoryNp}
+                      </span>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-200">
+                        {res.fileFormat}
+                      </span>
+                    </div>
+
+                    <h3 className="text-sm font-extrabold text-slate-900 dark:text-white mt-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors leading-snug line-clamp-2">
+                      {res.titleNp}
+                    </h3>
+
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed line-clamp-2">
+                      {res.summaryNp}
+                    </p>
+                  </div>
+
+                  <div className="pt-3 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between text-xs font-bold text-slate-500 group-hover:text-blue-600">
+                    <span className="text-[11px] font-medium text-slate-400">आधिकारिक ढाँचा</span>
+                    <span className="flex items-center gap-1 font-extrabold text-blue-600 dark:text-blue-400">
+                      <span>खोल्नुहोस्</span>
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                    </span>
+                  </div>
+                </a>
+              ))}
             </div>
           </div>
 

@@ -9,6 +9,8 @@ import {
   Calendar,
   Target,
   ArrowRight,
+  Award,
+  BookOpen,
 } from 'lucide-react';
 import { getToolPath } from '../data/freeToolsData';
 
@@ -20,7 +22,10 @@ interface ToolsInternalNavProps {
 const TOOLS_LIST = [
   { id: 'salary', nameNp: 'शिक्षक तलब क्याल्कुलेटर', nameEn: 'Teacher Salary Calculator', icon: Wallet },
   { id: 'license-eligibility', nameNp: 'शिक्षक लाइसेन्स योग्यता जाँचर', nameEn: 'TSC License Eligibility', icon: GraduationCap },
+  { id: 'shikshak-nirdeshika', nameNp: 'शिक्षक निर्देशिका', nameEn: 'Teacher Guide Directory', icon: BookOpen },
   { id: 'edcu', nameNp: 'EDCU ७७ जिल्ला निर्देशिका', nameEn: 'EDCU 77 District Directory', icon: Building2 },
+  { id: 'tpd', nameNp: 'TPD तालिम निर्देशिका', nameEn: 'TPD Training Directory', icon: Award },
+  { id: 'specification-grid', nameNp: 'विशिष्टीकरण तालिका निर्देशिका', nameEn: 'Specification Grid Directory', icon: FileText },
   { id: 'pension', nameNp: 'पेन्सन तथा उपदान हिसाब', nameEn: 'Teacher Pension Estimator', icon: TrendingUp },
   { id: 'gpa', nameNp: 'अक्षराङ्कन GPA क्याल्कुलेटर', nameEn: 'Letter Grading GPA Calculator', icon: Calculator },
   { id: 'lesson-plan', nameNp: 'दैनिक पाठ योजना ढाँचा', nameEn: 'Daily Lesson Plan Generator', icon: FileText },

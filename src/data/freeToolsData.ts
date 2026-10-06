@@ -35,7 +35,18 @@ export const getToolPath = (toolId: string) => {
     case 'tsc-exam-center':
       return '/free-tools/tsc-exam-center-finder';
     case 'tsc-result':
-      return '/free-tools/tsc-result-checker';
+      return '/free-tools/teacher-license-result-checker';
+    case 'tpd':
+    case 'tpd-directory':
+    case 'tpd-training-directory':
+      return '/free-tools/tpd-training-directory';
+    case 'specification-grid':
+    case 'specification-grid-directory':
+      return '/free-tools/specification-grid-directory';
+    case 'shikshak-nirdeshika':
+    case 'shikshak-nirdeshika-directory':
+    case 'teacher-guide':
+      return '/free-tools/shikshak-nirdeshika';
     default:
       return `/free-tools/${toolId}`;
   }
@@ -107,6 +118,39 @@ export const SIKSHAKHUB_FREE_TOOLS: FreeToolItem[] = [
     status: "live",
     cta: "\u0936\u093f\u0915\u094d\u0937\u093e \u0907\u0915\u093e\u0907 \u0916\u094b\u091c\u094d\u0928\u0941\u0939\u094b\u0938\u094d",
     interactiveToolId: "edcu",
+  },  {
+    id: "tpd",
+    title: "TPD Training Directory & Hub Finder",
+    titleNp: "शिक्षक पेसागत विकास (TPD) तालिम निर्देशिका",
+    desc: "नेपालभरका शिक्षक पेसागत विकास (TPD) तालिम केन्द्र, १० दिने प्रमाणीकरण, पुनर्ताजगी र ICT तालिम तालिका खोज्नुहोस्।",
+    descEn: "Find Teacher Professional Development (TPD) training hubs, 10-day certification modules, refreshment, and ICT training schedules across Nepal.",
+    category: "school",
+    icon: "certificate",
+    status: "live",
+    cta: "TPD निर्देशिका खोल्नुहोस्",
+    interactiveToolId: "tpd",
+  },  {
+    id: "specification-grid",
+    title: "Specification Grid Directory (CDC Nepal)",
+    titleNp: "विशिष्टीकरण तालिका निर्देशिका (Specification Grid)",
+    desc: "SEE कक्षा १०, कक्षा १२, कक्षा ८ र शिक्षक सेवाको परीक्षा विशिष्टीकरण तालिका र पाठगत अङ्कभार हेर्नुहोस्।",
+    descEn: "View CDC specification grids, chapter weightage, and cognitive domain distribution for SEE Class 10, Class 12, Class 8, and TSC.",
+    category: "classroom",
+    icon: "document",
+    status: "live",
+    cta: "तालिका निर्देशिका खोल्नुहोस्",
+    interactiveToolId: "specification-grid",
+  },  {
+    id: "shikshak-nirdeshika",
+    title: "Teacher Guide Directory (शिक्षक निर्देशिका)",
+    titleNp: "शिक्षक निर्देशिका निर्देशिका (Shikshak Nirdeshika)",
+    desc: "पाठ्यक्रम विकास केन्द्र (CDC) द्वारा स्वीकृत कक्षा १-१२ सम्मका आधिकारिक शिक्षक निर्देशिका, पाठ योजना र सहजीकरण सामग्री।",
+    descEn: "CDC Nepal official Teacher Guides (Shikshak Nirdeshika) for Grades 1-12 with lesson plans, answer keys, and assessment rubrics.",
+    category: "classroom",
+    icon: "book",
+    status: "live",
+    cta: "निर्देशिका खोल्नुहोस्",
+    interactiveToolId: "shikshak-nirdeshika",
   },  {
     id: "tsc-exam-center",
     title: "TSC Exam Center Location Checker",

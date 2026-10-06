@@ -1,7 +1,13 @@
 import React from 'react';
-import { GraduationCap, Mail, Phone, MapPin, ExternalLink, Heart, Globe, Wrench } from 'lucide-react';
+import { GraduationCap, Mail, Phone, MapPin, Facebook, Instagram, Youtube, Heart } from 'lucide-react';
 import { Language } from '../data/translations';
 import { WebsiteView } from '../types';
+
+const TikTokIcon = ({ className = "w-4 h-4" }: { className?: string }) => (
+  <svg className={className} fill="currentColor" viewBox="0 0 24 24">
+    <path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 11-5.2-1.74 2.89 2.89 0 012.31-1.31v-3.5a6.34 6.34 0 00-5.18 6.22 6.34 6.34 0 1010.86-4.51v-7a8.16 8.16 0 004.77 1.52V6.69z"/>
+  </svg>
+);
 
 interface FooterProps {
   onNavigate: (view: WebsiteView) => void;
@@ -51,14 +57,47 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
                 <MapPin className="w-4 h-4 text-emerald-500 shrink-0" />
                 <span>काठमाडौँ, बागमती प्रदेश, नेपाल (Kathmandu, Nepal)</span>
               </div>
-              <div className="pt-2">
-                <button
-                  onClick={() => onNavigate('contact')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/60 text-emerald-300 text-xs font-semibold transition-colors"
+              <div className="pt-3 flex items-center gap-2.5">
+                <a
+                  href="https://facebook.com/sikshakhub"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Facebook"
+                  className="w-8 h-8 rounded-lg bg-slate-900 hover:bg-blue-600 text-slate-300 hover:text-white border border-slate-800 flex items-center justify-center transition-all duration-200 shadow-2xs hover:scale-105"
+                  title="Facebook"
                 >
-                  <Mail className="w-3.5 h-3.5" />
-                  <span>{language === 'np' ? 'हामीलाई सम्पर्क गर्नुहोस्' : 'Contact Support Desk'}</span>
-                </button>
+                  <Facebook className="w-4 h-4" />
+                </a>
+                <a
+                  href="https://tiktok.com/@sikshakhub"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="TikTok"
+                  className="w-8 h-8 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 flex items-center justify-center transition-all duration-200 shadow-2xs hover:scale-105"
+                  title="TikTok"
+                >
+                  <TikTokIcon className="w-4 h-4" />
+                </a>
+                <a
+                  href="https://instagram.com/sikshakhub"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                  className="w-8 h-8 rounded-lg bg-slate-900 hover:bg-pink-600 text-slate-300 hover:text-white border border-slate-800 flex items-center justify-center transition-all duration-200 shadow-2xs hover:scale-105"
+                  title="Instagram"
+                >
+                  <Instagram className="w-4 h-4" />
+                </a>
+                <a
+                  href="https://youtube.com/@sikshakhub"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="YouTube"
+                  className="w-8 h-8 rounded-lg bg-slate-900 hover:bg-red-600 text-slate-300 hover:text-white border border-slate-800 flex items-center justify-center transition-all duration-200 shadow-2xs hover:scale-105"
+                  title="YouTube"
+                >
+                  <Youtube className="w-4 h-4" />
+                </a>
               </div>
             </div>
           </div>

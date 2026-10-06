@@ -46,7 +46,7 @@ export default function App() {
 
     if (pathSegment === 'about-us' || pathSegment === 'about') return 'about';
     if (pathSegment.startsWith('free-tools') || pathSegment.startsWith('tools')) return 'tools';
-    if (pathSegment === 'resources') return 'resources';
+    if (pathSegment.startsWith('resources')) return 'resources';
     if (pathSegment === 'blog') return 'blog';
     if (pathSegment === 'contact') return 'contact';
     if (pathSegment === 'disclaimer') return 'disclaimer';
