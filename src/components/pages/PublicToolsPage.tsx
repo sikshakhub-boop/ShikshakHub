@@ -1313,10 +1313,23 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-2">
               {displayedTools.map((tool) => {
                 const isLive = tool.status === 'live';
-                return (
-                  <article
+                const toolInteractiveId = tool.interactiveToolId || tool.id;
+                const toolPath = getToolPath(toolInteractiveId);
+
+                const handleCardClick = (e: React.MouseEvent) => {
+                  if (isLive && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSelectTool(toolInteractiveId as any);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }
+                };
+
+                return isLive ? (
+                  <a
                     key={tool.id}
-                    className="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-500 rounded-2xl p-6 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between min-h-[250px]"
+                    href={toolPath}
+                    onClick={handleCardClick}
+                    className="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 dark:hover:border-blue-400 rounded-2xl p-6 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between min-h-[250px] cursor-pointer text-left block no-underline"
                   >
                     <div>
                       {/* Top Row: Icon & Status */}
@@ -1325,35 +1338,16 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
                           {getToolIcon(tool.icon)}
                         </div>
 
-                        {isLive ? (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold bg-[#e9f8ef] text-[#14753c] dark:bg-emerald-950/60 dark:text-emerald-300">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#14753c] animate-pulse" />
-                            <span>Live</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-[#eef1f5] text-[#667085] dark:bg-slate-800 dark:text-slate-400">
-                            <span>Coming Soon</span>
-                          </span>
-                        )}
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold bg-[#e9f8ef] text-[#14753c] dark:bg-emerald-950/60 dark:text-emerald-300">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#14753c] animate-pulse" />
+                          <span>Live</span>
+                        </span>
                       </div>
 
                       {/* Title & Desc */}
-                      {isLive ? (
-                        <a
-                          href={getToolPath(tool.interactiveToolId || tool.id)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block mt-4"
-                        >
-                          <h3 className="text-lg font-bold text-slate-900 dark:text-white line-clamp-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                            {language === 'np' ? tool.titleNp : tool.title}
-                          </h3>
-                        </a>
-                      ) : (
-                        <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-4 line-clamp-2">
-                          {language === 'np' ? tool.titleNp : tool.title}
-                        </h3>
-                      )}
+                      <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-4 line-clamp-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                        {language === 'np' ? tool.titleNp : tool.title}
+                      </h3>
 
                       <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-2 line-clamp-2 leading-relaxed">
                         {language === 'np' ? tool.desc : tool.descEn}
@@ -1362,31 +1356,52 @@ export const PublicToolsPage: React.FC<PublicToolsPageProps> = ({ language, onNa
 
                     {/* Bottom CTA Action */}
                     <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                      {isLive ? (
-                        <a
-                          href={getToolPath(tool.interactiveToolId || tool.id)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="w-full inline-flex items-center justify-between text-xs sm:text-sm font-extrabold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 group/btn cursor-pointer py-1"
-                        >
-                          <span>{tool.cta || (language === 'np' ? 'उपकरण खोल्नुहोस् (Open Tool)' : 'Open Tool')}</span>
-                          <ExternalLink className="w-4 h-4 transition-transform group-hover/btn:translate-x-0.5" />
-                        </a>
-                      ) : (
-                        <div className="w-full flex items-center justify-between text-xs">
-                          <span className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600" />
-                            निर्माण सूचीमा
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => handleSuggestTool(tool.title)}
-                            className="text-xs font-bold text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer"
-                          >
-                            सुझाव दिनुहोस् →
-                          </button>
+                      <span className="w-full inline-flex items-center justify-between text-xs sm:text-sm font-extrabold text-blue-600 group-hover:text-blue-700 dark:text-blue-400 dark:group-hover:text-blue-300 py-1">
+                        <span>{tool.cta || (language === 'np' ? 'उपकरण खोल्नुहोस् (Open Tool)' : 'Open Tool')}</span>
+                        <ExternalLink className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                      </span>
+                    </div>
+                  </a>
+                ) : (
+                  <article
+                    key={tool.id}
+                    className="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs flex flex-col justify-between min-h-[250px] opacity-80"
+                  >
+                    <div>
+                      {/* Top Row: Icon & Status */}
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-500 shrink-0">
+                          {getToolIcon(tool.icon)}
                         </div>
-                      )}
+
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-[#eef1f5] text-[#667085] dark:bg-slate-800 dark:text-slate-400">
+                          <span>Coming Soon</span>
+                        </span>
+                      </div>
+
+                      {/* Title & Desc */}
+                      <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-4 line-clamp-2">
+                        {language === 'np' ? tool.titleNp : tool.title}
+                      </h3>
+
+                      <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-2 line-clamp-2 leading-relaxed">
+                        {language === 'np' ? tool.desc : tool.descEn}
+                      </p>
+                    </div>
+
+                    {/* Bottom CTA Action */}
+                    <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                      <span className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600" />
+                        निर्माण सूचीमा
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleSuggestTool(tool.title)}
+                        className="text-xs font-bold text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer"
+                      >
+                        सुझाव दिनुहोस् →
+                      </button>
                     </div>
                   </article>
                 );

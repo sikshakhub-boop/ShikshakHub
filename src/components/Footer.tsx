@@ -59,7 +59,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
               </div>
               <div className="pt-3 flex items-center gap-2.5">
                 <a
-                  href="https://facebook.com/sikshakhub"
+                  href="https://www.facebook.com/shikshakhubofficial"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Facebook"
@@ -69,7 +69,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
                   <Facebook className="w-4 h-4" />
                 </a>
                 <a
-                  href="https://tiktok.com/@sikshakhub"
+                  href="https://www.tiktok.com/@shikshakhub"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="TikTok"
@@ -79,7 +79,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
                   <TikTokIcon className="w-4 h-4" />
                 </a>
                 <a
-                  href="https://instagram.com/sikshakhub"
+                  href="https://www.instagram.com/shikshak_hub_official/"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Instagram"
@@ -89,7 +89,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
                   <Instagram className="w-4 h-4" />
                 </a>
                 <a
-                  href="https://youtube.com/@sikshakhub"
+                  href="https://www.youtube.com/@shikshak_hub"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="YouTube"

@@ -188,12 +188,12 @@ export const TeacherSalaryCalculatorPage: React.FC<TeacherSalaryCalculatorPagePr
 
   // Monthly Allowances
   const incentiveAmount = hasIncentive ? Math.round(basicPlusGrade * 0.10) : 0;
-  const mahangiAmount = hasMahangi ? (mahangiAmountInput || 0) : 0;
-  const headmasterAmount = hasHeadmaster ? (headmasterAmountInput || 0) : 0;
-  const remoteAmount = hasRemote ? (remoteAmountInput || 0) : 0;
-  const dressAmountMonthly = hasDress ? Math.round((dressAmountAnnualInput || 0) / 12) : 0;
+  const mahangiAmount = hasMahangi ? 2000 : 0;
+  const headmasterAmount = hasHeadmaster ? 1500 : 0;
+  const remoteAmount = hasRemote ? 2000 : 0;
+  const dressAmountMonthly = hasDress ? Math.round(10000 / 12) : 0;
   const localAmount = hasLocal ? (localAmountInput || 0) : 0;
-  const technicalAmount = hasTechnical ? (technicalAmountInput || 0) : 0;
+  const technicalAmount = hasTechnical ? 2000 : 0;
 
   const totalMonthlyGross = basicPlusGrade + incentiveAmount + mahangiAmount + headmasterAmount + remoteAmount + dressAmountMonthly + localAmount + technicalAmount;
 
@@ -525,24 +525,24 @@ ${language === 'np' ? 'कर्मचारी कट्टी (Deductions)' : 
                 </div>
               </div>
 
-              {/* ALLOWANCES & BENEFITS CHECKBOXES + EDITABLE NUMERIC INPUTS */}
+              {/* ALLOWANCES & BENEFITS CHECKBOXES + TOOLTIPS */}
               <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="text-base">🎁</span>
                     <h3 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
-                      {language === 'np' ? 'भत्ता तथा सुविधाहरू (भर्न वा मिलाउन सकिने)' : 'Allowances & Benefits (Editable)'}
+                      {language === 'np' ? 'भत्ता तथा सुविधाहरू' : 'Allowances & Benefits'}
                     </h3>
                   </div>
                   <span className="text-[10px] text-slate-400 font-medium">
-                    {language === 'np' ? 'रकम खुद सम्पादन गर्नुहोस्' : 'Customizable amounts'}
+                    {language === 'np' ? 'स्थानीय भत्ता बाहेक अन्य चेकबक्स मात्र' : 'Checkboxes with details'}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   {/* 1. प्रधानाध्यापक भत्ता */}
-                  <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex items-center justify-between gap-2">
-                    <label className="flex items-center gap-2 cursor-pointer">
+                  <label className="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 hover:bg-slate-100 dark:hover:bg-slate-800/60 cursor-pointer transition-colors">
+                    <div className="flex items-center gap-2">
                       <input
                         type="checkbox"
                         checked={hasHeadmaster}
@@ -550,22 +550,21 @@ ${language === 'np' ? 'कर्मचारी कट्टी (Deductions)' : 
                         className="w-4 h-4 accent-blue-600 rounded cursor-pointer shrink-0"
                       />
                       <span className="font-bold text-slate-800 dark:text-slate-200 truncate">
-                        {language === 'np' ? 'प्रधानाध्यापक भत्ता' : 'Headteacher Allowance'}
+                        {language === 'np' ? 'प्रधानाध्यापक भत्ता (रु. १,५००)' : 'Headteacher Allowance (Rs. 1,500)'}
                       </span>
-                    </label>
-
-                    <input
-                      type="number"
-                      disabled={!hasHeadmaster}
-                      value={headmasterAmountInput || ''}
-                      onChange={(e) => setHeadmasterAmountInput(Number(e.target.value))}
-                      placeholder={`${currencySymbol} ०`}
-                      className="w-20 px-2 py-1 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-right font-bold disabled:opacity-40"
-                    />
-                  </div>
+                    </div>
+                    <div className="relative group shrink-0">
+                      <HelpCircle className="w-3.5 h-3.5 text-blue-500 hover:text-blue-600 cursor-pointer" />
+                      <div className="absolute right-0 bottom-full mb-2 hidden group-hover:block z-50 w-56 p-2.5 bg-slate-900 text-white text-[11px] leading-relaxed rounded-xl shadow-xl border border-slate-700 pointer-events-none transition-all">
+                        {language === 'np'
+                          ? 'प्रधानाध्यापक पदमा कार्यरत शिक्षकलाई तह अनुसार मासिक रु. १,५०० सम्म उपलब्ध गराइने भत्ता।'
+                          : 'Monthly allowance of Rs. 1,500 for Headteacher position.'}
+                      </div>
+                    </div>
+                  </label>
 
                   {/* 2. चाडपर्व भत्ता */}
-                  <label className="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 hover:bg-blue-50/50 dark:hover:bg-slate-800 cursor-pointer transition-colors">
+                  <label className="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 hover:bg-slate-100 dark:hover:bg-slate-800/60 cursor-pointer transition-colors">
                     <div className="flex items-center gap-2">
                       <input
                         type="checkbox"
@@ -577,12 +576,19 @@ ${language === 'np' ? 'कर्मचारी कट्टी (Deductions)' : 
                         {language === 'np' ? 'चाडपर्व भत्ता (१ महिना)' : 'Festival Allowance (1 Mo)'}
                       </span>
                     </div>
-                    <HelpCircle className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                    <div className="relative group shrink-0">
+                      <HelpCircle className="w-3.5 h-3.5 text-blue-500 hover:text-blue-600 cursor-pointer" />
+                      <div className="absolute right-0 bottom-full mb-2 hidden group-hover:block z-50 w-56 p-2.5 bg-slate-900 text-white text-[11px] leading-relaxed rounded-xl shadow-xl border border-slate-700 pointer-events-none transition-all">
+                        {language === 'np'
+                          ? 'बडादसैँ / चाडपर्व खर्च बापत वर्षमा १ महिनाको सुरु तलब स्केल बराबर पाइने रकम।'
+                          : 'Annual festival allowance equal to 1 month base salary.'}
+                      </div>
+                    </div>
                   </label>
 
                   {/* 3. पोशाक भत्ता */}
-                  <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex items-center justify-between gap-2">
-                    <label className="flex items-center gap-2 cursor-pointer">
+                  <label className="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 hover:bg-slate-100 dark:hover:bg-slate-800/60 cursor-pointer transition-colors">
+                    <div className="flex items-center gap-2">
                       <input
                         type="checkbox"
                         checked={hasDress}
@@ -590,23 +596,22 @@ ${language === 'np' ? 'कर्मचारी कट्टी (Deductions)' : 
                         className="w-4 h-4 accent-blue-600 rounded cursor-pointer shrink-0"
                       />
                       <span className="font-bold text-slate-800 dark:text-slate-200 truncate">
-                        {language === 'np' ? 'पोशाक भत्ता (वार्षिक)' : 'Dress Allowance (Yr)'}
+                        {language === 'np' ? 'पोशाक भत्ता (वार्षिक रु. १०,०००)' : 'Dress Allowance (Rs. 10,000/yr)'}
                       </span>
-                    </label>
-
-                    <input
-                      type="number"
-                      disabled={!hasDress}
-                      value={dressAmountAnnualInput || ''}
-                      onChange={(e) => setDressAmountAnnualInput(Number(e.target.value))}
-                      placeholder={`${currencySymbol} ०`}
-                      className="w-20 px-2 py-1 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-right font-bold disabled:opacity-40"
-                    />
-                  </div>
+                    </div>
+                    <div className="relative group shrink-0">
+                      <HelpCircle className="w-3.5 h-3.5 text-blue-500 hover:text-blue-600 cursor-pointer" />
+                      <div className="absolute right-0 bottom-full mb-2 hidden group-hover:block z-50 w-56 p-2.5 bg-slate-900 text-white text-[11px] leading-relaxed rounded-xl shadow-xl border border-slate-700 pointer-events-none transition-all">
+                        {language === 'np'
+                          ? 'स्थायी तथा राहत शिक्षकहरूलाई पोसाक बापत वर्षमा एक पटक उपलब्ध गराइने रु. १०,००० भत्ता।'
+                          : 'Annual dress allowance of Rs. 10,000 provided once a year.'}
+                      </div>
+                    </div>
+                  </label>
 
                   {/* 4. दुर्गम क्षेत्र भत्ता */}
-                  <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex items-center justify-between gap-2">
-                    <label className="flex items-center gap-2 cursor-pointer">
+                  <label className="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 hover:bg-slate-100 dark:hover:bg-slate-800/60 cursor-pointer transition-colors">
+                    <div className="flex items-center gap-2">
                       <input
                         type="checkbox"
                         checked={hasRemote}
@@ -614,23 +619,22 @@ ${language === 'np' ? 'कर्मचारी कट्टी (Deductions)' : 
                         className="w-4 h-4 accent-blue-600 rounded cursor-pointer shrink-0"
                       />
                       <span className="font-bold text-slate-800 dark:text-slate-200 truncate">
-                        {language === 'np' ? 'दुर्गम क्षेत्र भत्ता' : 'Remote Allowance'}
+                        {language === 'np' ? 'दुर्गम क्षेत्र भत्ता (रु. २,०००)' : 'Remote Area Allowance (Rs. 2,000)'}
                       </span>
-                    </label>
-
-                    <input
-                      type="number"
-                      disabled={!hasRemote}
-                      value={remoteAmountInput || ''}
-                      onChange={(e) => setRemoteAmountInput(Number(e.target.value))}
-                      placeholder={`${currencySymbol} ०`}
-                      className="w-20 px-2 py-1 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-right font-bold disabled:opacity-40"
-                    />
-                  </div>
+                    </div>
+                    <div className="relative group shrink-0">
+                      <HelpCircle className="w-3.5 h-3.5 text-blue-500 hover:text-blue-600 cursor-pointer" />
+                      <div className="absolute right-0 bottom-full mb-2 hidden group-hover:block z-50 w-56 p-2.5 bg-slate-900 text-white text-[11px] leading-relaxed rounded-xl shadow-xl border border-slate-700 pointer-events-none transition-all">
+                        {language === 'np'
+                          ? 'नेपाल सरकारले तोकेको भौगोलिक वर्गीकरण अनुसार दुर्गम क्षेत्रमा पाइने मासिक रु. २,००० सम्मको भत्ता।'
+                          : 'Monthly remote area allowance of Rs. 2,000 based on geographic region.'}
+                      </div>
+                    </div>
+                  </label>
 
                   {/* 5. महंगी भत्ता */}
-                  <div className="p-3 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/40 dark:bg-blue-950/30 flex items-center justify-between gap-2">
-                    <label className="flex items-center gap-2 cursor-pointer">
+                  <label className="flex items-center justify-between p-3 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/40 dark:bg-blue-950/30 hover:bg-blue-100/50 dark:hover:bg-blue-900/40 cursor-pointer transition-colors">
+                    <div className="flex items-center gap-2">
                       <input
                         type="checkbox"
                         checked={hasMahangi}
@@ -638,22 +642,21 @@ ${language === 'np' ? 'कर्मचारी कट्टी (Deductions)' : 
                         className="w-4 h-4 accent-blue-600 rounded cursor-pointer shrink-0"
                       />
                       <span className="font-extrabold text-blue-900 dark:text-blue-300 truncate">
-                        {language === 'np' ? 'महंगी भत्ता' : 'Dearness Allowance'}
+                        {language === 'np' ? 'महंगी भत्ता (रु. २,०००)' : 'Dearness Allowance (Rs. 2,000)'}
                       </span>
-                    </label>
-
-                    <input
-                      type="number"
-                      disabled={!hasMahangi}
-                      value={mahangiAmountInput || ''}
-                      onChange={(e) => setMahangiAmountInput(Number(e.target.value))}
-                      placeholder={`${currencySymbol} ०`}
-                      className="w-20 px-2 py-1 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-right font-bold disabled:opacity-40"
-                    />
-                  </div>
+                    </div>
+                    <div className="relative group shrink-0">
+                      <HelpCircle className="w-3.5 h-3.5 text-blue-500 hover:text-blue-600 cursor-pointer" />
+                      <div className="absolute right-0 bottom-full mb-2 hidden group-hover:block z-50 w-56 p-2.5 bg-slate-900 text-white text-[11px] leading-relaxed rounded-xl shadow-xl border border-slate-700 pointer-events-none transition-all">
+                        {language === 'np'
+                          ? 'नेपाल सरकारका सबै राष्ट्रसेवक कर्मचारी तथा शिक्षकहरूलाई उपलब्ध गराइने अनिवार्य मासिक रु. २,००० महंगी भत्ता।'
+                          : 'Official government monthly dearness allowance of Rs. 2,000.'}
+                      </div>
+                    </div>
+                  </label>
 
                   {/* 6. प्रोत्साहन भत्ता */}
-                  <label className="flex items-center justify-between p-3 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/40 dark:bg-blue-950/30 cursor-pointer transition-colors">
+                  <label className="flex items-center justify-between p-3 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/40 dark:bg-blue-950/30 hover:bg-blue-100/50 dark:hover:bg-blue-900/40 cursor-pointer transition-colors">
                     <div className="flex items-center gap-2">
                       <input
                         type="checkbox"
@@ -665,22 +668,37 @@ ${language === 'np' ? 'कर्मचारी कट्टी (Deductions)' : 
                         {language === 'np' ? 'प्रोत्साहन भत्ता (१०%)' : 'Incentive Allowance (10%)'}
                       </span>
                     </div>
-                    <HelpCircle className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                    <div className="relative group shrink-0">
+                      <HelpCircle className="w-3.5 h-3.5 text-blue-500 hover:text-blue-600 cursor-pointer" />
+                      <div className="absolute right-0 bottom-full mb-2 hidden group-hover:block z-50 w-56 p-2.5 bg-slate-900 text-white text-[11px] leading-relaxed rounded-xl shadow-xl border border-slate-700 pointer-events-none transition-all">
+                        {language === 'np'
+                          ? 'शिक्षक प्रोत्साहन नीति अनुसार सुरु तलब र ग्रेड रकमको १०% बराबर पाइने मासिक भत्ता।'
+                          : 'Monthly incentive allowance equal to 10% of basic scale plus grade.'}
+                      </div>
+                    </div>
                   </label>
 
-                  {/* 7. स्थानीय भत्ता (Custom Input) */}
-                  <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex items-center justify-between gap-2">
-                    <label className="flex items-center gap-2 cursor-pointer">
+                  {/* 7. स्थानीय भत्ता (ONLY CUSTOM INPUT FIELD) */}
+                  <div className="p-3 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/30 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
                       <input
                         type="checkbox"
                         checked={hasLocal}
                         onChange={(e) => setHasLocal(e.target.checked)}
-                        className="w-4 h-4 accent-blue-600 rounded cursor-pointer shrink-0"
+                        className="w-4 h-4 accent-emerald-600 rounded cursor-pointer shrink-0"
                       />
-                      <span className="font-bold text-slate-800 dark:text-slate-200 truncate">
+                      <span className="font-extrabold text-emerald-950 dark:text-emerald-200 truncate">
                         {language === 'np' ? 'स्थानीय भत्ता' : 'Local Allowance'}
                       </span>
-                    </label>
+                      <div className="relative group shrink-0">
+                        <HelpCircle className="w-3.5 h-3.5 text-emerald-600 hover:text-emerald-700 cursor-pointer" />
+                        <div className="absolute left-0 sm:left-auto sm:right-0 bottom-full mb-2 hidden group-hover:block z-50 w-56 p-2.5 bg-slate-900 text-white text-[11px] leading-relaxed rounded-xl shadow-xl border border-slate-700 pointer-events-none transition-all">
+                          {language === 'np'
+                            ? 'सम्बन्धित स्थानीय तह (गाउँपालिका/नगरपालिका) ले तोके अनुसारको मासिक स्थानीय भत्ता रकम यहाँ प्रविष्टि गर्नुहोस्।'
+                            : 'Enter your local municipality allowance amount as rates vary by local level.'}
+                        </div>
+                      </div>
+                    </div>
 
                     <input
                       type="number"
@@ -688,13 +706,13 @@ ${language === 'np' ? 'कर्मचारी कट्टी (Deductions)' : 
                       value={localAmountInput || ''}
                       onChange={(e) => setLocalAmountInput(Number(e.target.value))}
                       placeholder={`${currencySymbol} ०`}
-                      className="w-20 px-2 py-1 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-right font-bold disabled:opacity-40"
+                      className="w-24 px-2 py-1 text-xs bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 rounded-lg text-right font-bold disabled:opacity-40 focus:ring-2 focus:ring-emerald-500"
                     />
                   </div>
 
                   {/* 8. प्राविधिक भत्ता */}
-                  <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex items-center justify-between gap-2">
-                    <label className="flex items-center gap-2 cursor-pointer">
+                  <label className="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 hover:bg-slate-100 dark:hover:bg-slate-800/60 cursor-pointer transition-colors">
+                    <div className="flex items-center gap-2">
                       <input
                         type="checkbox"
                         checked={hasTechnical}
@@ -702,40 +720,21 @@ ${language === 'np' ? 'कर्मचारी कट्टी (Deductions)' : 
                         className="w-4 h-4 accent-blue-600 rounded cursor-pointer shrink-0"
                       />
                       <span className="font-bold text-slate-800 dark:text-slate-200 truncate">
-                        {language === 'np' ? 'प्राविधिक भत्ता' : 'Technical Allowance'}
+                        {language === 'np' ? 'प्राविधिक भत्ता (रु. २,०००)' : 'Technical Allowance (Rs. 2,000)'}
                       </span>
-                    </label>
-
-                    <input
-                      type="number"
-                      disabled={!hasTechnical}
-                      value={technicalAmountInput || ''}
-                      onChange={(e) => setTechnicalAmountInput(Number(e.target.value))}
-                      placeholder={`${currencySymbol} ०`}
-                      className="w-20 px-2 py-1 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-right font-bold disabled:opacity-40"
-                    />
-                  </div>
-                </div>
-
-                {/* CIT Input Option */}
-                <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-amber-50/50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60">
-                  <label className="text-xs font-extrabold text-amber-950 dark:text-amber-200 flex items-center gap-2">
-                    <span>💡</span>
-                    <span>{language === 'np' ? 'नागरिक लगानी कोष (CIT मासिक कट्टी):' : 'CIT Monthly Contribution:'}</span>
+                    </div>
+                    <div className="relative group shrink-0">
+                      <HelpCircle className="w-3.5 h-3.5 text-blue-500 hover:text-blue-600 cursor-pointer" />
+                      <div className="absolute right-0 bottom-full mb-2 hidden group-hover:block z-50 w-56 p-2.5 bg-slate-900 text-white text-[11px] leading-relaxed rounded-xl shadow-xl border border-slate-700 pointer-events-none transition-all">
+                        {language === 'np'
+                          ? 'प्राविधिक तथा व्यावसायिक विषय अध्यापन गराउने शिक्षकहरूका लागि उपलब्ध गराइने मासिक रु. २,००० प्राविधिक भत्ता।'
+                          : 'Monthly technical allowance of Rs. 2,000 for technical subject teachers.'}
+                      </div>
+                    </div>
                   </label>
-
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-500">{currencySymbol}</span>
-                    <input
-                      type="number"
-                      step="500"
-                      value={citDeductionInput || ''}
-                      onChange={(e) => setCitDeductionInput(Number(e.target.value))}
-                      placeholder="0"
-                      className="w-28 px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-right font-bold focus:ring-2 focus:ring-amber-500"
-                    />
-                  </div>
                 </div>
+
+
               </div>
 
               {/* TEACHER LEAVE BENEFITS SUMMARY BOX (शिक्षक बिदा सुविधा) */}
@@ -788,9 +787,6 @@ ${language === 'np' ? 'कर्मचारी कट्टी (Deductions)' : 
                   <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white leading-snug">
                     {fullTitleText}
                   </h3>
-                  <p className="text-xs text-slate-500 font-bold mt-1 flex items-center gap-1">
-                    <span>📍 {districtName}</span>
-                  </p>
                 </div>
 
                 {/* PERIOD TOGGLES (मासिक, त्रैमासिक, वार्षिक) */}
