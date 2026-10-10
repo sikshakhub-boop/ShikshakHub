@@ -237,7 +237,7 @@ export const Home: React.FC<HomeProps> = ({
               <div>
                 <p className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">७७ वटै</p>
                 <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mt-0.5">
-                  जिल्लाहरूमा पहुँच (All 77 Districts)
+                  {language === 'np' ? 'जिल्लाहरूमा पहुँच' : 'All 77 Districts'}
                 </p>
               </div>
             </div>

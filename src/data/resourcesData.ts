@@ -424,97 +424,97 @@ export interface TeacherSalaryTier {
 export const TEACHER_SALARY_TIERS: TeacherSalaryTier[] = [
   {
     id: 'lvl-sec',
-    levelName: 'माध्यमिक तह (Secondary Level - मा.वि.)',
+    levelName: 'माध्यमिक तह (मा.वि.)',
     levelNameEn: 'Secondary Level (Grades 9-12)',
     levelKey: 'secondary',
     ranks: [
       {
-        rankName: 'प्रथम श्रेणी (First Class / Special)',
+        rankName: 'प्रथम श्रेणी',
         rankNameEn: '1st Class',
         rankKey: 'first',
-        baseSalary: 56787,
-        gradeRate: 1893,
-        maxGrades: 8
+        baseSalary: 62466,
+        gradeRate: 2082,
+        maxGrades: 6
       },
       {
-        rankName: 'द्वितीय श्रेणी (Second Class)',
+        rankName: 'द्वितीय श्रेणी',
         rankNameEn: '2nd Class',
         rankKey: 'second',
-        baseSalary: 48737,
-        gradeRate: 1625,
+        baseSalary: 53611,
+        gradeRate: 1787,
         maxGrades: 8
       },
       {
-        rankName: 'तृतीय श्रेणी (Third Class / Officer Level Entry)',
+        rankName: 'तृतीय श्रेणी',
         rankNameEn: '3rd Class',
         rankKey: 'third',
-        baseSalary: 43689,
-        gradeRate: 1456,
+        baseSalary: 48058,
+        gradeRate: 1602,
         maxGrades: 8
       }
     ]
   },
   {
     id: 'lvl-lowsec',
-    levelName: 'निम्न माध्यमिक तह (Lower Secondary Level - नि.मा.वि.)',
+    levelName: 'निम्न माध्यमिक तह (नि.मा.वि.)',
     levelNameEn: 'Lower Secondary (Grades 6-8)',
     levelKey: 'lower_secondary',
     ranks: [
       {
-        rankName: 'प्रथम श्रेणी (First Class)',
+        rankName: 'प्रथम श्रेणी',
         rankNameEn: '1st Class',
         rankKey: 'first',
-        baseSalary: 48737,
-        gradeRate: 1625,
+        baseSalary: 50448,
+        gradeRate: 1682,
         maxGrades: 8
       },
       {
-        rankName: 'द्वितीय श्रेणी (Second Class)',
+        rankName: 'द्वितीय श्रेणी',
         rankNameEn: '2nd Class',
         rankKey: 'second',
-        baseSalary: 43689,
-        gradeRate: 1456,
+        baseSalary: 48058,
+        gradeRate: 1602,
         maxGrades: 8
       },
       {
-        rankName: 'तृतीय श्रेणी (Third Class)',
+        rankName: 'तृतीय श्रेणी',
         rankNameEn: '3rd Class',
         rankKey: 'third',
-        baseSalary: 34730,
-        gradeRate: 1158,
+        baseSalary: 38203,
+        gradeRate: 1273,
         maxGrades: 8
       }
     ]
   },
   {
     id: 'lvl-pri',
-    levelName: 'प्राथमिक तह (Primary Level - प्रा.वि.)',
+    levelName: 'प्राथमिक तह (प्रा.वि.)',
     levelNameEn: 'Primary Level (Grades 1-5)',
     levelKey: 'primary',
     ranks: [
       {
-        rankName: 'प्रथम श्रेणी (First Class)',
+        rankName: 'प्रथम श्रेणी',
         rankNameEn: '1st Class',
         rankKey: 'first',
-        baseSalary: 43689,
-        gradeRate: 1456,
+        baseSalary: 48058,
+        gradeRate: 1602,
         maxGrades: 8
       },
       {
-        rankName: 'द्वितीय श्रेणी (Second Class)',
+        rankName: 'द्वितीय श्रेणी',
         rankNameEn: '2nd Class',
         rankKey: 'second',
-        baseSalary: 34730,
-        gradeRate: 1158,
+        baseSalary: 38203,
+        gradeRate: 1273,
         maxGrades: 8
       },
       {
-        rankName: 'तृतीय श्रेणी (Third Class)',
+        rankName: 'तृतीय श्रेणी',
         rankNameEn: '3rd Class',
         rankKey: 'third',
-        baseSalary: 32902,
-        gradeRate: 1097,
-        maxGrades: 8
+        baseSalary: 36192,
+        gradeRate: 1206,
+        maxGrades: 6
       }
     ]
   }
