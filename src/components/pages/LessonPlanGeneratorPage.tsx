@@ -20,24 +20,42 @@ export const LessonPlanGeneratorPage: React.FC<LessonPlanGeneratorPageProps> = (
   const [materials, setMaterials] = useState('पाठ्यपुस्तक, चित्र कार्ड, शब्दपत्ति, ह्वाइटबोर्ड र मार्कर।');
   const [copied, setCopied] = useState(false);
 
-  const lessonPlanText = `
-=== दैनिक पाठ योजना (Daily Lesson Plan) ===
+  const lessonPlanText = language === 'np' ? `
+=== दैनिक पाठ योजना ===
 विषय: ${subject} | कक्षा: ${grade} | समय: ${period}
 पाठ/शीर्षक: ${topic}
 --------------------------------------------------
-१. विशिष्ट उद्देश्यहरू (Specific Objectives):
+१. विशिष्ट उद्देश्यहरू:
    - ${objectives}
 
-२. शैक्षिक सामग्रीहरू (Teaching Materials):
+२. शैक्षिक सामग्रीहरू:
    - ${materials}
 
-३. शिक्षण-सिकाइ क्रियाकलाप (Teaching Learning Activities):
+३. शिक्षण-सिकाइ क्रियाकलाप:
    - प्रवेश/पुनरावलोकन (५ मिनेट): अघिल्लो पाठका आधारमा उत्प्रेरणा जगाउने।
    - प्रस्तुतीकरण (२५ मिनेट): पाठको सस्वर वाचन, व्याख्या र समूह कार्य गराउने।
    - अभ्यास र पृष्ठपोषण (१० मिनेट): विद्यार्थीबाट प्रश्न उत्तर गराउने।
 
-४. मूल्यांकन (Evaluation - ५ मिनेट):
+४. मूल्याङ्कन (५ मिनेट):
    - पाठका मुख्य बुँदा सोध्ने र प्रतिक्रिया लिने।
+`.trim() : `
+=== Daily Lesson Plan ===
+Subject: ${subject} | Grade: ${grade} | Period: ${period}
+Topic: ${topic}
+--------------------------------------------------
+1. Specific Objectives:
+   - ${objectives}
+
+2. Teaching Materials:
+   - ${materials}
+
+3. Teaching-Learning Activities:
+   - Introduction/Review (5 mins): Hook and prior knowledge check.
+   - Presentation (25 mins): Facilitation, explanation, and group tasks.
+   - Practice & Feedback (10 mins): Student practice and queries.
+
+4. Evaluation (5 mins):
+   - Quick formative assessment and closure.
 `.trim();
 
   const handleCopy = () => {
@@ -71,18 +89,20 @@ export const LessonPlanGeneratorPage: React.FC<LessonPlanGeneratorPageProps> = (
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold mb-3">
                 <FileText className="w-4 h-4" />
-                <span>CDC पाठ्यक्रम ढाँचा अनुकूल</span>
+                <span>{language === 'np' ? 'राष्ट्रिय पाठ्यक्रम ढाँचा अनुकूल' : 'CDC Curriculum Standards Aligned'}</span>
               </div>
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white">
-                {language === 'np' ? 'डिजिटल दैनिक पाठ योजना ढाँचा (Lesson Plan)' : 'Daily Lesson Plan Template Generator'}
+                {language === 'np' ? 'डिजिटल दैनिक पाठ योजना ढाँचा' : 'Daily Lesson Plan Template Generator'}
               </h1>
               <p className="mt-3 text-slate-300 text-sm sm:text-base max-w-3xl leading-relaxed">
-                शिक्षकहरूका लागि कक्षाकोठामा प्रयोग हुने स्तरीय पाठ योजना सहजै तयार गरी प्रिन्ट वा कपी गर्नुहोस्।
+                {language === 'np'
+                  ? 'शिक्षकहरूका लागि कक्षाकोठामा प्रयोग हुने स्तरीय पाठ योजना सहजै तयार गरी प्रिन्ट वा कपी गर्नुहोस्।'
+                  : 'Easily design structured daily lesson plans for your classroom, ready to print or copy.'}
               </p>
             </div>
             <button onClick={() => window.print()} className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg cursor-pointer shrink-0">
               <Printer className="w-4 h-4 inline mr-2" />
-              <span>प्रिन्ट / PDF</span>
+              <span>{language === 'np' ? 'प्रिन्ट गर्नुहोस्' : 'Print / Save PDF'}</span>
             </button>
           </div>
         </div>
@@ -92,31 +112,33 @@ export const LessonPlanGeneratorPage: React.FC<LessonPlanGeneratorPageProps> = (
         <section className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <div className="space-y-4 bg-slate-50 dark:bg-slate-800/40 p-6 rounded-2xl border border-slate-200 dark:border-slate-700">
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">पाठ योजना विवरण (Lesson Details)</h2>
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                {language === 'np' ? 'पाठ योजना विवरण' : 'Lesson Plan Details'}
+              </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold mb-1">विषय (Subject)</label>
+                  <label className="block text-xs font-bold mb-1">{language === 'np' ? 'विषय' : 'Subject'}</label>
                   <input type="text" value={subject} onChange={(e) => setSubject(e.target.value)} className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold mb-1">कक्षा (Grade)</label>
+                  <label className="block text-xs font-bold mb-1">{language === 'np' ? 'कक्षा' : 'Grade'}</label>
                   <input type="text" value={grade} onChange={(e) => setGrade(e.target.value)} className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold mb-1">पाठको शीर्षक (Topic)</label>
+                <label className="block text-xs font-bold mb-1">{language === 'np' ? 'पाठको शीर्षक' : 'Topic / Chapter'}</label>
                 <input type="text" value={topic} onChange={(e) => setTopic(e.target.value)} className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
               </div>
 
               <div>
-                <label className="block text-xs font-bold mb-1">विशिष्ट उद्देश्य (Specific Objectives)</label>
+                <label className="block text-xs font-bold mb-1">{language === 'np' ? 'विशिष्ट उद्देश्य' : 'Specific Objectives'}</label>
                 <textarea rows={2} value={objectives} onChange={(e) => setObjectives(e.target.value)} className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
               </div>
 
               <div>
-                <label className="block text-xs font-bold mb-1">शैक्षिक सामग्री (Teaching Materials)</label>
+                <label className="block text-xs font-bold mb-1">{language === 'np' ? 'शैक्षिक सामग्री' : 'Teaching Materials'}</label>
                 <textarea rows={2} value={materials} onChange={(e) => setMaterials(e.target.value)} className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
               </div>
             </div>
@@ -126,11 +148,11 @@ export const LessonPlanGeneratorPage: React.FC<LessonPlanGeneratorPageProps> = (
                 <div className="flex items-center justify-between border-b border-white/10 pb-3">
                   <span className="text-xs uppercase font-extrabold text-emerald-400 flex items-center gap-1">
                     <Sparkles className="w-4 h-4" />
-                    <span>पाठ योजना आउटपुट</span>
+                    <span>{language === 'np' ? 'पाठ योजना आउटपुट' : 'Lesson Plan Preview'}</span>
                   </span>
                   <button onClick={handleCopy} className="inline-flex items-center gap-1 px-3 py-1 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-xs font-bold cursor-pointer">
                     {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copied ? 'कपी भयो!' : 'कपी गर्नुस्'}</span>
+                    <span>{copied ? (language === 'np' ? 'कपी भयो!' : 'Copied!') : (language === 'np' ? 'कपी गर्नुहोस्' : 'Copy Plan')}</span>
                   </button>
                 </div>
                 <pre className="mt-4 text-xs font-mono text-emerald-300 leading-relaxed whitespace-pre-wrap">

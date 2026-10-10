@@ -1,6 +1,9 @@
 export interface SpecificResourceItem {
   slug: string;
   urlPath: string;
+  liveBlogSlug?: string;
+  liveBlogUrl?: string;
+  officialPortalUrl?: string;
   titleNp: string;
   titleEn: string;
   categoryNp: string;
@@ -26,6 +29,9 @@ export const SPECIFIC_RESOURCES_LIST: SpecificResourceItem[] = [
   {
     slug: "license-correction-application",
     urlPath: "/resources/license-correction-application",
+    liveBlogSlug: "how-to-fill-tsc-licence-form-online",
+    liveBlogUrl: "https://sikshakhub.com/how-to-fill-tsc-licence-form-online/",
+    officialPortalUrl: "https://license.tsc.gov.np",
     titleNp: "शिक्षक अध्यापन अनुमति पत्र (लाइसेन्स) विवरण सच्याउने निवेदन फाराम र प्रक्रिया",
     titleEn: "Teacher License Details Correction Application Form & Procedure",
     categoryNp: "लाइसेन्स फारम तथा निवेदन",
@@ -83,6 +89,9 @@ export const SPECIFIC_RESOURCES_LIST: SpecificResourceItem[] = [
   {
     slug: "mabi-license-application",
     urlPath: "/resources/mabi-license-application",
+    liveBlogSlug: "tsc-mabi-bigyapan-2082-2083",
+    liveBlogUrl: "https://sikshakhub.com/tsc-mabi-bigyapan-2082-2083/",
+    officialPortalUrl: "https://license.tsc.gov.np",
     titleNp: "माध्यमिक तह (मावि) शिक्षक अध्यापन अनुमति पत्र दरखास्त फाराम तथा निर्देशन",
     titleEn: "Secondary Level (Mabi) Teacher License Application Form & Guidelines",
     categoryNp: "शिक्षक सेवा आयोग (TSC Forms)",
@@ -125,6 +134,7 @@ export const SPECIFIC_RESOURCES_LIST: SpecificResourceItem[] = [
   {
     slug: "nepal-government-school-database",
     urlPath: "/resources/nepal-government-school-database",
+    officialPortalUrl: "https://iemis.cehrd.gov.np",
     titleNp: "नेपाल सरकार सामुदायिक तथा संस्थागत विद्यालय तथ्याङ्क निर्देशिका (IEMIS Database)",
     titleEn: "Nepal Government Community & Institutional School Database (IEMIS)",
     categoryNp: "सरकारी तथ्याङ्क तथा निर्देशिका",
@@ -159,6 +169,9 @@ export const SPECIFIC_RESOURCES_LIST: SpecificResourceItem[] = [
   {
     slug: "nimabi-license-application",
     urlPath: "/resources/nimabi-license-application",
+    liveBlogSlug: "nimabi-vacancy-2083",
+    liveBlogUrl: "https://sikshakhub.com/nimabi-vacancy-2083/",
+    officialPortalUrl: "https://license.tsc.gov.np",
     titleNp: "निम्न माध्यमिक तह (निमावि) शिक्षक अध्यापन अनुमति पत्र दरखास्त फाराम",
     titleEn: "Lower Secondary Level (Nimabi) Teacher License Application Form & Guide",
     categoryNp: "शिक्षक सेवा आयोग (TSC Forms)",
@@ -194,6 +207,7 @@ export const SPECIFIC_RESOURCES_LIST: SpecificResourceItem[] = [
   {
     slug: "nirogita-praman-patra",
     urlPath: "/resources/nirogita-praman-patra",
+    officialPortalUrl: "https://mohp.gov.np",
     titleNp: "शिक्षक नियुक्ति तथा कासमूका लागि निरोगिताको प्रमाण पत्र ढाँचा (Medical Certificate)",
     titleEn: "Teacher Medical Fitness Certificate Format (Nirogita Praman Patra)",
     categoryNp: "सरकारी फाराम तथा निवेदन",
@@ -232,6 +246,9 @@ export const SPECIFIC_RESOURCES_LIST: SpecificResourceItem[] = [
   {
     slug: "shikshak-karya-sampadan-mulyankan-form",
     urlPath: "/resources/shikshak-karya-sampadan-mulyankan-form",
+    liveBlogSlug: "shikshak-karya-sampadan-mulyankan-pratibedan",
+    liveBlogUrl: "https://sikshakhub.com/shikshak-karya-sampadan-mulyankan-pratibedan/",
+    officialPortalUrl: "https://tsc.gov.np",
     titleNp: "शिक्षक कार्यसम्पादन मूल्याङ्कन (कासमू - KASAMU) फाराम तथा निर्देशिका",
     titleEn: "Teacher Performance Evaluation (Kasamu Form) Template & Guidelines",
     categoryNp: "शिक्षक मूल्याङ्कन तथा बढुवा",
@@ -274,6 +291,9 @@ export const SPECIFIC_RESOURCES_LIST: SpecificResourceItem[] = [
   {
     slug: "shikshak-sampati-bibaran",
     urlPath: "/resources/shikshak-sampati-bibaran",
+    liveBlogSlug: "government-teachers-salary-and-services-in-nepal",
+    liveBlogUrl: "https://sikshakhub.com/government-teachers-salary-and-services-in-nepal/",
+    officialPortalUrl: "https://stro.gov.np",
     titleNp: "शिक्षक सम्पत्ति विवरण फाराम ढाँचा तथा बुझाउने प्रक्रिया",
     titleEn: "Teacher Property Declaration (Sampati Bibaran) Form & Procedure",
     categoryNp: "कानूनी अनुपालन तथा फाराम",

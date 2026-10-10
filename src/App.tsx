@@ -15,9 +15,11 @@ import { PrivacyPolicyPage } from './components/pages/PrivacyPolicyPage';
 import { TermsAndConditionsPage } from './components/pages/TermsAndConditionsPage';
 import { TscOmrSheetPage } from './components/pages/TscOmrSheetPage';
 import { TscAnnualCalendarPage } from './components/pages/TscAnnualCalendarPage';
+import { AuthorPage } from './components/pages/AuthorPage';
 import { User, WebsiteView } from './types';
 import { DEMO_EDUCATOR } from './data/mockData';
 import { Language } from './data/translations';
+import { BLOG_POSTS } from './data/blogData';
 
 export default function App() {
   const VIEW_TO_PATH: Record<WebsiteView, string> = {
@@ -26,6 +28,7 @@ export default function App() {
     resources: 'resources',
     about: 'about-us',
     blog: 'blog',
+    author: 'author/sarswati/',
     contact: 'contact',
     disclaimer: 'disclaimer',
     'privacy-policy': 'privacy-policy',
@@ -44,11 +47,28 @@ export default function App() {
     const cleanPath = path.startsWith('/en') ? path.replace(/^\/en/, '') : path;
     const pathSegment = cleanPath.replace(/^\//, '').replace(/\/$/, '');
 
+    // Check if path is author page
+    if (pathSegment === 'author' || pathSegment.startsWith('author') || cleanPath.startsWith('/author/')) return 'author';
+
+    // Check if path matches any published blog article slug directly
+    if (BLOG_POSTS.some((p) => p.slug === pathSegment || p.id === pathSegment)) return 'blog';
+    if (cleanPath.startsWith('/blog/') || cleanPath === '/blog') return 'blog';
+
     if (pathSegment === 'about-us' || pathSegment === 'about') return 'about';
     if (
       pathSegment === 'teacher-salary-in-nepal' ||
       pathSegment === 'teacher-salary-calculator' ||
       pathSegment.includes('teacher-salary')
+    ) return 'tools';
+    if (
+      pathSegment === 'age-calculator-nepal' ||
+      pathSegment === 'nepali-age-calculator' ||
+      pathSegment.includes('age-calculator')
+    ) return 'tools';
+    if (
+      pathSegment === 'edcu-77-district-directory' ||
+      pathSegment === 'edcu-directory' ||
+      pathSegment.includes('edcu')
     ) return 'tools';
     if (pathSegment.startsWith('free-tools') || pathSegment.startsWith('tools')) return 'tools';
     if (pathSegment.startsWith('resources')) return 'resources';
@@ -69,8 +89,10 @@ export default function App() {
     if (pathSegment === 'dashboard') return 'dashboard';
 
     const hash = window.location.hash.replace('#', '');
+    if (hash === 'author' || hash.startsWith('author')) return 'author';
+    if (BLOG_POSTS.some((p) => p.slug === hash || p.id === hash)) return 'blog';
     if (hash === 'about-us' || hash === 'about') return 'about';
-    if (hash.startsWith('free-tools') || hash.startsWith('tools') || hash.includes('nepal-government-teacher-license-eligibility-checker')) return 'tools';
+    if (hash.startsWith('free-tools') || hash.startsWith('tools') || hash.includes('nepal-government-teacher-license-eligibility-checker') || hash.includes('age-calculator') || hash.includes('edcu')) return 'tools';
     if (hash.startsWith('resources')) return 'resources';
     if (hash.startsWith('blog')) return 'blog';
     if (hash === 'contact') return 'contact';
@@ -88,7 +110,31 @@ export default function App() {
     return 'home';
   };
 
+  // Helper to extract specific blog post slug from URL
+  const getInitialBlogSlug = (): string | null => {
+    if (typeof window === 'undefined') return null;
+    const path = window.location.pathname;
+    const cleanPath = path.startsWith('/en') ? path.replace(/^\/en/, '') : path;
+    const pathSegment = cleanPath.replace(/^\//, '').replace(/\/$/, '');
+    const matched = BLOG_POSTS.find((p) => p.slug === pathSegment || p.id === pathSegment);
+    if (matched) return matched.slug;
+    if (cleanPath.startsWith('/blog/')) {
+      const slug = cleanPath.replace(/^\/blog\//, '').replace(/\/$/, '');
+      if (slug) return slug;
+    }
+    const hash = window.location.hash.replace('#', '');
+    if (hash.includes('post=')) {
+      const parts = hash.split('post=');
+      if (parts[1]) return decodeURIComponent(parts[1].split('&')[0]);
+    }
+    const params = new URLSearchParams(window.location.search);
+    const postParam = params.get('post') || params.get('slug');
+    if (postParam) return postParam;
+    return null;
+  };
+
   const [currentView, setCurrentView] = useState<WebsiteView>(getViewFromUrl);
+  const [initialBlogSlug, setInitialBlogSlug] = useState<string | null>(getInitialBlogSlug);
   const [language, setLanguage] = useState<Language>(() => {
     try {
       if (typeof window !== 'undefined') {
@@ -165,6 +211,7 @@ export default function App() {
         setLanguage('np');
       }
       setCurrentView(getViewFromUrl());
+      setInitialBlogSlug(getInitialBlogSlug());
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -175,6 +222,7 @@ export default function App() {
   useEffect(() => {
     const handleHashChange = () => {
       setCurrentView(getViewFromUrl());
+      setInitialBlogSlug(getInitialBlogSlug());
     };
 
     window.addEventListener('hashchange', handleHashChange);
@@ -295,6 +343,19 @@ export default function App() {
               <BlogPage
                 language={language}
                 onNavigate={handleNavigate}
+                initialPostId={initialBlogSlug}
+              />
+            )}
+
+            {currentView === 'author' && (
+              <AuthorPage
+                language={language}
+                onNavigate={handleNavigate}
+                onSelectPost={(slug) => {
+                  setInitialBlogSlug(slug);
+                  handleNavigate('blog');
+                  window.location.hash = `blog?post=${slug}`;
+                }}
               />
             )}
 

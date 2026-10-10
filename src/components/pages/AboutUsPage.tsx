@@ -27,11 +27,11 @@ export const AboutUsPage: React.FC<AboutUsPageProps> = ({ language, onNavigate }
       <section className="bg-gradient-to-b from-emerald-900 via-slate-900 to-slate-900 text-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8 border-b border-slate-800 relative overflow-hidden">
         <div className="max-w-4xl mx-auto relative z-10 text-center">
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white text-center">
-            {language === 'np' ? 'हाम्रोबारे (About Us)' : 'About SikshakHub'}
+            {language === 'np' ? 'हाम्रोबारे' : 'About SikshakHub'}
           </h1>
           <p className="mt-4 text-slate-300 text-sm sm:text-base lg:text-lg leading-relaxed text-center max-w-3xl mx-auto">
             {language === 'np'
-              ? 'नेपालका सामुदायिक तथा निजी विद्यालयका शिक्षक, शिक्षक सेवा आयोग (TSC) का परीक्षार्थी र विद्यार्थीहरूका लागि समर्पित स्वतन्त्र, गैर-सरकारी तथा पूर्ण रूपमा निःशुल्क डिजिटल शैक्षिक मञ्च।'
+              ? 'नेपालका सामुदायिक तथा निजी विद्यालयका शिक्षक, शिक्षक सेवा आयोगका परीक्षार्थी र विद्यार्थीहरूका लागि समर्पित स्वतन्त्र, गैर-सरकारी तथा पूर्ण रूपमा निःशुल्क डिजिटल शैक्षिक मञ्च।'
               : "Nepal's independent, non-governmental, and 100% free digital educational portal dedicated to community school educators, Teachers Service Commission (TSC) candidates, and students."}
           </p>
         </div>
@@ -39,7 +39,7 @@ export const AboutUsPage: React.FC<AboutUsPageProps> = ({ language, onNavigate }
 
       {/* Main Content Body - EXACT SAME max-w-4xl container & start justification */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
-        {/* 1. Who We Are (हामी को हौं?) */}
+        {/* 1. Who We Are */}
         <section className="space-y-6">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
@@ -47,7 +47,7 @@ export const AboutUsPage: React.FC<AboutUsPageProps> = ({ language, onNavigate }
             </div>
             <div>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
-                {language === 'np' ? 'हामी को हौं? (Who We Are)' : 'Who We Are'}
+                {language === 'np' ? 'हामी को हौं?' : 'Who We Are'}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {language === 'np' ? 'नेपालका शिक्षकहरूको साझा डिजिटल थलो' : 'A Unified Digital Space for Educators in Nepal'}
@@ -59,7 +59,7 @@ export const AboutUsPage: React.FC<AboutUsPageProps> = ({ language, onNavigate }
             <p>
               {language === 'np' ? (
                 <>
-                  <strong className="text-slate-900 dark:text-white font-bold">शिक्षक हब (SikshakHub - sikshakhub.com)</strong> नेपालका सामुदायिक विद्यालयका शिक्षकहरू र शिक्षक सेवा आयोग (TSC) को परीक्षा तयारी गरिरहेका परीक्षार्थीहरूका लागि शिक्षकहरूद्वारा नै निर्माण गरिएको एउटा स्वतन्त्र, गैर-सरकारी तथा पूर्ण रूपमा निःशुल्क डिजिटल शैक्षिक मञ्च हो।
+                  <strong className="text-slate-900 dark:text-white font-bold">शिक्षक हब</strong> नेपालका सामुदायिक विद्यालयका शिक्षकहरू र शिक्षक सेवा आयोगको परीक्षा तयारी गरिरहेका परीक्षार्थीहरूका लागि शिक्षकहरूद्वारा नै निर्माण गरिएको एउटा स्वतन्त्र, गैर-सरकारी तथा पूर्ण रूपमा निःशुल्क डिजिटल शैक्षिक मञ्च हो।
                 </>
               ) : (
                 <>
@@ -110,7 +110,7 @@ export const AboutUsPage: React.FC<AboutUsPageProps> = ({ language, onNavigate }
               <Award className="w-5 h-5" />
             </div>
             <h2 className="text-xl sm:text-2xl font-extrabold text-white">
-              {language === 'np' ? 'हाम्रो मुख्य संकल्प (Our Mission)' : 'Our Core Mission'}
+              {language === 'np' ? 'हाम्रो मुख्य संकल्प' : 'Our Core Mission'}
             </h2>
           </div>
           <blockquote className="text-base sm:text-lg text-emerald-100 font-medium leading-relaxed italic border-l-4 border-emerald-400 pl-4 my-2">
@@ -120,7 +120,7 @@ export const AboutUsPage: React.FC<AboutUsPageProps> = ({ language, onNavigate }
           </blockquote>
         </section>
 
-        {/* 3. What We Offer (हामी के-के सेवा उपलब्ध गराउँछौँ?) */}
+        {/* 3. What We Offer */}
         <section className="space-y-6">
           <div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
@@ -144,8 +144,8 @@ export const AboutUsPage: React.FC<AboutUsPageProps> = ({ language, onNavigate }
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 {language === 'np'
-                  ? 'नेपाल सरकारको आधिकारिक तलबमान २०८१/८२, ग्रेड रकम, कर्मचारी सञ्चय कोष (EPF), नागरिक लगानी कोष (CIT), सामाजिक सुरक्षा कर, तथा निवृत्तिभरण (पेन्सन/उपदान) को शतप्रतिशत सही गणना।'
-                  : 'Official salary scale 2081/82, grade increments, EPF, CIT deductions, social security tax, and retirement pension/gratuity calculators as per Education Regulation 2059.'}
+                  ? 'नेपाल सरकारको आधिकारिक तलबमान, ग्रेड रकम, कर्मचारी सञ्चय कोष, नागरिक लगानी कोष, सामाजिक सुरक्षा कर, तथा निवृत्तिभरण (पेन्सन र उपदान) को शतप्रतिशत सही गणना।'
+                  : 'Official salary scales, grade increments, EPF, CIT deductions, social security tax, and retirement pension/gratuity calculators as per Education Regulation 2059.'}
               </p>
             </div>
 
@@ -159,7 +159,7 @@ export const AboutUsPage: React.FC<AboutUsPageProps> = ({ language, onNavigate }
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 {language === 'np'
-                  ? 'कार्यसम्पादन मूल्याङ्कन (कासमू फाराम), आपसी सरुवा निवेदन, बिदा निवेदन, दैनिक पाठ योजना (CDC Plans), र निरन्तर विद्यार्थी मूल्याङ्कन (CAS) का आधिकारिक ढाँचाहरू।'
+                  ? 'कार्यसम्पादन मूल्याङ्कन (कासमू फाराम), आपसी सरुवा निवेदन, बिदा निवेदन, दैनिक पाठ योजना, र निरन्तर विद्यार्थी मूल्याङ्कनका आधिकारिक ढाँचाहरू।'
                   : 'Performance evaluation (KaSaMu) forms, mutual transfer applications, CDC competency-based daily lesson plans, and continuous assessment system (CAS) templates.'}
               </p>
             </div>
@@ -170,11 +170,11 @@ export const AboutUsPage: React.FC<AboutUsPageProps> = ({ language, onNavigate }
                 <Building2 className="w-5 h-5" />
               </div>
               <h3 className="font-bold text-slate-900 dark:text-white text-base mb-2">
-                {language === 'np' ? 'TSC तयारी र ७७ जिल्ला निर्देशिका' : 'TSC Prep & EDCU Directory'}
+                {language === 'np' ? 'शिक्षक सेवा आयोग तयारी र ७७ जिल्ला निर्देशिका' : 'TSC Prep & EDCU Directory'}
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 {language === 'np'
-                  ? 'प्रावि, निमावि र माविका नयाँ पाठ्यक्रम, नमुना सेट, विगतका प्रश्नोत्तर र नेपालका सबै ७७ जिल्लाका शिक्षा विकास तथा समन्वय इकाई (EDCU) को सम्पर्क निर्देशिका।'
+                  ? 'प्रावि, निमावि र माविका नयाँ पाठ्यक्रम, नमुना सेट, विगतका प्रश्नोत्तर र नेपालका सबै ७७ जिल्लाका शिक्षा विकास तथा समन्वय इकाईको सम्पर्क निर्देशिका।'
                   : 'Primary, Lower Secondary & Secondary TSC syllabus, model question sets, past papers, and official contact directory for all 77 district EDCU offices.'}
               </p>
             </div>
@@ -263,11 +263,11 @@ export const AboutUsPage: React.FC<AboutUsPageProps> = ({ language, onNavigate }
             <ShieldCheck className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
             <div className="space-y-1.5 text-xs text-amber-900 dark:text-amber-200/90 leading-relaxed">
               <h4 className="font-bold text-sm text-amber-900 dark:text-amber-100">
-                {language === 'np' ? 'आधिकारिक स्पष्टीकरण (Official Disclaimer)' : 'Official Disclaimer'}
+                {language === 'np' ? 'आधिकारिक स्पष्टीकरण' : 'Official Disclaimer'}
               </h4>
               <p>
                 {language === 'np'
-                  ? 'शिक्षक हब (SikshakHub - sikshakhub.com) नेपाल सरकार, शिक्षक सेवा आयोग (TSC), शिक्षा मन्त्रालय (MoEST) वा कुनै पनि सरकारी निकायसँग प्रत्यक्ष आबद्ध नरहेको पूर्ण रूपमा स्वतन्त्र, गैर-सरकारी शैक्षिक मञ्च हो। यहाँ प्रस्तुत सबै सामग्री तथा क्याल्कुलेटरहरू केवल सूचना, सिकाइ तथा शिक्षकहरूको सहजीकरणका लागि हुन्।'
+                  ? 'शिक्षक हब नेपाल सरकार, शिक्षक सेवा आयोग, शिक्षा मन्त्रालय वा कुनै पनि सरकारी निकायसँग प्रत्यक्ष आबद्ध नरहेको पूर्ण रूपमा स्वतन्त्र, गैर-सरकारी शैक्षिक मञ्च हो। यहाँ प्रस्तुत सबै सामग्री तथा क्याल्कुलेटरहरू केवल सूचना, सिकाइ तथा शिक्षकहरूको सहजीकरणका लागि हुन्।'
                   : 'SikshakHub (sikshakhub.com) is an independent, non-governmental educational portal and is not officially affiliated with the Government of Nepal, the Teachers Service Commission (TSC), or the Ministry of Education, Science and Technology. All content is provided for informational and pedagogical purposes.'}
               </p>
             </div>

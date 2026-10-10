@@ -91,12 +91,12 @@ export const TeacherPensionCalculatorPage: React.FC<TeacherPensionCalculatorPage
               </div>
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-tight">
                 {language === 'np'
-                  ? 'शिक्षक पेन्सन तथा उपदान (Gratuity) क्याल्कुलेटर'
-                  : 'Nepal Teacher Pension & Gratuity Calculator'}
+                  ? 'शिक्षक पेन्सन तथा उपदान क्याल्कुलेटर'
+                  : 'Teacher Pension & Gratuity Calculator'}
               </h1>
               <p className="mt-3 text-slate-300 text-sm sm:text-base max-w-3xl leading-relaxed">
                 {language === 'np'
-                  ? 'स्थायी सेवा अवधि र अन्तिम खाईपाइ आएको तलबका आधारमा मासिक निवृत्तभरण (पेन्सन) वा एकमुष्ट उपदान हिसाब गर्नुहोस्।'
+                  ? 'स्थायी सेवा अवधि र अन्तिम खाईपाइ आएको तलबका आधारमा मासिक निवृत्तिभरण वा एकमुष्ट उपदान हिसाब गर्नुहोस्।'
                   : 'Calculate monthly retirement pension or lump-sum gratuity based on permanent service duration and final salary.'}
               </p>
             </div>
@@ -106,7 +106,7 @@ export const TeacherPensionCalculatorPage: React.FC<TeacherPensionCalculatorPage
               className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/30 transition-all cursor-pointer shrink-0"
             >
               <Printer className="w-4 h-4" />
-              <span>{language === 'np' ? 'पेन्सन विवरण प्रिन्ट' : 'Print Calculation'}</span>
+              <span>{language === 'np' ? 'पेन्सन विवरण प्रिन्ट गर्नुहोस्' : 'Print Calculation'}</span>
             </button>
           </div>
         </div>
@@ -117,12 +117,12 @@ export const TeacherPensionCalculatorPage: React.FC<TeacherPensionCalculatorPage
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <div className="space-y-5 bg-slate-50 dark:bg-slate-800/40 p-6 rounded-2xl border border-slate-200 dark:border-slate-700">
               <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                पेन्सन गणना विवरण (Pension Inputs)
+                {language === 'np' ? 'पेन्सन गणना विवरण' : 'Pension Calculation Inputs'}
               </h2>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                  जम्मा स्थायी सेवा वर्ष (Total Permanent Service Years)
+                  {language === 'np' ? 'जम्मा स्थायी सेवा वर्ष' : 'Total Permanent Service Years'}
                 </label>
                 <div className="flex items-center gap-3">
                   <input
@@ -134,14 +134,14 @@ export const TeacherPensionCalculatorPage: React.FC<TeacherPensionCalculatorPage
                     className="w-full accent-emerald-600 cursor-pointer"
                   />
                   <span className="text-sm font-extrabold px-3 py-1 bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 rounded-lg">
-                    {serviceYears} वर्ष
+                    {serviceYears} {language === 'np' ? 'वर्ष' : 'Years'}
                   </span>
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                  अन्तिम महिनाको सुरु तलब (Last Basic Salary)
+                  {language === 'np' ? 'अन्तिम महिनाको सुरु तलब' : 'Last Basic Salary'}
                 </label>
                 <input
                   type="number"
@@ -154,7 +154,7 @@ export const TeacherPensionCalculatorPage: React.FC<TeacherPensionCalculatorPage
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                  अन्तिम महिनाको ग्रेड रकम (Grade Amount)
+                  {language === 'np' ? 'अन्तिम महिनाको ग्रेड रकम' : 'Grade Amount'}
                 </label>
                 <input
                   type="number"
@@ -170,28 +170,36 @@ export const TeacherPensionCalculatorPage: React.FC<TeacherPensionCalculatorPage
               <div>
                 <span className="text-xs uppercase tracking-wider text-emerald-400 font-extrabold flex items-center gap-1.5">
                   <Sparkles className="w-4 h-4" />
-                  <span>पेन्सन तथा उपदान नतिजा</span>
+                  <span>{language === 'np' ? 'पेन्सन तथा उपदान नतिजा' : 'Pension & Gratuity Calculation'}</span>
                 </span>
 
                 {isEligibleForPension ? (
                   <div className="mt-4 space-y-2">
                     <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30">
-                      ✓ मासिक पेन्सनका लागि योग्य (२० वर्ष+)
+                      {language === 'np' ? '✓ मासिक पेन्सनका लागि योग्य (२० वर्षभन्दा बढी)' : '✓ Eligible for Monthly Pension (20+ Years)'}
                     </span>
                     <div className="text-4xl sm:text-5xl font-black text-emerald-400 mt-2">
                       रु {monthlyPension.toLocaleString()}
                     </div>
-                    <p className="text-xs text-slate-300">प्रस्तावित मासिक पेन्सन रकम (Formula: [जागिर खाईपाइ आएको तलब × सेवा वर्ष] / ५०)</p>
+                    <p className="text-xs text-slate-300">
+                      {language === 'np'
+                        ? 'प्रस्तावित मासिक पेन्सन रकम (सूत्र: [खाईपाइ आएको तलब × सेवा वर्ष] ÷ ५०)'
+                        : 'Proposed Monthly Pension (Formula: [Total Salary × Service Years] / 50)'}
+                    </p>
                   </div>
                 ) : (
                   <div className="mt-4 space-y-2">
                     <span className="text-xs px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30">
-                      ! उपदान (Gratuity) बापत एकमुष्ट रकम
+                      {language === 'np' ? '! उपदान बापत एकमुष्ट रकम' : '! Lump-sum Gratuity Amount'}
                     </span>
                     <div className="text-4xl font-black text-amber-400 mt-2">
                       रु {totalGratuity.toLocaleString()}
                     </div>
-                    <p className="text-xs text-slate-300">२० वर्ष सेवा नपुगेको अवस्थामा एकमुष्ट पाइने उपदान रकम</p>
+                    <p className="text-xs text-slate-300">
+                      {language === 'np'
+                        ? '२० वर्ष सेवा नपुगेको अवस्थामा एकमुष्ट पाइने उपदान रकम'
+                        : 'Lump-sum gratuity for service under 20 years'}
+                    </p>
                   </div>
                 )}
               </div>

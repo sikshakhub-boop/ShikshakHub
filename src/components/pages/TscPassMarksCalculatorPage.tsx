@@ -47,18 +47,20 @@ export const TscPassMarksCalculatorPage: React.FC<TscPassMarksCalculatorPageProp
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold mb-3">
                 <Target className="w-4 h-4" />
-                <span>२०% नेगेटिभ मार्किङ नियम (०.४ अङ्क कट्टी)</span>
+                <span>{language === 'np' ? '२०% ऋणात्मक अंक कट्टी नियम (०.४ अङ्क कट्टी)' : '20% Negative Marking Penalty (0.4 Marks)'}</span>
               </div>
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white">
-                {language === 'np' ? 'TSC प्रथम पत्र पास मार्क्स क्याल्कुलेटर (५० प्रश्न / १०० अङ्क)' : 'TSC First Paper Pass Marks Calculator'}
+                {language === 'np' ? 'शिक्षक सेवा आयोग प्रथम पत्र उत्तीर्णाङ्क क्याल्कुलेटर' : 'TSC First Paper Pass Marks Calculator'}
               </h1>
               <p className="mt-3 text-slate-300 text-sm sm:text-base max-w-3xl leading-relaxed">
-                शिक्षक सेवा आयोगको वस्तुगत ५० प्रश्नको २०% नेगेटिभ मार्किङ सहित यथार्थ अङ्क हिसाब गर्नुहोस्।
+                {language === 'np'
+                  ? 'शिक्षक सेवा आयोगको वस्तुगत ५० प्रश्नको २०% ऋणात्मक अंक कट्टी सहित यथार्थ प्राप्ताङ्क हिसाब गर्नुहोस्।'
+                  : 'Calculate your exact net score for 50 objective questions with 20% negative marking deduction.'}
               </p>
             </div>
             <button onClick={() => window.print()} className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg cursor-pointer shrink-0">
               <Printer className="w-4 h-4 inline mr-2" />
-              <span>प्रिन्ट / PDF</span>
+              <span>{language === 'np' ? 'प्रिन्ट गर्नुहोस्' : 'Print / Save PDF'}</span>
             </button>
           </div>
         </div>
@@ -68,26 +70,28 @@ export const TscPassMarksCalculatorPage: React.FC<TscPassMarksCalculatorPageProp
         <section className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <div className="space-y-5 bg-slate-50 dark:bg-slate-800/40 p-6 rounded-2xl border border-slate-200 dark:border-slate-700">
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">प्रश्न हल विवरण (Question Inputs)</h2>
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                {language === 'np' ? 'प्रश्न हल विवरण' : 'Question Attempt Inputs'}
+              </h2>
 
               <div>
                 <div className="flex justify-between text-xs font-bold mb-2">
-                  <span>सहि उत्तर संख्या (Correct Answers - २ अङ्क)</span>
-                  <span className="text-emerald-600 font-extrabold">{correct} प्रश्न</span>
+                  <span>{language === 'np' ? 'सही उत्तर संख्या (प्रत्येक २ अङ्क)' : 'Correct Answers (2 Marks Each)'}</span>
+                  <span className="text-emerald-600 font-extrabold">{correct} {language === 'np' ? 'प्रश्न' : 'Questions'}</span>
                 </div>
                 <input type="range" min="0" max="50" value={correct} onChange={(e) => setCorrect(Number(e.target.value))} className="w-full accent-emerald-600 cursor-pointer" />
               </div>
 
               <div>
                 <div className="flex justify-between text-xs font-bold mb-2">
-                  <span>गलत उत्तर संख्या (Wrong Answers - ०.४ कट्टी)</span>
-                  <span className="text-rose-600 font-extrabold">{wrong} प्रश्न</span>
+                  <span>{language === 'np' ? 'गलत उत्तर संख्या (प्रत्येक ०.४ कट्टी)' : 'Wrong Answers (0.4 Marks Penalty)'}</span>
+                  <span className="text-rose-600 font-extrabold">{wrong} {language === 'np' ? 'प्रश्न' : 'Questions'}</span>
                 </div>
                 <input type="range" min="0" max={50 - correct} value={wrong} onChange={(e) => setWrong(Number(e.target.value))} className="w-full accent-rose-600 cursor-pointer" />
               </div>
 
               <p className="text-xs text-slate-500">
-                नछुने प्रश्न: <strong>{unattempted} प्रश्न</strong> (कुनै अङ्क नकाटिने)
+                {language === 'np' ? 'नछोएका प्रश्न:' : 'Unattempted Questions:'} <strong>{unattempted} {language === 'np' ? 'प्रश्न' : 'Questions'}</strong> ({language === 'np' ? 'कुनै अङ्क नकाटिने' : 'No marks deducted'})
               </p>
             </div>
 
@@ -95,7 +99,7 @@ export const TscPassMarksCalculatorPage: React.FC<TscPassMarksCalculatorPageProp
               <div>
                 <span className="text-xs uppercase tracking-wider text-emerald-400 font-extrabold flex items-center gap-1.5">
                   <Sparkles className="w-4 h-4" />
-                  <span>परीक्षा नतिजा प्रक्षेपण (Net Score)</span>
+                  <span>{language === 'np' ? 'परीक्षा नतिजा प्रक्षेपण' : 'Net Score Projection'}</span>
                 </span>
                 <div className="mt-4 text-4xl sm:text-5xl font-black text-emerald-400">
                   {netScore} <span className="text-lg text-white font-normal">/ १००</span>
@@ -105,19 +109,19 @@ export const TscPassMarksCalculatorPage: React.FC<TscPassMarksCalculatorPageProp
                   {isPassed ? (
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-500/30">
                       <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                      ✓ उत्तीर्ण (Passed - 50+ Marks)
+                      {language === 'np' ? '✓ उत्तीर्ण (न्यूनतम ५० अङ्क प्राप्त)' : '✓ Passed (Minimum 50 Marks Reached)'}
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 text-xs font-bold border border-rose-500/30">
-                      ! अनुत्तीर्ण (Need minimum 50 marks)
+                      {language === 'np' ? '! अनुत्तीर्ण (न्यूनतम ५० अङ्क आवश्यक)' : '! Not Passed (Minimum 50 Marks Required)'}
                     </span>
                   )}
                 </div>
               </div>
 
               <div className="pt-4 border-t border-white/10 text-xs text-slate-300 space-y-1">
-                <p>सहि अङ्क: <strong>रु {grossScore} अङ्क</strong></p>
-                <p className="text-rose-300">नेगेटिभ मार्किङ कट्टी: <strong>-{negativeDeduction} अङ्क</strong></p>
+                <p>{language === 'np' ? 'सहि उत्तर बापत अङ्क:' : 'Gross Score:'} <strong>{grossScore} {language === 'np' ? 'अङ्क' : 'marks'}</strong></p>
+                <p className="text-rose-300">{language === 'np' ? 'ऋणात्मक कट्टी:' : 'Negative Deduction:'} <strong>-{negativeDeduction} {language === 'np' ? 'अङ्क' : 'marks'}</strong></p>
               </div>
             </div>
           </div>

@@ -37,7 +37,7 @@ export const ToolsInternalNav: React.FC<ToolsInternalNavProps> = ({ currentToolI
   const filteredTools = TOOLS_LIST.filter((t) => t.id !== currentToolId);
 
   return (
-    <section className="mt-12 bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+    <section className="mt-12 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
         <div>
           <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">

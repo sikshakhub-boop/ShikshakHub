@@ -585,7 +585,7 @@ ${language === 'np' ? 'कर्मचारी कट्टी' : 'Total Deduct
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/30 transition-all cursor-pointer"
               >
                 <Printer className="w-4 h-4" />
-                <span>{language === 'np' ? 'प्रिन्ट / सेभ' : 'Print Salary Slip'}</span>
+                <span>{language === 'np' ? 'प्रिन्ट गर्नुहोस्' : 'Print Salary Slip'}</span>
               </button>
             </div>
           </div>
@@ -1270,7 +1270,7 @@ ${language === 'np' ? 'कर्मचारी कट्टी' : 'Total Deduct
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs sm:text-sm shadow-md transition-all cursor-pointer"
                 >
                   <Printer className="w-4 h-4" />
-                  <span>{language === 'np' ? 'प्रिन्ट / सेभ' : 'Print / Save PDF'}</span>
+                  <span>{language === 'np' ? 'प्रिन्ट गर्नुहोस्' : 'Print / Save PDF'}</span>
                 </button>
 
                 <div className="flex items-center gap-2">
@@ -1597,7 +1597,7 @@ ${language === 'np' ? 'कर्मचारी कट्टी' : 'Total Deduct
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
               <h3 className="text-base sm:text-lg font-black text-emerald-950 dark:text-emerald-200">
-                {language === 'np' ? 'ग्रेड वृद्धि (Grade Increment) को कानुनी नियम तथा सूत्र' : 'Grade Increment Formula'}
+                {language === 'np' ? 'ग्रेड वृद्धिको कानुनी नियम तथा सूत्र' : 'Grade Increment Formula'}
               </h3>
             </div>
             <p className="text-xs sm:text-sm text-emerald-900 dark:text-emerald-300 leading-relaxed font-semibold">
@@ -1807,7 +1807,7 @@ ${language === 'np' ? 'कर्मचारी कट्टी' : 'Total Deduct
                   <Calculator className="w-6 h-6" />
                 </div>
                 <h3 className="font-extrabold text-base text-slate-900 dark:text-white">
-                  {language === 'np' ? 'शिक्षक निवृत्तिभरण (पेन्सन) क्याल्कुलेटर' : 'Teacher Pension Calculator'}
+                  {language === 'np' ? 'शिक्षक निवृत्तिभरण क्याल्कुलेटर' : 'Teacher Pension Calculator'}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                   {language === 'np'

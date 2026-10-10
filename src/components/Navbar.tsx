@@ -94,12 +94,12 @@ const MEGA_MENUS: MegaMenuDef[] = [
     },
     columns: [
       {
-        heading: 'Shikshak Sewa Aayog (TSC)',
-        headingNp: 'शिक्षक सेवा आयोग (TSC)',
+        heading: 'Teacher Service Commission',
+        headingNp: 'शिक्षक सेवा आयोग',
         items: [
           {
-            title: 'Primary Level (प्रा.वि. तह)',
-            titleNp: 'प्राथमिक तह (सामान्य ज्ञान र शिक्षण विधि)',
+            title: 'Primary Level Preparation',
+            titleNp: 'प्राथमिक तह तयारी',
             desc: 'General knowledge, pedagogy & model question sets',
             descNp: 'सामान्य ज्ञान, बालमनोविज्ञान र नमुना प्रश्नपत्र',
             icon: GraduationCap,
@@ -107,24 +107,24 @@ const MEGA_MENUS: MegaMenuDef[] = [
             href: '#features',
           },
           {
-            title: 'Lower Secondary (नि.मा.वि. तह)',
-            titleNp: 'निम्न माध्यमिक तह (नि.मा.वि.)',
+            title: 'Lower Secondary Level',
+            titleNp: 'निम्न माध्यमिक तह तयारी',
             desc: 'Curriculum syllabus & past solved question sets',
             descNp: 'पाठ्यक्रममा आधारित हल गरिएका विगतका प्रश्नहरू',
             icon: BookOpen,
             href: '#features',
           },
           {
-            title: 'Secondary Level (मा.वि. तह)',
-            titleNp: 'माध्यमिक तह (मा.वि. विशेष)',
+            title: 'Secondary Level Preparation',
+            titleNp: 'माध्यमिक तह तयारी',
             desc: 'Mathematics, Science, English, Nepali, Social',
             descNp: 'गणित, विज्ञान, अंग्रेजी, नेपाली र सामाजिक अध्ययन',
             icon: Award,
             href: '#features',
           },
           {
-            title: 'Teaching License (लाइसेन्स परीक्षा)',
-            titleNp: 'अध्यापन अनुमतिपत्र (लाइसेन्स)',
+            title: 'Teaching License Examination',
+            titleNp: 'अध्यापन अनुमतिपत्र तयारी',
             desc: 'Objective sets for Primary & Secondary licenses',
             descNp: 'लाइसेन्स विशेष ५०+ अब्जेक्टिभ सेटहरू',
             icon: ClipboardList,
@@ -204,12 +204,12 @@ const MEGA_MENUS: MegaMenuDef[] = [
     },
     columns: [
       {
-        heading: 'Free Tools (निःशुल्क टुल्स)',
-        headingNp: 'निःशुल्क शिक्षक टुल्स (Free Tools)',
+        heading: 'Free Tools',
+        headingNp: 'निःशुल्क शिक्षक औजारहरू',
         items: [
           {
             title: 'Teacher Salary Calculator',
-            titleNp: 'शिक्षक तलब क्याल्कुलेटर (२०८१/८२)',
+            titleNp: 'शिक्षक तलब क्याल्कुलेटर',
             desc: 'Calculate basic salary, grades, allowances and deductions',
             descNp: 'नेपाल सरकारको नयाँ तलबमान, ग्रेड र खुद तलबको हिसाब',
             icon: Calculator,
@@ -218,7 +218,7 @@ const MEGA_MENUS: MegaMenuDef[] = [
           },
           {
             title: 'EDCU 77 District Directory',
-            titleNp: 'EDCU ७७ जिल्ला सम्पर्क निर्देशिका',
+            titleNp: 'शिक्षा विकास तथा समन्वय इकाई निर्देशिका',
             desc: 'Official phone, email & location of all 77 EDCU offices',
             descNp: 'सबै जिल्लाका इकाई प्रमुख, ठेगाना, फोन र इमेल',
             icon: Building2,
@@ -235,7 +235,7 @@ const MEGA_MENUS: MegaMenuDef[] = [
           },
           {
             title: 'Pension & Gratuity Calculator',
-            titleNp: 'निवृत्तिभरण (पेन्सन) तथा उपदान हिसाब',
+            titleNp: 'शिक्षक पेन्सन तथा उपदान हिसाब',
             desc: 'Pension calculation as per Education Regulation 2059',
             descNp: '२० वर्ष स्थायी सेवाको पेन्सन तथा औषधोपचार भत्ता',
             icon: TrendingUp,
@@ -243,7 +243,7 @@ const MEGA_MENUS: MegaMenuDef[] = [
           },
           {
             title: 'Lesson Plan Generator',
-            titleNp: 'दैनिक पाठ योजना ढाँचा (Lesson Plan)',
+            titleNp: 'दैनिक पाठ योजना ढाँचा',
             desc: 'Standard CDC competency template for Nepali schools',
             descNp: 'नेपालको राष्ट्रिय पाठ्यक्रम ढाँचामा आधारित योजना',
             icon: Wrench,
@@ -252,7 +252,7 @@ const MEGA_MENUS: MegaMenuDef[] = [
           },
           {
             title: 'SEE & NEB GPA Calculator',
-            titleNp: 'अक्षराङ्कन GPA क्याल्कुलेटर (२०७८)',
+            titleNp: 'अक्षराङ्कन जीपीए क्याल्कुलेटर',
             desc: 'Calculate letter grades & GPA with NG / Pass verification',
             descNp: 'नयाँ अक्षराङ्कन पद्धति अनुसार GPA हिसाब गर्नुहोस्',
             icon: Calculator,
@@ -262,11 +262,11 @@ const MEGA_MENUS: MegaMenuDef[] = [
       },
       {
         heading: 'CDC Daily Lesson Plans',
-        headingNp: 'CDC दैनिक पाठ योजना (Lesson Plans)',
+        headingNp: 'दैनिक पाठ योजना',
         items: [
           {
             title: 'Basic Level (Grades 1-5)',
-            titleNp: 'आधारभूत तह (कक्षा १–५ पाठ योजना)',
+            titleNp: 'आधारभूत तह कक्षा १–५ पाठ योजना',
             desc: 'Integrated curriculum & activity-based lesson plans',
             descNp: 'एकीकृत पाठ्यक्रम र बालकेन्द्रित शिक्षण योजना',
             icon: BookOpen,
@@ -274,7 +274,7 @@ const MEGA_MENUS: MegaMenuDef[] = [
           },
           {
             title: 'Lower Secondary (Grades 6-8)',
-            titleNp: 'आधारभूत तह (कक्षा ६–८ पाठ योजना)',
+            titleNp: 'आधारभूत तह कक्षा ६–८ पाठ योजना',
             desc: 'Math, Science, Social & Nepali daily plans',
             descNp: 'गणित, विज्ञान, सामाजिक र नेपाली विषयगत योजना',
             icon: FileText,
@@ -282,7 +282,7 @@ const MEGA_MENUS: MegaMenuDef[] = [
           },
           {
             title: 'Secondary (Grades 9-10)',
-            titleNp: 'माध्यमिक तह (कक्षा ९–१० पाठ योजना)',
+            titleNp: 'माध्यमिक तह कक्षा ९–१० पाठ योजना',
             desc: 'Standard plans with homework worksheets & rubrics',
             descNp: 'सक्षमता र कार्यपत्र सहितको विस्तृत योजना',
             icon: GraduationCap,
@@ -290,7 +290,7 @@ const MEGA_MENUS: MegaMenuDef[] = [
           },
           {
             title: 'Subject Teacher Guides',
-            titleNp: 'विषयगत शिक्षक निर्देशिका (Teacher Guides)',
+            titleNp: 'विषयगत शिक्षक निर्देशिका',
             desc: 'Curriculum Development Centre Sanothimi guides',
             descNp: 'पाठ्यक्रम विकास केन्द्र सानोठिमीका निर्देशिकाहरू',
             icon: BookOpen,
@@ -304,7 +304,7 @@ const MEGA_MENUS: MegaMenuDef[] = [
         items: [
           {
             title: 'Specification Grids 2081/82',
-            titleNp: 'विशिष्टीकरण तालिका (Specification Grid)',
+            titleNp: 'विशिष्टीकरण तालिका',
             desc: 'Official mark weightage & question layout schemes',
             descNp: 'अङ्कभार, प्रश्न ढाँचा र उत्तरपुस्तिका परीक्षण तालिका',
             icon: ClipboardList,
@@ -370,7 +370,7 @@ const MEGA_MENUS: MegaMenuDef[] = [
         items: [
           {
             title: 'Teacher Salary Calculator',
-            titleNp: 'शिक्षक तलब क्याल्कुलेटर (२०८१/८२)',
+            titleNp: 'शिक्षक तलब क्याल्कुलेटर',
             desc: 'Calculate basic salary, grades, allowances and deductions',
             descNp: 'नेपाल सरकारको नयाँ तलबमान, ग्रेड र खुद तलबको हिसाब',
             icon: Calculator,
@@ -379,7 +379,7 @@ const MEGA_MENUS: MegaMenuDef[] = [
           },
           {
             title: 'Pension & Gratuity Calculator',
-            titleNp: 'निवृत्तिभरण (पेन्सन) तथा उपदान हिसाब',
+            titleNp: 'शिक्षक पेन्सन तथा उपदान हिसाब',
             desc: 'Pension calculation as per Education Regulation 2059',
             descNp: '२० वर्ष स्थायी सेवाको पेन्सन तथा औषधोपचार भत्ता',
             icon: TrendingUp,
@@ -387,7 +387,7 @@ const MEGA_MENUS: MegaMenuDef[] = [
           },
           {
             title: 'SEE & NEB GPA Calculator',
-            titleNp: 'अक्षराङ्कन GPA क्याल्कुलेटर (२०७८)',
+            titleNp: 'अक्षराङ्कन जीपीए क्याल्कुलेटर',
             desc: 'Calculate letter grades & GPA with NG / Pass verification',
             descNp: 'नयाँ अक्षराङ्कन पद्धति अनुसार GPA हिसाब गर्नुहोस्',
             icon: Calculator,
@@ -401,7 +401,7 @@ const MEGA_MENUS: MegaMenuDef[] = [
         items: [
           {
             title: 'EDCU 77 District Directory',
-            titleNp: 'EDCU ७७ जिल्ला सम्पर्क निर्देशिका',
+            titleNp: 'शिक्षा विकास तथा समन्वय इकाई निर्देशिका',
             desc: 'Official phone, email & location of all 77 EDCU offices',
             descNp: 'सबै जिल्लाका इकाई प्रमुख, ठेगाना, फोन र इमेल',
             icon: Building2,
@@ -419,7 +419,7 @@ const MEGA_MENUS: MegaMenuDef[] = [
           },
           {
             title: 'Lesson Plan Generator',
-            titleNp: 'दैनिक पाठ योजना ढाँचा (Lesson Plan)',
+            titleNp: 'दैनिक पाठ योजना ढाँचा',
             desc: 'Standard CDC competency template for Nepali schools',
             descNp: 'नेपालको राष्ट्रिय पाठ्यक्रम ढाँचामा आधारित योजना',
             icon: Wrench,

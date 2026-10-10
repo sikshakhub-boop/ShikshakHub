@@ -44,51 +44,51 @@ export const Home: React.FC<HomeProps> = ({
 
   const curriculums = [
     { id: 'All', label: language === 'np' ? 'सबै सामग्री' : 'All Resources' },
-    { id: 'Tools', label: language === 'np' ? '🛠️ निःशुल्क टुल्स (Free Tools)' : '🛠️ Free Tools' },
-    { id: 'TSC', label: language === 'np' ? 'शिक्षक सेवा आयोग (TSC)' : 'Shikshak Sewa (TSC)' },
-    { id: 'SEE', label: language === 'np' ? 'SEE कक्षा १० (CDC)' : 'SEE Class 10' },
-    { id: 'NEB', label: language === 'np' ? 'कक्षा ११-१२ (NEB)' : 'NEB Class 11-12' },
-    { id: 'CDC', label: language === 'np' ? 'पाठ योजना (Lesson Plans)' : 'Daily Lesson Plans' },
+    { id: 'Tools', label: language === 'np' ? '🛠️ निःशुल्क औजारहरू' : '🛠️ Free Tools' },
+    { id: 'TSC', label: language === 'np' ? 'शिक्षक सेवा आयोग' : 'Teacher Service Commission' },
+    { id: 'SEE', label: language === 'np' ? 'कक्षा १० एसईई' : 'SEE Class 10' },
+    { id: 'NEB', label: language === 'np' ? 'कक्षा ११–१२' : 'NEB Class 11-12' },
+    { id: 'CDC', label: language === 'np' ? 'दैनिक पाठ योजना' : 'Daily Lesson Plans' },
   ];
 
   const FREE_TOOLS_LIST: ResourceItem[] = [
     {
       id: 'tool-lesson-plan',
-      title: language === 'np' ? 'CDC दैनिक पाठ योजना निर्माता' : 'CDC Lesson Plan Builder',
+      title: language === 'np' ? 'दैनिक पाठ योजना निर्माता' : 'Daily Lesson Plan Builder',
       curriculum: 'TOOLS',
       grade: 'कक्षा १ - १२',
       format: 'TOOL',
-      subject: 'शिक्षण पद्धति (Pedagogy)',
+      subject: language === 'np' ? 'शिक्षण पद्धति' : 'Pedagogy',
       uploaderName: 'SikshakHub CDC Matrix',
       rating: 4.9,
       fileSize: 'Online Generator',
       downloads: 14200,
-      tag: 'निःशुल्क टुल्स',
+      tag: language === 'np' ? 'निःशुल्क औजार' : 'Free Tool',
       dateAdded: '2081/06/10',
       description: language === 'np' ? 'विशिष्ट उद्देश्य, शैक्षिक सामग्री, क्रियाकलाप र मूल्याङ्कन सहितको पाठ योजना।' : 'Instant competency-aligned lesson plan generator for Nepal curriculum.',
     },
     {
       id: 'tool-gpa-calc',
-      title: language === 'np' ? 'SEE तथा NEB अक्षराङ्कन GPA क्याल्कुलेटर' : 'SEE & NEB Letter Grade GPA Calculator',
+      title: language === 'np' ? 'अक्षराङ्कन जीपीए क्याल्कुलेटर' : 'Letter Grading GPA Calculator',
       curriculum: 'TOOLS',
       grade: 'कक्षा १०, ११ र १२',
       format: 'CALC',
-      subject: 'मूल्याङ्कन (Grading)',
+      subject: language === 'np' ? 'मूल्याङ्कन' : 'Grading',
       uploaderName: 'NEB Examination Cell',
       rating: 5.0,
       fileSize: 'Instant Calc',
       downloads: 28500,
-      tag: 'निःशुल्क टुल्स',
+      tag: language === 'np' ? 'निःशुल्क औजार' : 'Free Tool',
       dateAdded: '2081/06/12',
       description: language === 'np' ? '३५% सैद्धान्तिक र ४०% प्रयोगात्मक न्यूनतम अङ्क प्रमाणीकरण सहितको GPA गणना।' : 'Official Nepal letter grading system GPA calculation tool with NG check.',
     },
     {
       id: 'tool-cas-sheet',
-      title: language === 'np' ? 'निरन्तर विद्यार्थी मूल्याङ्कन (CAS) सहयोगी' : 'Continuous Assessment (CAS) Helper',
+      title: language === 'np' ? 'निरन्तर विद्यार्थी मूल्याङ्कन सहयोगी' : 'Continuous Assessment Helper',
       curriculum: 'TOOLS',
       grade: 'कक्षा १ - ८',
       format: 'DOCX',
-      subject: 'आन्तरिक मूल्याङ्कन (CAS)',
+      subject: language === 'np' ? 'आन्तरिक मूल्याङ्कन' : 'Internal Assessment',
       uploaderName: 'Sanothimi Bhaktapur',
       rating: 4.8,
       fileSize: '1.2 MB',
@@ -162,16 +162,16 @@ export const Home: React.FC<HomeProps> = ({
             {/* Target Audience Pills */}
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
               <span className="px-3 py-1 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 rounded-full border border-slate-200 dark:border-slate-800 shadow-2xs">
-                ✅ सरकारी/सामुदायिक शिक्षक
+                {language === 'np' ? '✅ सरकारी तथा सामुदायिक शिक्षक' : '✅ Government & Community Teachers'}
               </span>
               <span className="px-3 py-1 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 rounded-full border border-slate-200 dark:border-slate-800 shadow-2xs">
-                ✅ निजी विद्यालय शिक्षक
+                {language === 'np' ? '✅ संस्थागत तथा निजी शिक्षक' : '✅ Institutional & Private School Teachers'}
               </span>
               <span className="px-3 py-1 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 rounded-full border border-slate-200 dark:border-slate-800 shadow-2xs">
-                ✅ शिक्षक सेवा आयोग (TSC)
+                {language === 'np' ? '✅ शिक्षक सेवा आयोग परीक्षार्थी' : '✅ TSC Candidates & Aspirants'}
               </span>
               <span className="px-3 py-1 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 rounded-full border border-slate-200 dark:border-slate-800 shadow-2xs">
-                ✅ SEE तथा कक्षा ११-१२
+                {language === 'np' ? '✅ विद्यालय तथा माध्यमिक विद्यार्थी' : '✅ School & Secondary Students'}
               </span>
             </div>
 
@@ -725,7 +725,7 @@ export const Home: React.FC<HomeProps> = ({
                 key={post.id}
                 onClick={() => {
                   onNavigate('blog');
-                  window.location.hash = `blog`;
+                  window.location.hash = `blog?post=${post.slug}`;
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
                 className="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden cursor-pointer"
@@ -757,13 +757,22 @@ export const Home: React.FC<HomeProps> = ({
 
                 <div className="p-5 pt-0">
                   <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
+                    <div
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onNavigate('author');
+                        window.location.hash = 'author';
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="flex items-center gap-2 hover:opacity-80 transition-opacity cursor-pointer group/author"
+                      title={language === 'np' ? 'लेखकको प्रोफाइल हेर्नुहोस्' : 'View author profile'}
+                    >
                       <img
                         src={post.author.avatar}
                         alt={post.author.name}
-                        className="w-6 h-6 rounded-full object-cover"
+                        className="w-6 h-6 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700 group-hover/author:ring-emerald-500"
                       />
-                      <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 truncate max-w-[130px]">
+                      <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 group-hover/author:text-emerald-600 transition-colors truncate max-w-[130px]">
                         {post.author.name}
                       </span>
                     </div>
@@ -783,35 +792,28 @@ export const Home: React.FC<HomeProps> = ({
       {/* CALL TO ACTION */}
       <section className="py-16 bg-gradient-to-r from-emerald-800 via-teal-800 to-slate-900 text-white text-center">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-700/60 border border-emerald-500/40 text-xs font-semibold text-emerald-100">
-            <School className="w-3.5 h-3.5" />
-            <span>नेपालका ७७ वटै जिल्लाका शिक्षकहरूको मञ्च</span>
-          </div>
-
-          <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
+          <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
             {language === 'np'
-              ? 'आफ्नो शैक्षिक यात्रा आजै सुरु गर्नुहोस्'
-              : 'Begin Your Teaching & Learning Journey in Nepal'}
+              ? 'आजै शिक्षक हबमा जोडिनुहोस्'
+              : 'Join ShikshakHub Nepal Today'}
           </h2>
-
-          <p className="text-emerald-100 text-sm sm:text-base max-w-xl mx-auto">
+          <p className="text-emerald-100 text-base max-w-2xl mx-auto leading-relaxed">
             {language === 'np'
-              ? 'निःशुल्क खाता खोल्नुहोस् र शिक्षक सेवा आयोग तयारी, दैनिक पाठ योजना तथा अनलाइन कक्षाको फाइदा लिनुहोस्।'
-              : 'Create a free account and access TSC exam preparation, daily lesson plans, and classroom tools.'}
+              ? 'नेपालभरिका ५०,०००+ शिक्षक, प्राध्यापक र विद्यार्थीहरूसँग जोडिनुहोस्। निःशुल्क अध्ययन सामग्री, तलब क्याल्कुलेटर र परीक्षा तयारी एकै ठाउँमा।'
+              : 'Join 50,000+ educators and students across Nepal. Access free study materials, salary & pension calculators, and exam prep in one place.'}
           </p>
-
-          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
             <button
               onClick={() => onNavigate('register')}
-              className="w-full sm:w-auto px-8 py-3.5 bg-white text-emerald-900 hover:bg-slate-100 font-bold text-sm rounded-xl shadow-lg transition-transform hover:-translate-y-0.5 cursor-pointer"
+              className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-white text-emerald-900 font-extrabold hover:bg-emerald-50 transition-all shadow-lg hover:shadow-xl hover:scale-105 cursor-pointer text-sm"
             >
-              {language === 'np' ? 'दर्ता गर्नुहोस् (निःशुल्क)' : 'Register Free in 10s'}
+              {language === 'np' ? 'निःशुल्क दर्ता गर्नुहोस्' : 'Register for Free'}
             </button>
             <button
-              onClick={onQuickDemoLogin}
-              className="w-full sm:w-auto px-7 py-3.5 bg-emerald-900/80 hover:bg-emerald-900 text-white font-semibold text-sm rounded-xl border border-emerald-600 transition-colors cursor-pointer"
+              onClick={() => onNavigate('tools')}
+              className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-emerald-700/60 hover:bg-emerald-700 text-white font-bold transition-all border border-emerald-500/40 cursor-pointer text-sm"
             >
-              {language === 'np' ? 'डेमो ड्यासबोर्ड हेर्नुहोस्' : 'Explore Demo Dashboard'}
+              {language === 'np' ? 'सबै औजारहरू हेर्नुहोस्' : 'Explore All Free Tools'}
             </button>
           </div>
         </div>

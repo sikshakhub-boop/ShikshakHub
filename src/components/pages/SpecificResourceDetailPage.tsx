@@ -25,12 +25,16 @@ interface SpecificResourceDetailPageProps {
   resource: SpecificResourceItem;
   language: Language;
   onNavigate: (view: any) => void;
+  onSelectResource?: (res: SpecificResourceItem) => void;
+  onSelectBlog?: (blogSlug: string) => void;
 }
 
 export const SpecificResourceDetailPage: React.FC<SpecificResourceDetailPageProps> = ({
   resource,
   language,
   onNavigate,
+  onSelectResource,
+  onSelectBlog,
 }) => {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -134,6 +138,32 @@ export const SpecificResourceDetailPage: React.FC<SpecificResourceDetailPageProp
                   <Download className="w-4 h-4" />
                   <span>फाराम डाउनलोड गर्नुहोस् ({resource.fileFormat})</span>
                 </button>
+
+                {resource.liveBlogUrl && (
+                  <a
+                    href={resource.liveBlogUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-colors cursor-pointer shadow-xs"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                    <span>सम्बन्धित ब्लग / कार्यविधि गाइड पढ्नुहोस्</span>
+                    <ExternalLink className="w-3 h-3 ml-0.5" />
+                  </a>
+                )}
+
+                {resource.officialPortalUrl && (
+                  <a
+                    href={resource.officialPortalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs transition-colors cursor-pointer"
+                  >
+                    <Building2 className="w-3.5 h-3.5 text-blue-400" />
+                    <span>आधिकारिक अनलाइन पोर्टल</span>
+                    <ExternalLink className="w-3 h-3 ml-0.5" />
+                  </a>
+                )}
 
                 <button
                   onClick={() => copyToClipboard(window.location.href, 'page-url')}
@@ -260,12 +290,17 @@ export const SpecificResourceDetailPage: React.FC<SpecificResourceDetailPageProp
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {otherResources.map((item) => (
-              <a
+              <div
                 key={item.slug}
-                href={item.urlPath}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 hover:bg-blue-50 dark:hover:bg-blue-950/40 border border-slate-200/80 dark:border-slate-700/80 hover:border-blue-300 transition-all flex flex-col justify-between space-y-3 cursor-pointer"
+                onClick={() => {
+                  if (onSelectResource) {
+                    onSelectResource(item);
+                  } else {
+                    window.history.pushState({}, '', `/resources/${item.slug}`);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }
+                }}
+                className="group p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 hover:bg-blue-50 dark:hover:bg-blue-950/40 border border-slate-200/80 dark:border-slate-700/80 hover:border-blue-400 transition-all flex flex-col justify-between space-y-3 cursor-pointer shadow-2xs hover:shadow-sm"
               >
                 <div>
                   <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wide">
@@ -277,13 +312,13 @@ export const SpecificResourceDetailPage: React.FC<SpecificResourceDetailPageProp
                 </div>
 
                 <div className="pt-2 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between text-[11px] text-slate-500">
-                  <span className="font-bold text-amber-600">{item.fileFormat}</span>
-                  <span className="group-hover:text-blue-600 font-extrabold flex items-center gap-1">
+                  <span className="font-bold text-amber-600 dark:text-amber-400">{item.fileFormat}</span>
+                  <span className="group-hover:text-blue-600 dark:group-hover:text-blue-400 font-extrabold flex items-center gap-1">
                     <span>खोल्नुहोस्</span>
                     <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
                   </span>
                 </div>
-              </a>
+              </div>
             ))}
           </div>
         </section>

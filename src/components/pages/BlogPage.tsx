@@ -97,9 +97,16 @@ export const BlogPage: React.FC<BlogPageProps> = ({
   const [activeTab, setActiveTab] = useState<'all' | 'articles' | 'videos'>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
+  // Synchronize initialPostId if passed or updated from URL
+  useEffect(() => {
+    if (initialPostId) {
+      setSelectedPostId(initialPostId);
+    }
+  }, [initialPostId]);
+
   // Pagination state
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const POSTS_PER_PAGE = 4;
+  const POSTS_PER_PAGE = 6;
   const articlesSectionRef = useRef<HTMLDivElement>(null);
 
   // Video modal player
@@ -184,11 +191,11 @@ export const BlogPage: React.FC<BlogPageProps> = ({
     }
   };
 
-  // Copy article link
+  // Copy article link (uses exact live URL or deep link)
   const handleCopyLink = (post: BlogPost, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    const url = `${window.location.origin}/#blog?post=${post.id}`;
-    navigator.clipboard.writeText(url).then(() => {
+    const liveUrl = post.url || `https://sikshakhub.com/${post.slug}/`;
+    navigator.clipboard.writeText(liveUrl).then(() => {
       setCopiedId(post.id);
       setTimeout(() => setCopiedId(null), 2500);
     });
@@ -196,26 +203,26 @@ export const BlogPage: React.FC<BlogPageProps> = ({
 
   // Social share launcher
   const handleSocialShare = (platform: 'facebook' | 'whatsapp' | 'twitter' | 'linkedin' | 'telegram', post: BlogPost) => {
-    const url = `${window.location.origin}/#blog?post=${post.id}`;
+    const liveUrl = post.url || `https://sikshakhub.com/${post.slug}/`;
     const title = language === 'np' ? post.title : post.titleEn;
-    const text = `${title} - SikshakHub Educational Portal Nepal`;
+    const text = `${title} - SikshakHub`;
 
     let shareUrl = '';
     switch (platform) {
       case 'facebook':
-        shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+        shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(liveUrl)}`;
         break;
       case 'whatsapp':
-        shareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(text + '\n' + url)}`;
+        shareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(text + '\n' + liveUrl)}`;
         break;
       case 'twitter':
-        shareUrl = `https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`;
+        shareUrl = `https://twitter.com/intent/tweet?url=${encodeURIComponent(liveUrl)}&text=${encodeURIComponent(title)}`;
         break;
       case 'linkedin':
-        shareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
+        shareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(liveUrl)}`;
         break;
       case 'telegram':
-        shareUrl = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`;
+        shareUrl = `https://t.me/share/url?url=${encodeURIComponent(liveUrl)}&text=${encodeURIComponent(title)}`;
         break;
     }
 
@@ -361,17 +368,21 @@ export const BlogPage: React.FC<BlogPageProps> = ({
   };
 
   const activePost = useMemo(() => {
-    return selectedPostId ? BLOG_POSTS.find((p) => p.id === selectedPostId) : null;
+    return selectedPostId
+      ? BLOG_POSTS.find((p) => p.id === selectedPostId || p.slug === selectedPostId)
+      : null;
   }, [selectedPostId]);
 
   const activePostComments = useMemo(() => {
-    return selectedPostId ? comments.filter((c) => c.postId === selectedPostId) : [];
-  }, [selectedPostId, comments]);
+    return selectedPostId
+      ? comments.filter((c) => c.postId === selectedPostId || (activePost && c.postId === activePost.id))
+      : [];
+  }, [selectedPostId, comments, activePost]);
 
   // Previous & Next articles navigation
   const { prevPost, nextPost } = useMemo(() => {
     if (!activePost) return { prevPost: null, nextPost: null };
-    const currentIndex = BLOG_POSTS.findIndex((p) => p.id === activePost.id);
+    const currentIndex = BLOG_POSTS.findIndex((p) => p.id === activePost.id || p.slug === activePost.slug);
     const prev = currentIndex > 0 ? BLOG_POSTS[currentIndex - 1] : null;
     const next = currentIndex >= 0 && currentIndex < BLOG_POSTS.length - 1 ? BLOG_POSTS[currentIndex + 1] : null;
     return { prevPost: prev, nextPost: next };
@@ -381,17 +392,19 @@ export const BlogPage: React.FC<BlogPageProps> = ({
   const relatedPosts = useMemo(() => {
     if (!activePost) return [];
     const sameCat = BLOG_POSTS.filter(
-      (p) => p.id !== activePost.id && p.category === activePost.category
+      (p) => p.slug !== activePost.slug && p.category === activePost.category
     );
     const others = BLOG_POSTS.filter(
-      (p) => p.id !== activePost.id && p.category !== activePost.category
+      (p) => p.slug !== activePost.slug && p.category !== activePost.category
     );
     return [...sameCat, ...others].slice(0, 3);
   }, [activePost]);
 
   const handleSelectPost = (postId: string) => {
-    setSelectedPostId(postId);
-    window.location.hash = `blog?post=${postId}`;
+    const post = BLOG_POSTS.find((p) => p.id === postId || p.slug === postId);
+    const targetSlug = post ? post.slug : postId;
+    setSelectedPostId(targetSlug);
+    window.location.hash = `blog?post=${targetSlug}`;
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -401,11 +414,14 @@ export const BlogPage: React.FC<BlogPageProps> = ({
 
   const categories = [
     { id: 'all', labelNp: 'सबै लेखहरू', labelEn: 'All Articles' },
-    { id: 'rules', labelNp: 'कासमू र नीति नियम', labelEn: 'Rules & Policy' },
-    { id: 'tsc', labelNp: 'शिक्षक सेवा आयोग (TSC)', labelEn: 'TSC Prep' },
-    { id: 'pedagogy', labelNp: 'कक्षाकोठा शिक्षण', labelEn: 'Pedagogy' },
-    { id: 'grading', labelNp: 'लेटर ग्रेडिङ व परीक्षा', labelEn: 'Grading & Exams' },
-    { id: 'pension', labelNp: 'पेन्सन तथा सुविधा', labelEn: 'Salary & Pension' },
+    { id: 'tools', labelNp: 'टिप्स तथा टुल्स', labelEn: 'Tips & Tools' },
+    { id: 'salary', labelNp: 'तलब तथा सुविधा', labelEn: 'Salary & Allowances' },
+    { id: 'rules', labelNp: 'कासमू र नियमावली', labelEn: 'Evaluation & Rules' },
+    { id: 'tsc', labelNp: 'शिक्षक सेवा आयोग', labelEn: 'TSC Notices' },
+    { id: 'license', labelNp: 'शिक्षक लाइसेन्स', labelEn: 'Teacher License' },
+    { id: 'results', labelNp: 'नतिजा तथा प्रवेशपत्र', labelEn: 'Results & Admit Cards' },
+    { id: 'interview', labelNp: 'अन्तर्वार्ता तयारी', labelEn: 'Interview Preparation' },
+    { id: 'roadmap', labelNp: 'मार्गचित्र तथा योजना', labelEn: 'Career Roadmap' },
     {
       id: 'bookmarked',
       labelNp: `सुरक्षित (${bookmarkedIds.length})`,
@@ -493,7 +509,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({
                   }`}
                 >
                   <FileText className="w-3.5 h-3.5" />
-                  <span>{language === 'np' ? 'लेखहरू (Articles)' : 'Articles'}</span>
+                  <span>{language === 'np' ? 'लेखहरू' : 'Articles'}</span>
                 </button>
                 <button
                   onClick={() => setActiveTab('videos')}
@@ -648,6 +664,20 @@ export const BlogPage: React.FC<BlogPageProps> = ({
 
                 <span className="text-slate-400 hidden sm:inline">•</span>
 
+                {/* Direct Live URL Link */}
+                <a
+                  href={activePost.url || `https://sikshakhub.com/${activePost.slug}/`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900 transition-colors"
+                  title={activePost.url || `https://sikshakhub.com/${activePost.slug}/`}
+                >
+                  <ExternalLink className="w-3 h-3" />
+                  <span>{language === 'np' ? 'मूल लेख (Live URL)' : 'Live Article'}</span>
+                </a>
+
+                <span className="text-slate-400 hidden sm:inline">•</span>
+
                 <span className="text-emerald-600 dark:text-emerald-400 hidden sm:flex items-center gap-1 font-medium">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>{language === 'np' ? 'प्रमाणीकृत निर्देशिका' : 'Verified Guide'}</span>
@@ -658,16 +688,23 @@ export const BlogPage: React.FC<BlogPageProps> = ({
                 {language === 'np' ? activePost.title : activePost.titleEn}
               </h1>
 
-              {/* Author Row (Clean, without duplicate social buttons) */}
-              <div className="pt-1 pb-1 flex items-center gap-3">
+              {/* Author Row (Linked to Author Profile) */}
+              <div
+                onClick={() => onNavigate('author')}
+                className="pt-1 pb-1 flex items-center gap-3 cursor-pointer group w-fit"
+                title={language === 'np' ? 'लेखकको प्रोफाइल हेर्नुहोस्' : 'View author profile'}
+              >
                 <img
                   src={activePost.author.avatar}
                   alt={activePost.author.name}
-                  className="w-10 h-10 rounded-full object-cover ring-2 ring-emerald-500/20"
+                  className="w-10 h-10 rounded-full object-cover ring-2 ring-emerald-500/20 group-hover:ring-emerald-500 transition-all shadow-xs"
                 />
                 <div>
-                  <p className="text-sm font-bold text-slate-900 dark:text-white">
-                    {activePost.author.name}
+                  <p className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 transition-colors flex items-center gap-1.5">
+                    <span>{activePost.author.name}</span>
+                    <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-semibold border border-emerald-200/50 dark:border-emerald-800/50">
+                      {language === 'np' ? 'लेखक प्रोफाइल' : 'Author Profile'}
+                    </span>
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     {activePost.author.role}
@@ -852,46 +889,53 @@ export const BlogPage: React.FC<BlogPageProps> = ({
               fontSize === 'large' ? 'text-lg sm:text-xl' : fontSize === 'xlarge' ? 'text-xl sm:text-2xl' : 'text-base sm:text-lg'
             }`}>
               <p className="text-lg sm:text-xl font-medium text-slate-700 dark:text-slate-300 bg-emerald-50/60 dark:bg-emerald-950/30 p-4 sm:p-6 rounded-2xl border-l-4 border-emerald-500">
-                {activePost.content.intro}
+                {language === 'en' ? (activePost.content.introEn || activePost.content.intro) : activePost.content.intro}
               </p>
 
-              {activePost.content.sections.map((sec, idx) => (
-                <div key={idx} id={`section-${idx}`} className="space-y-4 pt-4 scroll-mt-24">
-                  <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
-                    {sec.heading}
-                  </h2>
+              {activePost.content.sections.map((sec, idx) => {
+                const heading = language === 'en' ? (sec.headingEn || sec.heading) : sec.heading;
+                const paragraphs = language === 'en' ? (sec.paragraphsEn || sec.paragraphs) : sec.paragraphs;
+                const keyPoints = language === 'en' ? (sec.keyPointsEn || sec.keyPoints) : sec.keyPoints;
+                const note = language === 'en' ? (sec.noteEn || sec.note) : sec.note;
 
-                  {sec.paragraphs.map((para, pIdx) => (
-                    <p key={pIdx} className="text-slate-700 dark:text-slate-300 leading-relaxed">
-                      {para}
-                    </p>
-                  ))}
+                return (
+                  <div key={idx} id={`section-${idx}`} className="space-y-4 pt-4 scroll-mt-24">
+                    <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+                      {heading}
+                    </h2>
 
-                  {sec.keyPoints && sec.keyPoints.length > 0 && (
-                    <ul className="space-y-2.5 my-4 pl-0 list-none">
-                      {sec.keyPoints.map((point, kIdx) => (
-                        <li key={kIdx} className="flex items-start gap-2.5 text-sm sm:text-base text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
-                          <Check className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                          <span>{point}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                    {paragraphs.map((para, pIdx) => (
+                      <p key={pIdx} className="text-slate-700 dark:text-slate-300 leading-relaxed">
+                        {para}
+                      </p>
+                    ))}
 
-                  {sec.note && (
-                    <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-300 text-sm">
-                      <p className="font-semibold">{sec.note}</p>
-                    </div>
-                  )}
-                </div>
-              ))}
+                    {keyPoints && keyPoints.length > 0 && (
+                      <ul className="space-y-2.5 my-4 pl-0 list-none">
+                        {keyPoints.map((point, kIdx) => (
+                          <li key={kIdx} className="flex items-start gap-2.5 text-sm sm:text-base text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+                            <Check className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                            <span>{point}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {note && (
+                      <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-300 text-sm">
+                        <p className="font-semibold">{note}</p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
 
               <div className="mt-8 p-6 rounded-2xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800">
                 <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
-                  {language === 'np' ? 'निष्कर्ष (Summary & Takeaway)' : 'Conclusion'}
+                  {language === 'np' ? 'निष्कर्ष' : 'Conclusion'}
                 </h3>
                 <p className="text-slate-700 dark:text-slate-300 text-sm sm:text-base">
-                  {activePost.content.conclusion}
+                  {language === 'en' ? (activePost.content.conclusionEn || activePost.content.conclusion) : activePost.content.conclusion}
                 </p>
               </div>
 
@@ -899,7 +943,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({
               <div className="flex items-center gap-2 flex-wrap pt-4">
                 <Tag className="w-4 h-4 text-slate-400" />
                 <span className="text-xs font-semibold text-slate-500">{language === 'np' ? 'सम्बन्धित ट्यागहरू:' : 'Tags:'}</span>
-                {activePost.tags.map((tag, tIdx) => (
+                {(language === 'en' ? (activePost.tagsEn || activePost.tags) : activePost.tags).map((tag, tIdx) => (
                   <span
                     key={tIdx}
                     className="text-xs px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium"
@@ -907,6 +951,78 @@ export const BlogPage: React.FC<BlogPageProps> = ({
                     #{tag}
                   </span>
                 ))}
+              </div>
+            </div>
+
+            {/* AUTHOR SHOWCASE BIO BOX (LINKED DIRECTLY TO AUTHOR PAGE) */}
+            <div className="mt-8 p-6 sm:p-7 rounded-2xl bg-gradient-to-br from-white to-emerald-50/30 dark:from-slate-900 dark:to-emerald-950/20 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
+                <img
+                  src={activePost.author.avatar}
+                  alt={activePost.author.name}
+                  onClick={() => onNavigate('author')}
+                  className="w-16 h-16 rounded-2xl object-cover ring-2 ring-emerald-500/20 shadow-xs cursor-pointer hover:ring-emerald-500 transition-all shrink-0"
+                />
+                <div className="space-y-1.5 text-center sm:text-left flex-1">
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                    <span
+                      onClick={() => onNavigate('author')}
+                      className="font-bold text-base sm:text-lg text-slate-900 dark:text-white hover:text-emerald-600 transition-colors cursor-pointer"
+                    >
+                      {activePost.author.name}
+                    </span>
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold border border-emerald-200/60 dark:border-emerald-800/60 flex items-center gap-1">
+                      <ShieldCheck className="w-3 h-3" />
+                      <span>{language === 'np' ? 'प्रमाणीकृत लेखक' : 'Verified Author'}</span>
+                    </span>
+                  </div>
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    {activePost.author.role}
+                  </p>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed pt-1">
+                    {language === 'np'
+                      ? 'सरस्वती चौधरी अनुभवी सरकारी शिक्षिका हुन् । उनलाई शिक्षण टिप्स, नयाँ शैक्षिक उपकरण र सिर्जनशील विधिहरूबारे कुरा गर्न निकै मन पर्छ।'
+                      : 'Sarswati Chaudhary is an experienced government school teacher passionate about educational pedagogy, innovative instructional tools, and inspiring classroom practices.'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <a
+                    href="https://www.linkedin.com/in/sarswati-chaudhary/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-emerald-600 font-semibold transition-colors"
+                  >
+                    LinkedIn
+                  </a>
+                  <a
+                    href="https://www.facebook.com/shikshakhubofficial"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-emerald-600 font-semibold transition-colors"
+                  >
+                    Facebook
+                  </a>
+                  <a
+                    href="https://www.youtube.com/@shikshak_hub"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-emerald-600 font-semibold transition-colors"
+                  >
+                    YouTube
+                  </a>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onNavigate('author')}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                >
+                  <span>{language === 'np' ? 'लेखकको पूर्ण प्रोफाइल र अन्य लेखहरू' : 'Full Author Profile & Articles'}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
 
@@ -1146,7 +1262,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                      {language === 'np' ? 'तपाईँको नाम (Name) *' : 'Your Name *'}
+                      {language === 'np' ? 'तपाईँको नाम *' : 'Your Name *'}
                     </label>
                     <input
                       type="text"
@@ -1159,7 +1275,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                      {language === 'np' ? 'जिल्ला / विद्यालय (District / School)' : 'District / School'}
+                      {language === 'np' ? 'जिल्ला वा विद्यालय' : 'District / School'}
                     </label>
                     <input
                       type="text"
@@ -1173,7 +1289,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                    {language === 'np' ? 'प्रतिक्रिया वा जिज्ञासा (Comment) *' : 'Comment *'}
+                    {language === 'np' ? 'प्रतिक्रिया वा जिज्ञासा *' : 'Comment *'}
                   </label>
                   <textarea
                     rows={3}
@@ -1299,7 +1415,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({
               <div className="space-y-4">
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-wider">
                   <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>{language === 'np' ? 'विशेष लेख (Featured Story)' : 'Featured Story'}</span>
+                  <span>{language === 'np' ? 'विशेष लेख' : 'Featured Story'}</span>
                 </div>
 
                 {(() => {
@@ -1465,14 +1581,21 @@ export const BlogPage: React.FC<BlogPageProps> = ({
                             {/* Footer info */}
                             <div className="p-5 pt-0">
                               <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
-                                <div className="flex items-center gap-2">
+                                <div
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onNavigate('author');
+                                  }}
+                                  className="flex items-center gap-2 hover:opacity-80 transition-opacity cursor-pointer group/author"
+                                  title={language === 'np' ? 'लेखकको प्रोफाइल हेर्नुहोस्' : 'View author profile'}
+                                >
                                   <img
                                     src={post.author.avatar}
                                     alt={post.author.name}
-                                    className="w-6 h-6 rounded-full object-cover"
+                                    className="w-6 h-6 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700 group-hover/author:ring-emerald-500"
                                   />
                                   <div className="text-left">
-                                    <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 truncate max-w-[120px] block">
+                                    <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 group-hover/author:text-emerald-600 transition-colors truncate max-w-[120px] block">
                                       {post.author.name}
                                     </span>
                                     <span className="text-[10px] text-slate-400 block">
@@ -1674,11 +1797,11 @@ export const BlogPage: React.FC<BlogPageProps> = ({
                         onChange={(e) => setSubscribeRole(e.target.value)}
                         className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                       >
-                        <option value="gov_teacher">सरकारी / सामुदायिक विद्यालय शिक्षक (Government Teacher)</option>
-                        <option value="tsc_aspirant">शिक्षक सेवा आयोग तयारी (TSC Candidate)</option>
-                        <option value="private_teacher">निजी विद्यालय शिक्षक (Private School Teacher)</option>
-                        <option value="school_admin">प्रधानाध्यापक / प्रशासन (Headmaster / Admin)</option>
-                        <option value="student">विद्यार्थी (Student)</option>
+                        <option value="gov_teacher">{language === 'np' ? 'सरकारी वा सामुदायिक विद्यालय शिक्षक' : 'Government / Community School Teacher'}</option>
+                        <option value="tsc_aspirant">{language === 'np' ? 'शिक्षक सेवा आयोग तयारीकर्ता' : 'TSC Exam Candidate'}</option>
+                        <option value="private_teacher">{language === 'np' ? 'निजी विद्यालय शिक्षक' : 'Private School Teacher'}</option>
+                        <option value="school_admin">{language === 'np' ? 'प्रधानाध्यापक वा विद्यालय प्रशासन' : 'Principal / Administration'}</option>
+                        <option value="student">{language === 'np' ? 'विद्यार्थी' : 'Student'}</option>
                       </select>
                     </div>
 

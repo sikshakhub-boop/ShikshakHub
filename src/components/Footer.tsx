@@ -113,7 +113,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
                   onClick={() => onNavigate('resources')}
                   className="hover:text-emerald-400 transition-colors text-left text-slate-300"
                 >
-                  {language === 'np' ? 'दैनिक पाठ योजना (CDC Plans)' : 'Daily Lesson Plans'}
+                  {language === 'np' ? 'दैनिक पाठ योजना' : 'Daily Lesson Plans'}
                 </button>
               </li>
               <li>
@@ -121,7 +121,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
                   onClick={() => onNavigate('resources')}
                   className="hover:text-emerald-400 transition-colors text-left text-slate-300"
                 >
-                  {language === 'np' ? 'कार्यमूलक अनुसन्धान (Action Research)' : 'Action Research Models'}
+                  {language === 'np' ? 'कार्यमूलक अनुसन्धान' : 'Action Research Models'}
                 </button>
               </li>
               <li>
@@ -202,7 +202,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
                   onClick={() => onNavigate('tools')}
                   className="hover:text-emerald-400 transition-colors text-left text-slate-300 cursor-pointer"
                 >
-                  {language === 'np' ? 'निवृत्तिभरण (पेन्सन) हिसाब' : 'Pension Estimator'}
+                  {language === 'np' ? 'शिक्षक पेन्सन हिसाब' : 'Pension Estimator'}
                 </button>
               </li>
               <li>
@@ -210,7 +210,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
                   onClick={() => onNavigate('tools')}
                   className="hover:text-emerald-400 transition-colors text-left text-slate-300 cursor-pointer"
                 >
-                  {language === 'np' ? 'SEE/NEB GPA क्याल्कुलेटर' : 'GPA Calculator (2078)'}
+                  {language === 'np' ? 'अक्षराङ्कन जीपीए क्याल्कुलेटर' : 'Letter Grading GPA Calculator'}
                 </button>
               </li>
             </ul>
@@ -227,7 +227,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
                   onClick={() => onNavigate('about')}
                   className="hover:text-emerald-400 transition-colors text-left text-slate-300 font-medium"
                 >
-                  {language === 'np' ? 'हाम्रोबारे (About Us)' : 'About Us'}
+                  {language === 'np' ? 'हाम्रोबारे' : 'About Us'}
                 </button>
               </li>
               <li>
@@ -235,7 +235,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
                   onClick={() => onNavigate('blog')}
                   className="hover:text-emerald-400 transition-colors text-left text-slate-300 font-medium"
                 >
-                  {language === 'np' ? 'ब्लग तथा लेखहरू (Blog)' : 'Blog & Articles'}
+                  {language === 'np' ? 'ब्लग तथा लेखहरू' : 'Blog & Articles'}
                 </button>
               </li>
               <li>
@@ -243,7 +243,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
                   onClick={() => onNavigate('contact')}
                   className="hover:text-emerald-400 transition-colors text-left text-emerald-400 font-semibold flex items-center gap-1"
                 >
-                  <span>{language === 'np' ? 'सम्पर्क गर्नुहोस् (Contact Us)' : 'Contact Us'}</span>
+                  <span>{language === 'np' ? 'सम्पर्क गर्नुहोस्' : 'Contact Us'}</span>
                 </button>
               </li>
               <li>
@@ -251,7 +251,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
                   onClick={() => onNavigate('disclaimer')}
                   className="hover:text-emerald-400 transition-colors text-left text-slate-300"
                 >
-                  {language === 'np' ? 'अस्वीकरण (Disclaimer)' : 'Disclaimer'}
+                  {language === 'np' ? 'अस्वीकरण' : 'Disclaimer'}
                 </button>
               </li>
               <li>
@@ -259,7 +259,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
                   onClick={() => onNavigate('privacy-policy')}
                   className="hover:text-emerald-400 transition-colors text-left text-slate-300"
                 >
-                  {language === 'np' ? 'गोपनीयता नीति (Privacy Policy)' : 'Privacy Policy'}
+                  {language === 'np' ? 'गोपनीयता नीति' : 'Privacy Policy'}
                 </button>
               </li>
               <li>
@@ -267,7 +267,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
                   onClick={() => onNavigate('terms')}
                   className="hover:text-emerald-400 transition-colors text-left text-slate-300 font-medium"
                 >
-                  {language === 'np' ? 'नियम तथा सर्तहरू (Terms & Conditions)' : 'Terms & Conditions'}
+                  {language === 'np' ? 'नियम तथा सर्तहरू' : 'Terms & Conditions'}
                 </button>
               </li>
               <li>
@@ -300,7 +300,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
 
         {/* Bottom copyright line */}
         <div className="mt-12 pt-6 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-3">
-          <p>© {new Date().getFullYear()} sikshakhub.com. सर्वाधिकार सुरक्षित (All rights reserved).</p>
+          <p>© {new Date().getFullYear()} sikshakhub.com. {language === 'np' ? 'सर्वाधिकार सुरक्षित।' : 'All rights reserved.'}</p>
           <div className="flex items-center gap-1">
             <span>Designed for Nepal Educators & Students</span>
             <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500 inline" />
