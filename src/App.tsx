@@ -45,6 +45,11 @@ export default function App() {
     const pathSegment = cleanPath.replace(/^\//, '').replace(/\/$/, '');
 
     if (pathSegment === 'about-us' || pathSegment === 'about') return 'about';
+    if (
+      pathSegment === 'teacher-salary-in-nepal' ||
+      pathSegment === 'teacher-salary-calculator' ||
+      pathSegment.includes('teacher-salary')
+    ) return 'tools';
     if (pathSegment.startsWith('free-tools') || pathSegment.startsWith('tools')) return 'tools';
     if (pathSegment.startsWith('resources')) return 'resources';
     if (pathSegment === 'blog') return 'blog';

@@ -297,8 +297,8 @@ export const TeacherSalaryCalculatorPage: React.FC<TeacherSalaryCalculatorPagePr
   const [localAmountInput, setLocalAmountInput] = useState<number>(0);
   const [hasTechnical, setHasTechnical] = useState<boolean>(false);
 
-  // Collapsible Leave Box State (closed by default)
-  const [showLeavesBox, setShowLeavesBox] = useState<boolean>(false);
+  // Collapsible Leave Box State
+  const [showLeavesBox, setShowLeavesBox] = useState<boolean>(true);
 
   // Toast Notification
   const [copiedNotification, setCopiedNotification] = useState<string | null>(null);
@@ -623,12 +623,11 @@ ${language === 'np' ? 'कर्मचारी कट्टी' : 'Total Deduct
         </section>
 
         {/* TWO-COLUMN CALCULATOR GRID */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* LEFT FORM PANEL */}
-          <div className="lg:col-span-6 flex flex-col">
-            <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6 flex-1 flex flex-col justify-between">
-              <div className="space-y-6">
-                <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div className="lg:col-span-6 space-y-6">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+              <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
                 <span className="text-lg">⚙️</span>
                 <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
                   {language === 'np' ? 'शिक्षक विवरण छान्नुहोस्' : 'Select Teacher Details'}
@@ -1026,12 +1025,11 @@ ${language === 'np' ? 'कर्मचारी कट्टी' : 'Total Deduct
                 )}
               </div>
             </div>
-            </div>
           </div>
 
           {/* RIGHT PANEL: DYNAMIC SALARY DISPLAY & BREAKDOWN */}
-          <div className="lg:col-span-6 flex flex-col">
-            <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6 flex-1 flex flex-col justify-between">
+          <div className="lg:col-span-6 space-y-6">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
               {/* HEADER WITH TITLE & PERIOD TOGGLES */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
                 <div>
@@ -1420,7 +1418,7 @@ ${language === 'np' ? 'कर्मचारी कट्टी' : 'Total Deduct
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center max-w-5xl mx-auto">
             {/* Embedded YouTube Shorts Player */}
             <div className="lg:col-span-5 flex justify-center">
-              <div className="w-full max-w-[320px] aspect-[9/16] rounded-3xl overflow-hidden border-2 border-slate-700 bg-black shadow-2xl relative">
+              <div className="w-full max-w-[320px] aspect-[9/16] rounded-2xl overflow-hidden border-2 border-slate-700 bg-black shadow-2xl relative">
                 <iframe
                   src="https://www.youtube.com/embed/GCpTnPDDClU"
                   title="SikshakHub Teacher Salary Calculator Tutorial"
@@ -1595,7 +1593,7 @@ ${language === 'np' ? 'कर्मचारी कट्टी' : 'Total Deduct
           </div>
 
           {/* Grade Increment Formula Callout */}
-          <div className="p-6 sm:p-8 rounded-3xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/80 space-y-3">
+          <div className="p-6 sm:p-8 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/80 space-y-3">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
               <h3 className="text-base sm:text-lg font-black text-emerald-950 dark:text-emerald-200">
