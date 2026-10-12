@@ -175,6 +175,14 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
             <ul className="space-y-2 text-xs">
               <li>
                 <button
+                  onClick={() => onNavigate('salary-in-nepal')}
+                  className="hover:text-emerald-400 transition-colors text-left text-emerald-400 font-bold cursor-pointer"
+                >
+                  {language === 'np' ? 'Salary in Nepal (तलबमान हब)' : 'Salary in Nepal (Hub)'}
+                </button>
+              </li>
+              <li>
+                <button
                   onClick={() => onNavigate('tools')}
                   className="hover:text-emerald-400 transition-colors text-left text-slate-300 cursor-pointer"
                 >

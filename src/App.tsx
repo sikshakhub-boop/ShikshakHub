@@ -16,6 +16,7 @@ import { TermsAndConditionsPage } from './components/pages/TermsAndConditionsPag
 import { TscOmrSheetPage } from './components/pages/TscOmrSheetPage';
 import { TscAnnualCalendarPage } from './components/pages/TscAnnualCalendarPage';
 import { AuthorPage } from './components/pages/AuthorPage';
+import { SalaryInNepalHubPage } from './components/pages/SalaryInNepalHubPage';
 import { User, WebsiteView } from './types';
 import { DEMO_EDUCATOR } from './data/mockData';
 import { Language } from './data/translations';
@@ -26,6 +27,7 @@ export default function App() {
     home: '',
     tools: 'free-tools/',
     resources: 'resources',
+    'salary-in-nepal': 'salary-in-nepal',
     about: 'about-us',
     blog: 'blog',
     author: 'author/sarswati/',
@@ -46,6 +48,16 @@ export default function App() {
     const path = window.location.pathname;
     const cleanPath = path.startsWith('/en') ? path.replace(/^\/en/, '') : path;
     const pathSegment = cleanPath.replace(/^\//, '').replace(/\/$/, '');
+
+    // Check if path is salary hub or spoke
+    if (
+      pathSegment === 'salary-in-nepal' ||
+      pathSegment.startsWith('salary-in-nepal/') ||
+      cleanPath.startsWith('/salary-in-nepal') ||
+      pathSegment === 'nijamati-salary-in-nepal' ||
+      pathSegment.includes('nijamati-salary') ||
+      pathSegment.includes('civil-service-salary')
+    ) return 'salary-in-nepal';
 
     // Check if path is author page
     if (pathSegment === 'author' || pathSegment.startsWith('author') || cleanPath.startsWith('/author/')) return 'author';
@@ -89,6 +101,7 @@ export default function App() {
     if (pathSegment === 'dashboard') return 'dashboard';
 
     const hash = window.location.hash.replace('#', '');
+    if (hash === 'salary-in-nepal' || hash.startsWith('salary-in-nepal')) return 'salary-in-nepal';
     if (hash === 'author' || hash.startsWith('author')) return 'author';
     if (BLOG_POSTS.some((p) => p.slug === hash || p.id === hash)) return 'blog';
     if (hash === 'about-us' || hash === 'about') return 'about';
@@ -320,6 +333,13 @@ export default function App() {
 
             {currentView === 'resources' && (
               <PublicResourcesPage
+                language={language}
+                onNavigate={handleNavigate}
+              />
+            )}
+
+            {currentView === 'salary-in-nepal' && (
+              <SalaryInNepalHubPage
                 language={language}
                 onNavigate={handleNavigate}
               />

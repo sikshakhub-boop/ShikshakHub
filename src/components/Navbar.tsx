@@ -29,6 +29,7 @@ import {
   Sun,
   Printer,
   Calendar,
+  Wallet,
 } from 'lucide-react';
 import { User, WebsiteView } from '../types';
 import { Language, TRANSLATIONS } from '../data/translations';
@@ -208,6 +209,15 @@ const MEGA_MENUS: MegaMenuDef[] = [
         headingNp: 'निःशुल्क शिक्षक औजारहरू',
         items: [
           {
+            title: 'Salary in Nepal (All Sectors Hub)',
+            titleNp: 'Salary in Nepal (नेपालको तलबमान हब)',
+            desc: 'PM, Ministers, Mayor, Civil Service, Army, Police & Teacher Salary',
+            descNp: 'प्रधानमन्त्री, मन्त्री, मेयर, निजामती, सेना, प्रहरी र शिक्षकको नयाँ तलबमान',
+            icon: Wallet,
+            tag: 'नयाँ हब',
+            href: '/salary-in-nepal',
+          },
+          {
             title: 'Teacher Salary Calculator',
             titleNp: 'शिक्षक तलब क्याल्कुलेटर',
             desc: 'Calculate basic salary, grades, allowances and deductions',
@@ -368,6 +378,15 @@ const MEGA_MENUS: MegaMenuDef[] = [
         heading: 'Calculators (हिसाब तथा क्याल्कुलेटर)',
         headingNp: 'तलब तथा पेन्सन क्याल्कुलेटर',
         items: [
+          {
+            title: 'Salary in Nepal (All Sectors Hub)',
+            titleNp: 'Salary in Nepal (तलबमान हब)',
+            desc: 'PM, Ministers, Mayor, Civil, Army, Police & Teacher Salary',
+            descNp: 'नेपालका सबै क्षेत्रको आधिकारिक तलबमान तथा तुलना',
+            icon: Wallet,
+            tag: 'नयाँ हब',
+            href: '/salary-in-nepal',
+          },
           {
             title: 'Teacher Salary Calculator',
             titleNp: 'शिक्षक तलब क्याल्कुलेटर',
@@ -599,6 +618,12 @@ export const Navbar: React.FC<NavbarProps> = ({
 
     if (href.includes('tsc-omr-sheet') || href.includes('omr')) {
       setCurrentView('tsc-omr-sheet');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (href.includes('salary-in-nepal') || href.startsWith('/salary-in-nepal')) {
+      setCurrentView('salary-in-nepal');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
