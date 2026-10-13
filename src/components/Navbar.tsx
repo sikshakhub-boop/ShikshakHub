@@ -685,9 +685,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header ref={navRef} className="sticky top-0 z-40 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 transition-all">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 md:h-20">
+    <header ref={navRef} className="sticky top-0 z-40 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 transition-colors">
+      <div className="max-w-7xl mx-auto px-3 sm:px-5 lg:px-8">
+        <div className="flex items-center justify-between h-14 sm:h-16 md:h-20 gap-1.5 sm:gap-3">
           {/* Brand Logo - STRICTLY SikshakHub & Logo Only. Never wrapped. */}
           <div
             id="brand-logo-btn"
@@ -695,103 +695,104 @@ export const Navbar: React.FC<NavbarProps> = ({
               setCurrentView('home');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="flex items-center gap-2.5 cursor-pointer group select-none shrink-0"
+            className="flex items-center gap-2 sm:gap-2.5 cursor-pointer group select-none shrink-0 min-w-0"
           >
-            <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-md shadow-emerald-600/20 group-hover:scale-105 transition-transform">
-              <GraduationCap className="w-6 h-6" />
+            <div className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-md shadow-emerald-600/20 group-hover:scale-105 transition-transform shrink-0">
+              <GraduationCap className="w-4.5 h-4.5 sm:w-5 sm:h-5 md:w-6 md:h-6" />
             </div>
-            <span className="font-extrabold text-xl tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
+            <span className="font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
               Sikshak<span className="text-emerald-600 dark:text-emerald-400">Hub</span>
             </span>
           </div>
 
-          {/* SaaS Navigation Menus: Courses | Resources | Tools */}
-          <nav className="hidden md:flex items-center gap-1 lg:gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+          {/* Navigation Menus (Desktop & Large Tablets: Courses | Resources | Tools | Blog) */}
+          <nav className="hidden lg:flex items-center gap-1 xl:gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
             {MEGA_MENUS.map((menu) => {
-                const isOpen = activeMegaMenu === menu.id;
-                const isTools = menu.id === 'tools';
-                const isCurrentActive =
-                  currentView === menu.id || (isTools && currentView === 'tools');
+              const isOpen = activeMegaMenu === menu.id;
+              const isTools = menu.id === 'tools';
+              const isCurrentActive =
+                currentView === menu.id || (isTools && currentView === 'tools');
 
-                return (
-                  <div
-                    key={menu.id}
-                    className="relative"
-                    onMouseEnter={() => handleMouseEnter(menu.id)}
-                    onMouseLeave={handleMouseLeave}
+              return (
+                <div
+                  key={menu.id}
+                  className="relative"
+                  onMouseEnter={() => handleMouseEnter(menu.id)}
+                  onMouseLeave={handleMouseLeave}
+                >
+                  <button
+                    id={`nav-menu-${menu.id}-btn`}
+                    onClick={() => {
+                      if (isTools) {
+                        setCurrentView('tools');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      } else {
+                        setActiveMegaMenu(isOpen ? null : menu.id);
+                      }
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-2 rounded-lg transition-colors whitespace-nowrap cursor-pointer text-xs xl:text-sm ${
+                      isCurrentActive
+                        ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 font-bold'
+                        : isOpen
+                        ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60'
+                        : 'hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-50 dark:hover:bg-slate-900'
+                    }`}
                   >
-                    <button
-                      id={`nav-menu-${menu.id}-btn`}
-                      onClick={() => {
-                        if (isTools) {
-                          setCurrentView('tools');
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
-                        } else {
-                          setActiveMegaMenu(isOpen ? null : menu.id);
-                        }
-                      }}
-                      className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
-                        isCurrentActive
-                          ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 font-bold'
-                          : isOpen
-                          ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60'
-                          : 'hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-50 dark:hover:bg-slate-900'
+                    <span className="whitespace-nowrap">{language === 'np' ? menu.labelNp : menu.label}</span>
+                    {isTools && (
+                      <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-extrabold">
+                        {language === 'np' ? 'निःशुल्क' : 'Free'}
+                      </span>
+                    )}
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform duration-200 text-slate-400 ${
+                        isOpen ? 'rotate-180 text-emerald-600 dark:text-emerald-400' : ''
                       }`}
-                    >
-                      <span className="whitespace-nowrap">{language === 'np' ? menu.labelNp : menu.label}</span>
-                      {isTools && (
-                        <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-extrabold">
-                          {language === 'np' ? 'निःशुल्क' : 'Free'}
-                        </span>
-                      )}
-                      <ChevronDown
-                        className={`w-3.5 h-3.5 transition-transform duration-200 text-slate-400 ${
-                          isOpen ? 'rotate-180 text-emerald-600 dark:text-emerald-400' : ''
-                        }`}
-                      />
-                    </button>
-                  </div>
-                );
-              })}
+                    />
+                  </button>
+                </div>
+              );
+            })}
 
-              {/* Dedicated Blog Link */}
-              <button
-                id="nav-blog-btn"
-                onClick={() => {
-                  setCurrentView('blog');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg transition-colors whitespace-nowrap text-sm font-semibold cursor-pointer ${
-                  currentView === 'blog'
-                    ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 font-bold'
-                    : 'text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-50 dark:hover:bg-slate-900'
-                }`}
-              >
-                <span>{language === 'np' ? 'ब्लग' : 'Blog'}</span>
-              </button>
-            </nav>
+            {/* Dedicated Blog Link */}
+            <button
+              id="nav-blog-btn"
+              onClick={() => {
+                setCurrentView('blog');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-2 rounded-lg transition-colors whitespace-nowrap text-xs xl:text-sm font-semibold cursor-pointer ${
+                currentView === 'blog'
+                  ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 font-bold'
+                  : 'text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-50 dark:hover:bg-slate-900'
+              }`}
+            >
+              <span>{language === 'np' ? 'ब्लग' : 'Blog'}</span>
+            </button>
+          </nav>
 
           {/* Right Action Controls */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            {/* Language Switcher Pill (Short Form) */}
+          <div className="flex items-center gap-1 sm:gap-2 lg:gap-2.5 shrink-0">
+            {/* Language Switcher Pill (Shifted below in mobile only) */}
             <button
               id="language-toggle-btn"
               onClick={toggleLanguage}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors shadow-2xs whitespace-nowrap cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors shadow-2xs whitespace-nowrap cursor-pointer touch-manipulation"
               title="Switch language (NP / EN)"
+              aria-label="Switch language"
             >
               <Globe className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span className="whitespace-nowrap font-bold">{language === 'en' ? 'NP' : 'EN'}</span>
             </button>
 
-            {/* Theme Toggle Button (Dark / Default Mode) */}
+            {/* Theme Toggle Button (Shifted below in mobile only) */}
             {onToggleTheme && (
               <button
                 id="theme-toggle-btn"
                 onClick={onToggleTheme}
-                className="inline-flex items-center justify-center p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors shadow-2xs cursor-pointer"
+                className="hidden sm:inline-flex items-center justify-center p-1.5 sm:p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors shadow-2xs cursor-pointer touch-manipulation"
                 title={theme === 'dark' ? 'Switch to Default Mode' : 'Switch to Dark Mode'}
-                aria-label="Toggle dark or default mode"
+                aria-label="Toggle dark or light mode"
               >
                 {theme === 'dark' ? (
                   <Sun className="w-4 h-4 text-amber-400 shrink-0" />
@@ -802,31 +803,31 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
 
             {currentUser ? (
-              <div className="flex items-center gap-2 sm:gap-3">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 <button
                   id="nav-to-dashboard-btn"
                   onClick={() => setCurrentView('dashboard')}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all whitespace-nowrap touch-manipulation ${
                     currentView === 'dashboard'
                       ? 'bg-emerald-600 text-white shadow-xs'
-                      : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'
+                      : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800'
                   }`}
                 >
-                  <LayoutDashboard className="w-4 h-4 shrink-0" />
-                  <span className="whitespace-nowrap">{t.nav.dashboard}</span>
+                  <LayoutDashboard className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                  <span className="hidden xs:inline whitespace-nowrap">{t.nav.dashboard}</span>
                 </button>
 
-                <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-slate-200">
+                <div className="hidden md:flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-800">
                   <img
                     src={currentUser.avatar || 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100'}
                     alt={currentUser.name}
-                    className="w-8 h-8 rounded-full object-cover border border-slate-200"
+                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover border border-slate-200 dark:border-slate-700"
                   />
                   <div className="text-left hidden xl:block leading-tight">
-                    <p className="text-xs font-bold text-slate-800 truncate max-w-[120px]">
+                    <p className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate max-w-[110px]">
                       {currentUser.name.split(' ')[0]}
                     </p>
-                    <p className="text-[10px] text-emerald-700 font-medium capitalize">
+                    <p className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium capitalize">
                       {currentUser.district ? `${currentUser.district}` : 'Nepal'}
                     </p>
                   </div>
@@ -836,18 +837,18 @@ export const Navbar: React.FC<NavbarProps> = ({
                   id="nav-logout-btn"
                   onClick={onLogout}
                   title={t.nav.logout}
-                  className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                  className="p-1.5 sm:p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors touch-manipulation"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
               </div>
             ) : (
-              <div className="flex items-center gap-1.5 sm:gap-2.5">
+              <div className="flex items-center gap-1 sm:gap-2">
                 {currentView !== 'login' && (
                   <button
                     id="nav-login-btn"
                     onClick={() => setCurrentView('login')}
-                    className="px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-slate-700 hover:text-emerald-700 hover:bg-slate-100 rounded-lg transition-colors whitespace-nowrap"
+                    className="hidden sm:inline-flex px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap touch-manipulation"
                   >
                     {t.nav.login}
                   </button>
@@ -856,33 +857,35 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <button
                     id="nav-register-btn"
                     onClick={() => setCurrentView('register')}
-                    className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm shadow-emerald-600/20 transition-all whitespace-nowrap"
+                    className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm shadow-emerald-600/20 transition-all whitespace-nowrap touch-manipulation"
                   >
                     <span>{t.nav.register}</span>
-                    <ArrowRight className="w-4 h-4 hidden sm:inline" />
+                    <ArrowRight className="w-3.5 h-3.5 hidden sm:inline" />
                   </button>
                 )}
               </div>
             )}
 
-            {/* Mobile menu trigger */}
+            {/* Mobile / Tablet menu trigger (visible up to lg) */}
             <button
               id="mobile-menu-toggle-btn"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 md:hidden"
+              className="p-1.5 sm:p-2 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 lg:hidden touch-manipulation"
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
             >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {mobileMenuOpen ? <X className="w-5 h-5 sm:w-6 sm:h-6" /> : <Menu className="w-5 h-5 sm:w-6 sm:h-6" />}
             </button>
           </div>
         </div>
       </div>
 
-      {/* DESKTOP MEGA MENU DROPDOWN PANEL */}
+      {/* DESKTOP MEGA MENU DROPDOWN PANEL (lg and above) */}
       {activeMegaMenu && (
         <div
           onMouseEnter={() => handleMouseEnter(activeMegaMenu)}
           onMouseLeave={handleMouseLeave}
-          className="hidden md:block absolute left-0 right-0 top-full bg-white border-b border-slate-200/90 shadow-2xl shadow-slate-900/10 animate-in fade-in slide-in-from-top-2 duration-150"
+          className="hidden lg:block absolute left-0 right-0 top-full bg-white dark:bg-slate-900 border-b border-slate-200/90 dark:border-slate-800 shadow-2xl shadow-slate-900/10 animate-in fade-in slide-in-from-top-2 duration-150"
         >
           {MEGA_MENUS.filter((m) => m.id === activeMegaMenu).map((menu) => (
             <div key={menu.id} className="max-w-7xl mx-auto px-6 lg:px-8 py-7">
@@ -890,7 +893,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div className="grid grid-cols-3 gap-8">
                 {menu.columns.map((col, cIdx) => (
                   <div key={cIdx} className="space-y-3">
-                    <h4 className="text-xs font-extrabold text-slate-400 uppercase tracking-wider border-b border-slate-100 pb-2">
+                    <h4 className="text-xs font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800 pb-2">
                       {language === 'np' ? col.headingNp : col.heading}
                     </h4>
                     <div className="space-y-1.5">
@@ -900,24 +903,24 @@ export const Navbar: React.FC<NavbarProps> = ({
                           <div
                             key={iIdx}
                             onClick={() => handleLinkClick(item.href)}
-                            className="group p-2.5 rounded-xl hover:bg-emerald-50/70 border border-transparent hover:border-emerald-200/70 transition-all cursor-pointer"
+                            className="group p-2.5 rounded-xl hover:bg-emerald-50/70 dark:hover:bg-emerald-950/40 border border-transparent hover:border-emerald-200/70 dark:hover:border-emerald-800/70 transition-all cursor-pointer"
                           >
                             <div className="flex items-start gap-3">
-                              <div className="p-2 rounded-lg bg-slate-100 group-hover:bg-emerald-600 group-hover:text-white text-slate-600 transition-colors shrink-0">
+                              <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 group-hover:bg-emerald-600 group-hover:text-white text-slate-600 dark:text-slate-300 transition-colors shrink-0">
                                 <ItemIcon className="w-4 h-4" />
                               </div>
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2">
-                                  <p className="text-xs font-bold text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
+                                  <p className="text-xs font-bold text-slate-900 dark:text-slate-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors truncate">
                                     {language === 'np' ? item.titleNp : item.title}
                                   </p>
                                   {item.tag && (
-                                    <span className="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-emerald-100 text-emerald-800 whitespace-nowrap">
+                                    <span className="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 whitespace-nowrap">
                                       {item.tag}
                                     </span>
                                   )}
                                 </div>
-                                <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5 leading-tight">
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5 leading-tight">
                                   {language === 'np' ? item.descNp : item.desc}
                                 </p>
                               </div>
@@ -930,18 +933,18 @@ export const Navbar: React.FC<NavbarProps> = ({
                 ))}
               </div>
 
-              {/* Highlight CTA Banner (Shifted below menu items) */}
+              {/* Highlight CTA Banner */}
               {menu.highlight && (
-                <div className="mt-6 p-4 rounded-xl bg-gradient-to-r from-emerald-50 via-teal-50/40 to-slate-50 border border-emerald-200/80 flex items-center justify-between gap-4">
+                <div className="mt-6 p-4 rounded-xl bg-gradient-to-r from-emerald-50 via-teal-50/40 to-slate-50 dark:from-emerald-950/30 dark:via-teal-950/20 dark:to-slate-900 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
                     <span className="px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold uppercase tracking-wider shrink-0">
                       {menu.highlight.badge}
                     </span>
                     <div>
-                      <p className="text-sm font-bold text-slate-900">
+                      <p className="text-sm font-bold text-slate-900 dark:text-white">
                         {language === 'np' ? menu.highlight.titleNp : menu.highlight.title}
                       </p>
-                      <p className="text-xs text-slate-600 mt-0.5">
+                      <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                         {language === 'np' ? menu.highlight.descNp : menu.highlight.desc}
                       </p>
                     </div>
@@ -960,32 +963,89 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       )}
 
-      {/* MOBILE ACCORDION DRAWER */}
+      {/* MOBILE & TABLET DRAWER (for screens below lg) */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-white border-b border-slate-200 px-4 pt-3 pb-6 max-h-[80vh] overflow-y-auto space-y-3">
-          <div className="flex flex-col space-y-1 text-sm font-medium text-slate-700">
+        <div className="lg:hidden bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 px-4 pt-3 pb-6 max-h-[calc(100vh-4rem)] overflow-y-auto space-y-3 shadow-xl">
+          {/* Quick Preferences Bar (Shifted below in mobile only) */}
+          <div className="flex sm:hidden items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-900/90 rounded-xl border border-slate-200/80 dark:border-slate-800">
+            <span className="text-xs font-bold text-slate-600 dark:text-slate-400">
+              {language === 'np' ? 'भाषा तथा थिम:' : 'Preferences:'}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                id="mobile-language-toggle-btn"
+                onClick={toggleLanguage}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 transition-colors shadow-2xs"
+                title="Switch language (NP / EN)"
+              >
+                <Globe className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span>{language === 'en' ? 'नेपाली (NP)' : 'English (EN)'}</span>
+              </button>
+              {onToggleTheme && (
+                <button
+                  id="mobile-theme-toggle-btn"
+                  onClick={onToggleTheme}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 transition-colors shadow-2xs"
+                  title={theme === 'dark' ? 'Switch to Default Mode' : 'Switch to Dark Mode'}
+                >
+                  {theme === 'dark' ? (
+                    <>
+                      <Sun className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                      <span>{language === 'np' ? 'लाइट' : 'Light'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Moon className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300 shrink-0" />
+                      <span>{language === 'np' ? 'डार्क' : 'Dark'}</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Quick Shortcuts */}
+          <div className="flex flex-col space-y-1 text-sm font-medium text-slate-700 dark:text-slate-200">
             <button
               onClick={() => {
                 setCurrentView('home');
                 setMobileMenuOpen(false);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="text-left py-2 px-3 hover:bg-slate-50 rounded-lg font-bold text-slate-900"
+              className="text-left py-2 px-3 hover:bg-slate-50 dark:hover:bg-slate-900 rounded-lg font-bold text-slate-900 dark:text-white"
             >
               {language === 'np' ? 'गृहपृष्ठ (Home)' : 'Home'}
             </button>
 
+            {/* Quick Login for Small Mobile Phones */}
+            {!currentUser && currentView !== 'login' && (
+              <button
+                onClick={() => {
+                  setCurrentView('login');
+                  setMobileMenuOpen(false);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="sm:hidden text-left py-2 px-3 hover:bg-slate-50 dark:hover:bg-slate-900 rounded-lg font-bold text-slate-700 dark:text-slate-300 flex items-center justify-between"
+              >
+                <span>{language === 'np' ? 'लगइन (Sign In)' : 'Sign In'}</span>
+                <span className="text-xs text-emerald-600 font-semibold">{t.nav.login}</span>
+              </button>
+            )}
+
+            {/* Salary in Nepal Hub Direct Highlight */}
             <button
               onClick={() => {
-                setCurrentView('blog');
+                setCurrentView('salary-in-nepal');
                 setMobileMenuOpen(false);
-                window.location.hash = 'blog';
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="text-left py-2 px-3 hover:bg-slate-50 rounded-lg font-bold text-slate-900 flex items-center justify-between"
+              className="text-left py-2.5 px-3 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/40 dark:to-indigo-950/40 text-blue-900 dark:text-blue-200 rounded-lg font-bold flex items-center justify-between border border-blue-200/80 dark:border-blue-900"
             >
-              <span>{language === 'np' ? 'ब्लग तथा लेखहरू (Blog)' : 'Blog & Articles'}</span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold">नयाँ</span>
+              <span className="flex items-center gap-2">
+                <Wallet className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                <span>{language === 'np' ? 'Salary Hub (नेपालको तलबमान हब)' : 'Salary in Nepal Hub'}</span>
+              </span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-600 text-white font-extrabold">२०८३/८४</span>
             </button>
 
             <button
@@ -995,23 +1055,36 @@ export const Navbar: React.FC<NavbarProps> = ({
                 window.location.hash = 'tools';
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="text-left py-2 px-3 hover:bg-emerald-50 text-emerald-800 rounded-lg font-bold flex items-center justify-between"
+              className="text-left py-2 px-3 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 rounded-lg font-bold flex items-center justify-between"
             >
               <span className="flex items-center gap-2">
                 <Calculator className="w-4 h-4 text-emerald-600" />
                 <span>{language === 'np' ? 'निःशुल्क शिक्षक औजारहरू (Tools)' : 'Free Teacher Tools'}</span>
               </span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold">Free</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200 font-extrabold">Free</span>
+            </button>
+
+            <button
+              onClick={() => {
+                setCurrentView('blog');
+                setMobileMenuOpen(false);
+                window.location.hash = 'blog';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="text-left py-2 px-3 hover:bg-slate-50 dark:hover:bg-slate-900 rounded-lg font-bold text-slate-900 dark:text-white flex items-center justify-between"
+            >
+              <span>{language === 'np' ? 'ब्लग तथा लेखहरू (Blog)' : 'Blog & Articles'}</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200 font-extrabold">नयाँ</span>
             </button>
 
             {/* Accordion Menus */}
             {MEGA_MENUS.map((menu) => {
               const isExpanded = mobileAccordion === menu.id;
               return (
-                <div key={menu.id} className="border-b border-slate-100 py-1">
+                <div key={menu.id} className="border-b border-slate-100 dark:border-slate-800 py-1">
                   <button
                     onClick={() => setMobileAccordion(isExpanded ? null : menu.id)}
-                    className="w-full flex items-center justify-between py-2 px-3 text-left font-bold text-slate-800 hover:bg-slate-50 rounded-lg"
+                    className="w-full flex items-center justify-between py-2 px-3 text-left font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-900 rounded-lg"
                   >
                     <span>{language === 'np' ? menu.labelNp : menu.label}</span>
                     <ChevronDown
@@ -1022,10 +1095,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </button>
 
                   {isExpanded && (
-                    <div className="pl-4 pr-2 py-2 space-y-3 bg-slate-50/60 rounded-lg mt-1">
+                    <div className="pl-3 sm:pl-4 pr-2 py-2 space-y-3 bg-slate-50/70 dark:bg-slate-900/70 rounded-lg mt-1 border border-slate-200/60 dark:border-slate-800">
                       {menu.columns.map((col, cIdx) => (
                         <div key={cIdx} className="space-y-1.5">
-                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                          <p className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                             {language === 'np' ? col.headingNp : col.heading}
                           </p>
                           <div className="space-y-1">
@@ -1033,11 +1106,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                               <button
                                 key={iIdx}
                                 onClick={() => handleLinkClick(item.href)}
-                                className="w-full text-left py-1.5 px-2 text-xs text-slate-700 hover:text-emerald-700 hover:bg-white rounded font-medium flex items-center justify-between"
+                                className="w-full text-left py-2 px-2.5 text-xs text-slate-700 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-white dark:hover:bg-slate-800 rounded font-medium flex items-center justify-between transition-colors"
                               >
                                 <span>{language === 'np' ? item.titleNp : item.title}</span>
                                 {item.tag && (
-                                  <span className="text-[9px] font-bold px-1.5 py-0.5 bg-emerald-100 text-emerald-800 rounded">
+                                  <span className="text-[9px] font-bold px-1.5 py-0.5 bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 rounded">
                                     {item.tag}
                                   </span>
                                 )}
@@ -1048,23 +1121,23 @@ export const Navbar: React.FC<NavbarProps> = ({
                       ))}
 
                       {menu.highlight && (
-                        <div className="pt-2 border-t border-slate-200">
+                        <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
                           <button
                             onClick={() => {
                               handleLinkClick(menu.highlight!.href);
                               setMobileMenuOpen(false);
                             }}
-                            className="w-full p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-left flex items-center justify-between gap-2 cursor-pointer"
+                            className="w-full p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-left flex items-center justify-between gap-2 cursor-pointer"
                           >
                             <div className="min-w-0">
                               <span className="inline-block px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-bold uppercase mb-1">
                                 {menu.highlight.badge}
                               </span>
-                              <p className="text-xs font-bold text-slate-900 truncate">
+                              <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
                                 {language === 'np' ? menu.highlight.titleNp : menu.highlight.title}
                               </p>
                             </div>
-                            <span className="text-xs font-bold text-emerald-700 shrink-0 flex items-center gap-1">
+                            <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 shrink-0 flex items-center gap-1">
                               {language === 'np' ? menu.highlight.ctaNp : menu.highlight.cta}
                               <ArrowRight className="w-3.5 h-3.5" />
                             </span>
@@ -1083,7 +1156,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   setCurrentView('dashboard');
                   setMobileMenuOpen(false);
                 }}
-                className="text-left mt-3 py-2.5 px-3 bg-emerald-50 text-emerald-700 font-bold rounded-lg flex items-center gap-2"
+                className="text-left mt-3 py-2.5 px-3 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-bold rounded-lg flex items-center gap-2 border border-emerald-200 dark:border-emerald-800"
               >
                 <LayoutDashboard className="w-4 h-4" />
                 <span>{t.nav.dashboard}</span>

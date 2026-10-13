@@ -31,20 +31,17 @@ import {
   ArrowUpDown,
   User,
   DollarSign,
-  Play,
-  Pause,
   Video,
   BookOpen,
   Briefcase,
   ShieldCheck,
   FileText,
-  Volume2,
-  Maximize2,
   Receipt,
   Lightbulb,
   Plus,
   Minus,
-  Copy
+  Copy,
+  Calendar
 } from 'lucide-react';
 import { Language } from '../../data/translations';
 import { EDCU_OFFICES } from '../../data/edcuDirectoryData';
@@ -393,7 +390,7 @@ export const SalaryInNepalHubPage: React.FC<SalaryInNepalHubPageProps> = ({
   const [civilTelephoneAmountInput, setCivilTelephoneAmountInput] = useState<number>(0);
   const [civilHousingAmountInput, setCivilHousingAmountInput] = useState<number>(0);
   const [civilPositionAmountInput, setCivilPositionAmountInput] = useState<number>(0);
-  const [civilShowExtraAllowances, setCivilShowExtraAllowances] = useState<boolean>(false);
+  const [civilShowExtraAllowances, setCivilShowExtraAllowances] = useState<boolean>(true);
   const [civilHasTechnical, setCivilHasTechnical] = useState<boolean>(false);
   const [civilShowLeavesBox, setCivilShowLeavesBox] = useState<boolean>(false);
   const [civilRemoteAllowance, setCivilRemoteAllowance] = useState<number>(0);
@@ -402,8 +399,6 @@ export const SalaryInNepalHubPage: React.FC<SalaryInNepalHubPageProps> = ({
   const [civilTableSearch, setCivilTableSearch] = useState<string>('');
   const [civilOpenFaqIndex, setCivilOpenFaqIndex] = useState<number | null>(0);
   const [civilFaqCategory, setCivilFaqCategory] = useState<'all' | 'grades' | 'allowance' | 'deduction' | 'pension'>('all');
-  const [civilVideoPlaying, setCivilVideoPlaying] = useState<boolean>(false);
-  const [civilActiveChapter, setCivilActiveChapter] = useState<number>(0);
 
   // Comparison Calculator State (Image 3)
   const [compPosAId, setCompPosAId] = useState<string>('subba');
@@ -442,6 +437,27 @@ export const SalaryInNepalHubPage: React.FC<SalaryInNepalHubPageProps> = ({
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
+
+  // Floating Mobile Net Pay Bar on Scroll
+  const [showMobileFloatingBar, setShowMobileFloatingBar] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (typeof window !== 'undefined') {
+        setShowMobileFloatingBar(window.scrollY > 120);
+      }
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const handleScrollToCalculator = () => {
+    const el = document.getElementById('civil-breakdown-card') || document.getElementById('civil-calculator');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   // Filter VIP Salaries
   const filteredVips = useMemo(() => {
@@ -600,7 +616,7 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
     showToast(isNp ? 'तलब स्लिप विवरण कपी भयो!' : 'Salary slip copied to clipboard!');
   };
 
-  const handleShareCivil = (platform: 'whatsapp' | 'facebook' | 'viber') => {
+  const handleShareCivil = (platform: 'whatsapp' | 'facebook' | 'messenger' | 'viber') => {
     if (typeof window === 'undefined') return;
     const periodLabel =
       civilPeriodView === 'half-monthly'
@@ -617,6 +633,9 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
       shareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
     } else if (platform === 'facebook') {
       shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`;
+    } else if (platform === 'messenger') {
+      // Direct Facebook Messenger share URL (mobile deep-link fallback to web)
+      shareUrl = `https://www.facebook.com/dialog/send?link=${encodeURIComponent(window.location.href)}&app_id=291494419107518&redirect_uri=${encodeURIComponent(window.location.href)}`;
     } else if (platform === 'viber') {
       shareUrl = `viber://forward?text=${encodeURIComponent(shareText)}`;
     }
@@ -709,21 +728,21 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
     {
       id: 'starting-scale',
       category: 'grades' as const,
-      qNp: 'नयाँ तलबमान २०८१/२०८२ अनुसार निजामती कर्मचारीको सुरु तलब कति छ?',
-      qEn: 'What is the starting basic salary of civil servants in Nepal (FY 2081/82)?',
-      aNp: 'आर्थिक वर्ष २०८१/२०८२ अनुसार मुख्य सचिवको सुरु तलब रु ७२,०८२, सचिवको रु ६२,६८०, सहसचिवको रु ४९,३८०, उपसचिवको रु ४२,३८०, शाखा अधिकृतको रु ३७,७३० (सुरु) / ४३,६८८ (अधिकतम समायोजन), नायब सुब्बाको रु ३०,२०० (सुरु) / ३४,७३०, र खरिदारको रु २६,०८० (सुरु) / ३२,९०२ रहेको छ। श्रेणीविहीन कार्यालय सहयोगीको सुरु तलब रु २२,६८० देखि २४,७०२ सम्म रहेको छ।',
-      aEn: 'As per the revised 2081/82 scale, initial monthly basic scales are: Chief Secretary NPR 72,082; Secretary NPR 62,680; Joint Secretary NPR 49,380; Under Secretary NPR 42,380; Section Officer NPR 37,730 (entry); Nayab Subba NPR 30,200; Kharidar NPR 26,080; and unclassified Office Assistant NPR 22,680 to NPR 24,702.',
-      highlightNp: 'मुख्य सचिव: रु ७२,०८२ | अधिकृत: रु ३७,७३० | नासु: रु ३०,२०० | खरिदार: रु २६,०८०',
-      highlightEn: 'Chief Secretary: NPR 72,082 | Officer: NPR 37,730 | Subba: NPR 30,200 | Kharidar: NPR 26,080',
+      qNp: 'नयाँ तलबमान २०८३/२०८४ अनुसार निजामती कर्मचारीको सुरु तलब कति छ?',
+      qEn: 'What is the starting basic salary of civil servants in Nepal (FY 2083/84)?',
+      aNp: 'आधिकारिक तलबमान २०८३/२०८४ अनुसार मुख्य सचिवको सुरु तलब रु ८४,९३२, विशिष्ट श्रेणी (सचिव) को रु ७९,२९०, रा.प. प्रथम (सहसचिव) को रु ६२,४६६, रा.प. द्वितीय (उपसचिव) को रु ५३,६११, रा.प. तृतीय (अधिकृत) को रु ४८,०५८, प्रथम श्रेणी (नासु) को रु ३८,२०३, द्वितीय (खरिदार) को रु ३६,१९२, तृतीयको रु ३०,३६३, र चतुर्थको रु २८,६९० रहेको छ। श्रेणीविहीन कार्यालय सहयोगीको सुरु तलब रु २७,१७२ देखि ३६,१४२ सम्म रहेको छ।',
+      aEn: 'As per the official 2083/84 scale, initial monthly basic scales are: Chief Secretary NPR 84,932; Special Class Secretary NPR 79,290; Gazetted First Class NPR 62,466; Gazetted Second Class NPR 53,611; Section Officer NPR 48,058; Non-Gazetted First Class NPR 38,203; Non-Gazetted Second Class NPR 36,192; and Office Assistants NPR 27,172 to NPR 36,142.',
+      highlightNp: 'मुख्य सचिव: रु ८४,९३२ | अधिकृत: रु ४८,०५८ | नासु: रु ३८,२०३ | खरिदार: रु ३६,१९२',
+      highlightEn: 'Chief Secretary: NPR 84,932 | Officer: NPR 48,058 | Subba: NPR 38,203 | Kharidar: NPR 36,192',
     },
     {
       id: 'grade-calculation',
       category: 'grades' as const,
       qNp: 'निजामती सेवामा ग्रेड भनेको के हो र यो कसरी हिसाब हुन्छ?',
       qEn: 'What is a seniority salary grade in Nepal civil service and how is it calculated?',
-      aNp: 'निजामती सेवा नियमावली, २०५० अनुसार स्थायी कर्मचारीले १ वर्ष सन्तोषजनक सेवा पूरा गरेपछि वार्षिक १ दिनको तलब बराबरको रकम ग्रेड स्वरूप पाउँछन्। १ दिनको ग्रेड दर निकाल्ने सूत्र: सुरु आधारभूत तलब ÷ ३० हो। उदाहरणका लागि, शाखा अधिकृतको १ दिनको ग्रेड दर रु १,२५८ हुन्छ। पद अनुसार २ देखि १० वटासम्म ग्रेड पाउने व्यवस्था छ।',
-      aEn: 'Under the Civil Service Regulations 2050, permanent staff who complete one year of satisfactory service receive an annual seniority grade equal to one day of basic salary (Basic Salary ÷ 30). For example, a Section Officer receives NPR 1,258 per grade. Positions qualify for between 2 and 10 lifetime annual grades.',
-      highlightNp: 'वार्षिक ग्रेड = सुरु आधारभूत तलब ÷ ३० (सन्तोषजनक सेवा प्रति वर्ष १ ग्रेड)',
+      aNp: 'निजामती सेवा नियमावली, २०५० अनुसार स्थायी कर्मचारीले १ वर्ष सन्तोषजनक सेवा पूरा गरेपछि वार्षिक १ दिनको तलब बराबरको रकम ग्रेड स्वरूप पाउँछन्। १ दिनको ग्रेड दर निकाल्ने सूत्र: सुरु आधारभूत तलब ÷ ३० हो। उदाहरणका लागि, शाखा अधिकृत (रा.प. तृतीय) को प्रति ग्रेड दर रु १,६०२ हुन्छ। पद अनुसार २ देखि १० वटासम्म ग्रेड पाउने व्यवस्था छ।',
+      aEn: 'Under the Civil Service Regulations 2050, permanent staff who complete one year of satisfactory service receive an annual seniority grade equal to one day of basic salary (Basic Salary ÷ 30). For example, a Section Officer receives NPR 1,602 per grade rate. Positions qualify for between 2 and 10 annual grades.',
+      highlightNp: 'वार्षिक ग्रेड दर = सुरु आधारभूत तलब ÷ ३० (सन्तोषजनक सेवा प्रति वर्ष १ ग्रेड)',
       highlightEn: 'Annual Grade = Entry Basic Salary ÷ 30 (1 Grade per completed year)',
     },
     {
@@ -731,20 +750,20 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
       category: 'grades' as const,
       qNp: 'शाखा अधिकृतको मासिक खुद तलब (Take-Home Salary) कति आउँछ?',
       qEn: 'What is the exact monthly net take-home salary of a Section Officer?',
-      aNp: '३ ग्रेड पाएका शाखा अधिकृतको मासिक आधारभूत तलब रु ३७,७३० + ग्रेड रकम रु ३,७७४ + महँगी भत्ता रु २,००० गर्दा सकल आम्दानी रु ४३,५०४ हुन्छ। यसबाट कर्मचारी सञ्चय कोष (१०%) रु ३,७७३, सावधिक जीवन बीमा रु ४००, र १% सामाजिक सुरक्षा कर कट्टी गर्दा मासिक खुद तलब करिब रु ३८,९०० देखि ४०,३०० को बिचमा आउँछ।',
-      aEn: 'For a Section Officer with 3 grades: Basic NPR 37,730 + Grades NPR 3,774 + Dearness NPR 2,000 yields a gross pay of NPR 43,504. After deducting EPF (10%) NPR 3,773, Life Insurance NPR 400, and 1% Social Security Tax, the net take-home salary is approximately NPR 38,900 to NPR 40,300 per month.',
-      highlightNp: 'सकल आम्दानी: रु ४३,५०४ | मासिक खुद तलब: करिब रु ३८,९०० देखि ४०,३००',
-      highlightEn: 'Gross: NPR 43,504 | Net Take-Home: approx NPR 38,900 to 40,300/mo',
+      aNp: '३ ग्रेड पाएका शाखा अधिकृत (रा.प. तृतीय) को मासिक आधारभूत तलब रु ४८,०५८ + ग्रेड रकम रु ४,८०६ = ग्रेडपछिको तलब रु ५२,८६४ हुन्छ। यसमा महँगी भत्ता (रु ५,०००), १०% प्रोत्साहन, दुर्गम भत्ता जोडी कर्मचारी सञ्चय कोष (१०%), सावधिक जीवन बीमा (रु ४००) र सामाजिक सुरक्षा कर कट्टी गर्दा मासिक खुद तलब हिसाब हुन्छ।',
+      aEn: 'For a Section Officer with 3 grades: Basic NPR 48,058 + 3 Grades (NPR 4,806) = Salary after grades NPR 52,864. Adding Dearness (NPR 5,000), Incentive, and Hardship allowances, minus EPF (10%), Insurance (NPR 400), and income tax yields the net take-home salary.',
+      highlightNp: 'सुरु आधारभूत: रु ४८,०५८ | ३ ग्रेड सहित: रु ५२,८६४ + महँगी रु ५,०००',
+      highlightEn: 'Basic Entry: NPR 48,058 | With 3 Grades: NPR 52,864 + Dearness NPR 5,000',
     },
     {
       id: 'subba-kharidar',
       category: 'grades' as const,
       qNp: 'नायब सुब्बा र खरिदारको मासिक तलब र सुविधाहरू के कति छन्?',
       qEn: 'What are the pay scales and perks for Nayab Subba and Kharidar?',
-      aNp: 'नायब सुब्बा (नासु) को सुरु तलब रु ३०,२०० र खरिदारको सुरु तलब रु २६,०८० रहेको छ। दुवै पदले प्रति महिना रु २,००० महँगी भत्ता, वर्षको एक पटक रु १०,००० पोशाक भत्ता, र १ महिनाको दशैं खर्च पाउँछन्। अधिकतम १० ग्रेड थपिँदा नासुको तलब रु ४०,२७० र खरिदारको रु ३४,७७० सम्म पुग्दछ।',
-      aEn: 'Nayab Subba receives a starting basic pay of NPR 30,200 while Kharidar starts at NPR 26,080. Both receive a monthly NPR 2,000 dearness grant, an annual NPR 10,000 clothing allowance, and one month festival bonus. With 10 maximum grades, Subba scales reach NPR 40,270 and Kharidar reaches NPR 34,770.',
-      highlightNp: 'नासु अधिकतम: रु ४०,२७० | खरिदार अधिकतम: रु ३४,७७० + पोशाक रु १०,०००',
-      highlightEn: 'Subba Max: NPR 40,270 | Kharidar Max: NPR 34,770 + Uniform NPR 10,000',
+      aNp: 'आधिकारिक तलबमान २०८३/२०८४ अनुसार नायब सुब्बा (प्रथम) को सुरु तलब रु ३८,२०३ र खरिदार (द्वितीय) को सुरु तलब रु ३६,१९२ रहेको छ। दुवै पदले मासिक रु ५,००० महँगी भत्ता, १०% प्रोत्साहन, वर्षको एक पटक रु १०,००० पोशाक भत्ता, र १ महिनाको दशैं खर्च पाउँछन्। अधिकतम १० ग्रेड थपिँदा नासुको तलब रु ५०,९३३ र खरिदारको रु ४८,२५२ सम्म पुग्दछ।',
+      aEn: 'Under the 2083/84 scale, Nayab Subba receives a starting basic pay of NPR 38,203 while Kharidar starts at NPR 36,192. Both receive a monthly NPR 5,000 dearness allowance, incentive, annual clothing allowance of NPR 10,000, and one month festival bonus. With 10 maximum grades, Subba scales reach NPR 50,933 and Kharidar reaches NPR 48,252.',
+      highlightNp: 'नासु सुरु: रु ३८,२०३ (अधिकतम रु ५०,९३३) | खरिदार सुरु: रु ३६,१९२ (अधिकतम रु ४८,२५२)',
+      highlightEn: 'Subba Entry: NPR 38,203 (Max NPR 50,933) | Kharidar Entry: NPR 36,192 (Max NPR 48,252)',
     },
     {
       id: 'dashain-bonus',
@@ -761,10 +780,10 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
       category: 'allowance' as const,
       qNp: 'दुर्गम भत्ता कुन कुन जिल्लामा कति पाइन्छ?',
       qEn: 'How much remote hardship allowance is provided by district categories?',
-      aNp: 'नेपाल सरकारले भौगोलिक विकटताका आधारमा ४ वर्गमा दुर्गम भत्ता तोकेको छ: क वर्ग (अति दुर्गम: हुम्ला, जुम्ला, मुगु, डोल्पा, कालिकोट) मा मासिक रु ४,०००; ख वर्गमा रु ३,०००; ग वर्गमा रु २,०००; र घ वर्गमा रु १,००० थप भत्ता उपलब्ध हुन्छ।',
-      aEn: 'Remote allowances are classified into 4 hardship tiers: Category A (Extremely remote: Humla, Jumla, Dolpa, Mugu, Kalikot) receives NPR 4,000/mo; Category B receives NPR 3,000/mo; Category C receives NPR 2,000/mo; and Category D receives NPR 1,000/mo.',
-      highlightNp: 'क वर्ग: रु ४,००० | ख वर्ग: रु ३,००० | ग वर्ग: रु २,००० | घ वर्ग: रु १,०००',
-      highlightEn: 'Tier A: NPR 4,000 | Tier B: NPR 3,000 | Tier C: NPR 2,000 | Tier D: NPR 1,000',
+      aNp: 'नेपाल सरकारले भौगोलिक विकटताका आधारमा ५ वर्गमा दुर्गम भत्ता तोकेको छ: क वर्ग (अति दुर्गम) मा मासिक रु १०,०००; ख वर्गमा रु ८,०८०; ग वर्गमा रु ६,०००; घ वर्गमा रु ४,०००; र ङ वर्गमा रु २,००० थप भत्ता उपलब्ध हुन्छ।',
+      aEn: 'Remote allowances are classified into 5 hardship tiers: Category Ka receives NPR 10,000/mo; Category Kha receives NPR 8,080/mo; Category Ga receives NPR 6,000/mo; Category Gha receives NPR 4,000/mo; and Category Nga receives NPR 2,000/mo.',
+      highlightNp: 'क वर्ग: रु १०,००० | ख वर्ग: रु ८,०८० | ग वर्ग: रु ६,००० | घ वर्ग: रु ४,००० | ङ वर्ग: रु २,०००',
+      highlightEn: 'Tier Ka: NPR 10,000 | Tier Kha: NPR 8,080 | Tier Ga: NPR 6,000 | Tier Gha: NPR 4,000 | Tier Nga: NPR 2,000',
     },
     {
       id: 'epf-insurance',
@@ -807,14 +826,14 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
         {/* CASE 1: DEDICATED NIZAMATI CIVIL SERVICE SPOKE PAGE                     */}
         {/* ======================================================================= */}
         {activeSpoke === 'civil-service' && (
-          <div className="space-y-16 animate-in fade-in duration-200">
+          <div className="space-y-16 animate-in fade-in duration-200 pb-20 lg:pb-0">
             {/* Top Navigation Banner & Hero (Full Width Design) */}
-            <div className="relative left-1/2 -translate-x-1/2 w-screen -mt-10 bg-gradient-to-b from-emerald-950 via-slate-900 to-slate-900 text-white py-10 px-4 sm:px-6 lg:px-8 border-b border-slate-800 shadow-xl overflow-hidden">
+            <div className="relative left-1/2 -translate-x-1/2 w-screen -mt-10 bg-gradient-to-b from-emerald-950 via-slate-900 to-slate-900 text-white py-10 border-b border-slate-800 shadow-xl overflow-hidden">
               {/* Decorative radial glows */}
               <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
               <div className="absolute bottom-0 left-0 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none -ml-20 -mb-20" />
 
-              <div className="max-w-7xl mx-auto space-y-6 relative z-10">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 relative z-10">
                 {/* Breadcrumb Navigation Bar */}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
                   <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
@@ -826,49 +845,31 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                     </button>
                     <span>/</span>
                     <button
-                      onClick={() => onNavigate('tools')}
-                      className="hover:underline text-slate-300 hover:text-white cursor-pointer"
-                    >
-                      {isNp ? 'निःशुल्क औजारहरू' : 'Free Tools'}
-                    </button>
-                    <span>/</span>
-                    <button
                       onClick={() => handleSwitchSpoke('overview')}
                       className="hover:underline text-slate-300 hover:text-white cursor-pointer"
                     >
-                      {isNp ? 'नेपालमा तलब हब' : 'Salary in Nepal'}
+                      SalaryHub
                     </button>
                     <span>/</span>
                     <span className="text-emerald-400 font-bold">
-                      {isNp ? 'निजामती कर्मचारी तलब क्याल्कुलेटर' : 'Civil Service Salary'}
+                      {isNp ? 'निजामती' : 'Nijamathi'}
                     </span>
                   </nav>
 
-                  <button
-                    onClick={() => handleSwitchSpoke('overview')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition-all cursor-pointer shadow-xs"
-                  >
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>{isNp ? 'समग्र Salary हबमा फर्कनुहोस्' : 'Return to Hub'}</span>
-                  </button>
+                  {/* Last Updated Date badge in place of the button */}
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/90 text-emerald-400 text-xs font-bold border border-slate-700/80 shadow-xs">
+                    <Clock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span>{isNp ? 'अद्यावधिक मिति: २०८३/०६/२०' : 'Last Updated: 2083/06/20'}</span>
+                  </div>
                 </div>
 
                 {/* Hero Header Content */}
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                   <div className="space-y-3">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold">
-                      <Building2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                      <span>
-                        {isNp
-                          ? 'नेपाल निजामती सेवा ऐन तथा नियमावली २०५० (अद्यावधिक तलबमान २०८१/२०८२)'
-                          : 'Nepal Civil Service Act & Regulations 2050 (Updated Pay Scales)'}
-                      </span>
-                    </div>
-
                     <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-tight">
                       {isNp
-                        ? 'नेपाल सरकार निजामती कर्मचारी तलब क्याल्कुलेटर २०८१/२०८२'
-                        : 'Nepal Government Civil Service Salary Calculator 2081/2082'}
+                        ? 'नेपाल सरकार निजामती कर्मचारी तलब क्याल्कुलेटर २०८३/२०८४'
+                        : 'Nepal Government Civil Service Salary Calculator 2083/2084'}
                     </h1>
 
                     <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
@@ -945,10 +946,10 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                 </div>
 
                 {/* TWO-COLUMN CALCULATOR GRID */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
                   {/* LEFT FORM PANEL */}
-                  <div className="lg:col-span-6 space-y-6">
-                    <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+                  <div className="lg:col-span-6 flex flex-col h-full">
+                    <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6 flex-1 flex flex-col justify-between h-full">
                       <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
                         <span className="text-lg">⚙️</span>
                         <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
@@ -1004,7 +1005,7 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                               <optgroup key={cat} label={`--- ${cat} ---`}>
                                 {CIVIL_2083_POSITIONS.filter((p) => p.cat === cat).map((p) => (
                                   <option key={p.id} value={p.id}>
-                                    {p.label} (रु {p.base.toLocaleString('ne-NP')})
+                                    {p.label}
                                   </option>
                                 ))}
                               </optgroup>
@@ -1036,7 +1037,7 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                           >
                             {EDCU_OFFICES.map((office) => (
                               <option key={office.id} value={office.districtNp}>
-                                {isNp ? `${office.districtNp} (${office.provinceNp})` : `${office.districtEn} (${office.provinceEn})`}
+                                {isNp ? office.districtNp : office.districtEn}
                               </option>
                             ))}
                           </select>
@@ -1364,64 +1365,23 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                           )}
                         </div>
                       </div>
-
-                      {/* CIVIL SERVANT LEAVE BENEFITS SUMMARY BOX */}
-                      <div className="pt-2">
-                        <div
-                          onClick={() => setCivilShowLeavesBox(!civilShowLeavesBox)}
-                          className="flex items-center justify-between p-4 rounded-2xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/80 cursor-pointer select-none"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span className="text-base">📅</span>
-                            <div>
-                              <h4 className="text-xs sm:text-sm font-extrabold text-blue-950 dark:text-blue-200">
-                                {isNp ? 'निजामती कर्मचारी बिदा सुविधा' : 'Civil Servant Leave Quotas'}{' '}
-                                <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
-                                  ({isNp ? 'स्रोत: निजामती सेवा नियमावली, २०५०' : 'Civil Service Rules 2050'})
-                                </span>
-                              </h4>
-                            </div>
-                          </div>
-                          <ChevronDown
-                            className={`w-4 h-4 text-blue-600 transition-transform ${civilShowLeavesBox ? 'rotate-180' : ''}`}
-                          />
-                        </div>
-
-                        {civilShowLeavesBox && (
-                          <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs animate-in fade-in duration-200">
-                            {CIVIL_LEAVES.map((item, index) => (
-                              <div
-                                key={index}
-                                className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs flex flex-col justify-between"
-                              >
-                                <div className="flex items-center gap-1.5">
-                                  <span className="text-sm">{item.icon}</span>
-                                  <span className="font-bold text-[11px] text-slate-800 dark:text-slate-200 line-clamp-1">
-                                    {isNp ? item.nameNp : item.nameEn}
-                                  </span>
-                                </div>
-                                <p className="mt-1 text-[11px] font-black text-blue-600 dark:text-blue-400">
-                                  {isNp ? item.daysNp : item.daysEn}
-                                </p>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
                     </div>
                   </div>
 
                   {/* RIGHT PANEL: DYNAMIC SALARY DISPLAY & BREAKDOWN */}
-                  <div className="lg:col-span-6 space-y-6">
-                    <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
-                      {/* HEADER WITH TITLE & PERIOD TOGGLES */}
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+                  <div className="lg:col-span-6 flex flex-col h-full">
+                    <div
+                      id="civil-breakdown-card"
+                      className="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-sm flex-1 flex flex-col justify-between space-y-6 h-full"
+                    >
+                      <div className="space-y-6">
+                        {/* HEADER WITH TITLE & PERIOD TOGGLES */}
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
                         <div>
-                          <span className="text-[11px] font-bold text-blue-700 dark:text-blue-300 uppercase tracking-wider block">
-                            {selectedCivilPosition.cat} • {civilEmploymentType === 'permanent' ? (isNp ? 'स्थायी' : 'Permanent') : (isNp ? 'करार' : 'Contract')}
-                          </span>
                           <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-snug">
-                            {selectedCivilPosition.label}
+                            {isNp
+                              ? `${selectedCivilPosition.cat} - ${selectedCivilPosition.label} (ग्रेड ${civilGradeYears}): तलब तथा सेवा सुविधा`
+                              : `${selectedCivilPosition.cat} - ${selectedCivilPosition.label} (Grade ${civilGradeYears}): Salary & Benefits`}
                           </h3>
                         </div>
 
@@ -1464,13 +1424,13 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                       </div>
 
                       {/* 3 HIGHLIGHT KPI CARDS */}
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5">
                         {/* 1. हात्मा आउने खुद तलब */}
-                        <div className="p-3.5 sm:p-3.5 md:p-4 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 flex flex-col justify-between min-h-[105px]">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                        <div className="px-3.5 py-2.5 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 flex flex-col justify-center">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 leading-tight">
                             {isNp ? 'हात्मा आउने खुद' : 'Take-Home (Net)'}
                           </span>
-                          <div className="mt-2 flex items-baseline flex-nowrap font-black text-emerald-600 dark:text-emerald-300 tracking-tight">
+                          <div className="mt-0.5 flex items-baseline flex-nowrap font-black text-emerald-600 dark:text-emerald-300 tracking-tight">
                             <span
                               className={`font-black tabular-nums tracking-tight whitespace-nowrap ${
                                 civilPeriodView === 'yearly'
@@ -1484,11 +1444,11 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                         </div>
 
                         {/* 2. कुल तलब */}
-                        <div className="p-3.5 sm:p-3.5 md:p-4 rounded-2xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-300 dark:border-blue-800 text-blue-900 dark:text-blue-200 flex flex-col justify-between min-h-[105px]">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+                        <div className="px-3.5 py-2.5 rounded-2xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-300 dark:border-blue-800 text-blue-900 dark:text-blue-200 flex flex-col justify-center">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400 leading-tight">
                             {isNp ? 'कुल सकल आम्दानी' : 'Gross Earnings'}
                           </span>
-                          <div className="mt-2 flex items-baseline flex-nowrap font-black text-blue-600 dark:text-blue-300 tracking-tight">
+                          <div className="mt-0.5 flex items-baseline flex-nowrap font-black text-blue-600 dark:text-blue-300 tracking-tight">
                             <span
                               className={`font-black tabular-nums tracking-tight whitespace-nowrap ${
                                 civilPeriodView === 'yearly'
@@ -1502,11 +1462,11 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                         </div>
 
                         {/* 3. सरकारी कुल प्याकेज */}
-                        <div className="p-3.5 sm:p-3.5 md:p-4 rounded-2xl bg-purple-50/80 dark:bg-purple-950/40 border border-purple-300 dark:border-purple-800 text-purple-900 dark:text-purple-200 flex flex-col justify-between min-h-[105px]">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-purple-700 dark:text-purple-400">
+                        <div className="px-3.5 py-2.5 rounded-2xl bg-purple-50/80 dark:bg-purple-950/40 border border-purple-300 dark:border-purple-800 text-purple-900 dark:text-purple-200 flex flex-col justify-center">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-purple-700 dark:text-purple-400 leading-tight">
                             {isNp ? 'सरकारी कुल प्याकेज' : 'Total Govt Package'}
                           </span>
-                          <div className="mt-2 flex items-baseline flex-nowrap font-black text-purple-600 dark:text-purple-300 tracking-tight">
+                          <div className="mt-0.5 flex items-baseline flex-nowrap font-black text-purple-600 dark:text-purple-300 tracking-tight">
                             <span
                               className={`font-black tabular-nums tracking-tight whitespace-nowrap ${
                                 civilPeriodView === 'yearly'
@@ -1698,8 +1658,9 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                           </div>
                         </div>
                       </div>
+                    </div>
 
-                      {/* BOTTOM ACTION BUTTONS & SOCIAL SHARE */}
+                    {/* BOTTOM ACTION BUTTONS & SOCIAL SHARE */}
                       <div className="pt-2 space-y-3">
                         <div className="flex flex-col sm:flex-row items-center gap-3">
                           <button
@@ -1729,27 +1690,57 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                             <Share2 className="w-3.5 h-3.5 text-blue-500" />
                             <span>{isNp ? 'सेयर गर्नुहोस्:' : 'Share:'}</span>
                           </span>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-1.5 sm:gap-2">
+                            {/* 1. WhatsApp */}
                             <button
                               type="button"
                               onClick={() => handleShareCivil('whatsapp')}
-                              className="px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-bold text-[11px] transition-colors cursor-pointer"
+                              title="WhatsApp"
+                              aria-label="Share on WhatsApp"
+                              className="w-8 h-8 rounded-lg bg-[#25D366] text-white hover:opacity-90 flex items-center justify-center transition-transform hover:scale-110 active:scale-95 cursor-pointer shadow-xs"
                             >
-                              WhatsApp
+                              <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                                <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.664-.698c.969.587 1.761.859 2.796.859 3.179 0 5.767-2.587 5.767-5.766.001-3.187-2.575-5.77-5.767-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.312.045-.634.053-1.077-.089-.413-.133-.951-.318-1.637-.616-1.542-.669-2.544-2.228-2.621-2.33-.077-.103-.624-.83-.624-1.583 0-.754.394-1.126.534-1.282.141-.157.308-.196.411-.196.103 0 .205.001.296.006.096.005.225-.036.352.27.13.313.444 1.082.483 1.161.039.078.065.17.013.273-.052.103-.078.167-.156.257-.078.09-.164.2-.234.269-.078.077-.16.16-.069.317.091.156.404.667.868 1.08.597.532 1.101.697 1.258.775.156.078.248.068.34-.038.092-.105.394-.458.499-.615.105-.157.21-.131.352-.078.143.052.909.428 1.066.507.157.078.261.117.299.183.039.065.039.379-.105.784z"/>
+                              </svg>
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => handleShareCivil('viber')}
-                              className="px-2.5 py-1 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-400 font-bold text-[11px] transition-colors cursor-pointer"
-                            >
-                              Viber
-                            </button>
+
+                            {/* 2. Facebook */}
                             <button
                               type="button"
                               onClick={() => handleShareCivil('facebook')}
-                              className="px-2.5 py-1 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 font-bold text-[11px] transition-colors cursor-pointer"
+                              title="Facebook"
+                              aria-label="Share on Facebook"
+                              className="w-8 h-8 rounded-lg bg-[#1877F2] text-white hover:opacity-90 flex items-center justify-center transition-transform hover:scale-110 active:scale-95 cursor-pointer shadow-xs"
                             >
-                              Facebook
+                              <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                              </svg>
+                            </button>
+
+                            {/* 3. Messenger */}
+                            <button
+                              type="button"
+                              onClick={() => handleShareCivil('messenger')}
+                              title="Messenger"
+                              aria-label="Share on Messenger"
+                              className="w-8 h-8 rounded-lg bg-[#0084FF] text-white hover:opacity-90 flex items-center justify-center transition-transform hover:scale-110 active:scale-95 cursor-pointer shadow-xs"
+                            >
+                              <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                                <path d="M12 0C5.373 0 0 4.974 0 11.111c0 3.498 1.745 6.615 4.473 8.652v4.237l4.086-2.242c1.085.3 2.235.464 3.441.464 6.627 0 12-4.974 12-11.111S18.627 0 12 0zm1.192 14.963l-3.056-3.26-5.962 3.26 6.557-6.963 3.13 3.26 5.888-3.26-6.557 6.963z"/>
+                              </svg>
+                            </button>
+
+                            {/* 4. Viber */}
+                            <button
+                              type="button"
+                              onClick={() => handleShareCivil('viber')}
+                              title="Viber"
+                              aria-label="Share on Viber"
+                              className="w-8 h-8 rounded-lg bg-[#7360F2] text-white hover:opacity-90 flex items-center justify-center transition-transform hover:scale-110 active:scale-95 cursor-pointer shadow-xs"
+                            >
+                              <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                                <path d="M19.78 4.22A11.02 11.02 0 0 0 12 .98C5.93.98 1 5.91 1 11.98c0 2.12.6 4.14 1.74 5.88L1.1 22.9l5.24-1.61a10.96 10.96 0 0 0 5.66 1.57c6.07 0 11-4.93 11-11 0-2.94-1.14-5.71-3.22-7.64zm-2.07 11.18c-.28.78-1.4 1.45-2.29 1.63-.61.12-1.41.22-4.08-.88-3.42-1.41-5.63-4.88-5.8-5.11-.17-.23-1.39-1.85-1.39-3.53 0-1.68.88-2.51 1.19-2.85.31-.34.68-.43.91-.43.23 0 .46 0 .66.01.21.01.49-.08.77.58.28.68.96 2.34 1.05 2.51.09.17.15.37.03.6-.12.23-.18.37-.35.58-.17.2-.36.45-.51.61-.17.17-.35.36-.15.7.2.34.89 1.46 1.91 2.37 1.31 1.17 2.42 1.53 2.76 1.7.34.17.54.14.74-.09.2-.23.86-1 1.09-1.34.23-.34.46-.28.77-.17.31.11 1.98.93 2.32 1.1.34.17.57.26.66.4.09.14.09.82-.19 1.6z"/>
+                              </svg>
                             </button>
                           </div>
                         </div>
@@ -1779,163 +1770,16 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                 </p>
               </div>
 
-              {/* 1. VIDEO GUIDE PLAYER MOCKUP CARD (FIRST) */}
+              {/* 1. EMBEDDED OFFICIAL YOUTUBE VIDEO GUIDE */}
               <div className="max-w-4xl mx-auto rounded-3xl bg-slate-950 text-white overflow-hidden shadow-2xl border border-slate-800 transition-all hover:border-slate-700">
-                {/* Video Screen Container */}
-                <div className="relative aspect-video sm:aspect-21/9 bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 flex flex-col items-center justify-center p-6 sm:p-10 text-center relative overflow-hidden group">
-                  {/* Subtle Background Circuit & Glow Effect */}
-                  <div className="absolute inset-0 opacity-20 bg-[radial-gradient(#3b82f6_1px,transparent_1px)] [background-size:16px_16px]" />
-                  <div className="absolute top-0 right-1/4 w-72 h-72 bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
-
-                  {/* Top Bar inside Video */}
-                  <div className="absolute top-4 inset-x-4 sm:inset-x-6 flex items-center justify-between text-xs font-semibold z-10 text-slate-300">
-                    <div className="flex items-center gap-2">
-                      <span className="flex h-2 w-2 relative">
-                        <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${civilVideoPlaying ? 'bg-emerald-400' : 'bg-blue-400'} opacity-75`} />
-                        <span className={`relative inline-flex rounded-full h-2 w-2 ${civilVideoPlaying ? 'bg-emerald-500' : 'bg-blue-500'}`} />
-                      </span>
-                      <span className="text-[11px] font-bold tracking-wider uppercase text-slate-300">
-                        {isNp ? 'निजामती तलब ट्युटोरियल' : 'Civil Pay Walkthrough'}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded-md bg-blue-950/80 border border-blue-800 text-[10px] font-mono text-blue-300 font-bold">
-                        1080p FULL HD
-                      </span>
-                      <span className="px-2 py-0.5 rounded-md bg-slate-800/80 text-[10px] font-mono text-slate-300 font-bold">
-                        {isNp ? '४:२५ मिनेट' : '4:25 min'}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Center Play/Pause Button */}
-                  <div className="relative z-10 my-auto flex flex-col items-center gap-3">
-                    <button
-                      onClick={() => {
-                        const nextState = !civilVideoPlaying;
-                        setCivilVideoPlaying(nextState);
-                        showToast(isNp ? (nextState ? 'भिडियो सुरु भयो' : 'भिडियो पज गरियो') : (nextState ? 'Video playing' : 'Video paused'));
-                      }}
-                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-blue-600 hover:bg-blue-500 active:scale-95 text-white flex items-center justify-center shadow-2xl transition-all cursor-pointer hover:scale-110 group/btn"
-                      title={isNp ? (civilVideoPlaying ? 'भिडियो रोक्नुहोस्' : 'भिडियो सुरु गर्नुहोस्') : (civilVideoPlaying ? 'Pause Video' : 'Play Video')}
-                    >
-                      {civilVideoPlaying ? (
-                        <Pause className="w-8 h-8 fill-current" />
-                      ) : (
-                        <Play className="w-8 h-8 fill-current ml-1" />
-                      )}
-                    </button>
-
-                    <div className="space-y-1 max-w-xl mx-auto">
-                      <h3 className="text-base sm:text-xl font-black text-white drop-shadow-md">
-                        {isNp
-                          ? 'निजामती कर्मचारीको तलब कसरी हिसाब हुन्छ? (ग्रेड, सञ्चय कोष, कर र तलब स्लिप)'
-                          : 'How Civil Service Salaries & Seniority Grades are Calculated in Nepal'}
-                      </h3>
-                      <p className="text-xs text-blue-200/90 font-medium hidden sm:block">
-                        {civilActiveChapter === 0 && (isNp ? 'विषय १: आधिकारिक तलबमान र पद छनोट' : 'Topic 1: Official Pay Scale & Rank Selection')}
-                        {civilActiveChapter === 1 && (isNp ? 'विषय २: ग्रेड दर निकाल्ने सूत्र (सुरु तलब ÷ ३०)' : 'Topic 2: Daily Grade Formula (Basic Pay ÷ 30)')}
-                        {civilActiveChapter === 2 && (isNp ? 'विषय ३: दुर्गम भत्ता, सञ्चय कोष (१०%) र १% कर' : 'Topic 3: Remote Allowance, EPF (10%) & Tax')}
-                        {civilActiveChapter === 3 && (isNp ? 'विषय ४: दशैं खर्च (१ महिना) र अन्तिम तलब स्लिप' : 'Topic 4: Dashain Bonus (1 Month) & Printable Slip')}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Scrubber Timeline Bar */}
-                  <div className="absolute bottom-11 inset-x-0 h-1.5 bg-slate-800">
-                    <div
-                      className="h-full bg-blue-500 transition-all duration-300"
-                      style={{
-                        width: civilActiveChapter === 0
-                          ? (civilVideoPlaying ? '20%' : '5%')
-                          : civilActiveChapter === 1
-                          ? (civilVideoPlaying ? '48%' : '28%')
-                          : civilActiveChapter === 2
-                          ? (civilVideoPlaying ? '76%' : '56%')
-                          : (civilVideoPlaying ? '98%' : '84%'),
-                      }}
-                    />
-                  </div>
-
-                  {/* Bottom Controls Bar inside Video */}
-                  <div className="absolute bottom-2 inset-x-4 sm:inset-x-6 flex items-center justify-between text-xs text-slate-400 z-10">
-                    <div className="flex items-center gap-3">
-                      <button
-                        onClick={() => setCivilVideoPlaying(!civilVideoPlaying)}
-                        className="hover:text-white transition-colors cursor-pointer"
-                        title={civilVideoPlaying ? 'Pause' : 'Play'}
-                      >
-                        {civilVideoPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                      </button>
-                      <button
-                        onClick={() => showToast(isNp ? 'ध्वनि सक्रिय छ' : 'Audio enabled')}
-                        className="hover:text-white transition-colors cursor-pointer"
-                        title="Volume"
-                      >
-                        <Volume2 className="w-4 h-4" />
-                      </button>
-                      <span className="font-mono text-[11px] text-slate-300">
-                        {civilVideoPlaying
-                          ? (civilActiveChapter === 0 ? '००:३०' : civilActiveChapter === 1 ? '०१:४५' : civilActiveChapter === 2 ? '०२:५५' : '०४:००')
-                          : '००:००'}{' '}
-                        / ०४:२५
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <span className="hidden sm:inline-block text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-bold">
-                        CC
-                      </span>
-                      <button
-                        onClick={() => showToast(isNp ? 'फुलस्क्रिन दृश्य' : 'Fullscreen mode')}
-                        className="hover:text-white transition-colors cursor-pointer"
-                        title="Fullscreen"
-                      >
-                        <Maximize2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Video Chapters / Interactive Clickable Timestamps */}
-                <div className="p-4 sm:p-6 bg-slate-950 border-t border-slate-800/80">
-                  <div className="flex items-center justify-between gap-2 mb-3">
-                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                      {isNp ? 'भिडियोका मुख्य विषयहरू (क्लिक गरी हेर्नुहोस्):' : 'Video Chapters & Topics (Click to Watch):'}
-                    </span>
-                    <span className="text-[11px] text-blue-400 font-semibold hidden sm:inline">
-                      {isNp ? 'कुनै पनि विषयमा क्लिक गरी सोझै प्ले गर्नुहोस्' : 'Click any chapter to jump directly'}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs text-slate-300">
-                    {[
-                      { idx: 0, time: '००:००', titleNp: 'तलबमान परिचय', titleEn: 'Overview & Scale' },
-                      { idx: 1, time: '०१:१५', titleNp: 'ग्रेड दर निकाल्ने सूत्र', titleEn: 'Grade Formula' },
-                      { idx: 2, time: '०२:३०', titleNp: 'सञ्चय कोष र कर', titleEn: 'EPF & Taxes' },
-                      { idx: 3, time: '०३:४५', titleNp: 'दशैं खर्च र खुद स्लिप', titleEn: 'Net Take-Home' },
-                    ].map((ch) => (
-                      <button
-                        key={ch.idx}
-                        onClick={() => {
-                          setCivilActiveChapter(ch.idx);
-                          setCivilVideoPlaying(true);
-                          showToast(isNp ? `${ch.titleNp} सुरु भयो` : `Playing: ${ch.titleEn}`);
-                        }}
-                        className={`p-3 rounded-xl border text-left flex items-center gap-2.5 transition-all cursor-pointer ${
-                          civilActiveChapter === ch.idx
-                            ? 'bg-blue-950/80 border-blue-500 text-white shadow-xs'
-                            : 'bg-slate-900 border-slate-800 hover:border-slate-700 text-slate-300'
-                        }`}
-                      >
-                        <span className={`font-mono font-bold text-xs shrink-0 ${civilActiveChapter === ch.idx ? 'text-blue-400' : 'text-slate-400'}`}>
-                          {ch.time}
-                        </span>
-                        <span className="truncate text-xs font-medium">
-                          {isNp ? ch.titleNp : ch.titleEn}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
+                <div className="relative aspect-video w-full bg-black overflow-hidden">
+                  <iframe
+                    src="https://www.youtube.com/embed/UnSrBpLHXqs"
+                    title="Nepal Government Civil Servant Salary Calculator Tutorial"
+                    className="w-full h-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                  />
                 </div>
               </div>
 
@@ -2048,8 +1892,8 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                     <FileSpreadsheet className="w-6 h-6 text-blue-600" />
                     <span>
                       {isNp
-                        ? 'नेपाल सरकारको आधिकारिक निजामती तलबमान तालिका २०८१/२०८२'
-                        : 'Official Nepal Civil Service Pay Scale Table 2081/2082'}
+                        ? 'नेपाल सरकारको आधिकारिक निजामती तलबमान तालिका २०८३/२०८४'
+                        : 'Official Nepal Civil Service Pay Scale Table 2083/2084'}
                     </span>
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
@@ -2207,6 +2051,99 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
             </section>
 
             {/* ------------------------------------------------------------------- */}
+            {/* 4. DEDICATED LEAVE BENEFITS SECTION (निजामती कर्मचारी बिदा सुविधा) */}
+            {/* ------------------------------------------------------------------- */}
+            <section id="civil-leave-benefits" className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-10 border border-slate-200 dark:border-slate-800 shadow-sm space-y-8">
+              <div className="text-center flex flex-col items-center border-b border-slate-100 dark:border-slate-800 pb-5">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-xs font-bold border border-blue-200 dark:border-blue-800 mb-2">
+                  <Calendar className="w-3.5 h-3.5" />
+                  <span>{isNp ? 'निजामती सेवा नियमावली, २०५० (परिच्छेद ९)' : 'Civil Service Rules 2050 (Chapter 9)'}</span>
+                </div>
+                <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 dark:text-white flex items-center justify-center gap-2.5 text-center">
+                  <span>📅</span>
+                  <span>
+                    {isNp
+                      ? 'निजामती कर्मचारीको बिदा सुविधा तथा सम्पूर्ण नियमहरू'
+                      : 'Civil Service Leave Quotas, Accumulation & Encashment Rules'}
+                  </span>
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 max-w-3xl mx-auto text-center leading-relaxed">
+                  {isNp
+                    ? 'निजामती सेवा ऐन, २०४९ तथा नियमावली, २०५० बमोजिम स्थायी निजामती कर्मचारीहरूले उपभोग गर्न पाउने ८ प्रकारका बिदाहरू, सञ्चित हुने सीमा र अवकाश हुँदा पाइने एकमुष्ठ नगद भुक्तानीको आधिकारिक विवरण।'
+                    : 'Statutory leave entitlements across 8 official categories, accumulation rules, full-pay conditions, and retirement cash encashment policies for civil servants in Nepal.'}
+                </p>
+              </div>
+
+              {/* 8 Leave Categories Interactive Cards Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {CIVIL_LEAVES.map((item, index) => (
+                  <div
+                    key={index}
+                    className="p-4 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/80 hover:border-blue-400 dark:hover:border-blue-600 transition-all shadow-2xs flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-2xl">{item.icon}</span>
+                        <span className="px-2.5 py-1 rounded-full bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 text-xs font-black">
+                          {isNp ? item.daysNp : item.daysEn}
+                        </span>
+                      </div>
+                      <h4 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                        {isNp ? item.nameNp : item.nameEn}
+                      </h4>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
+                        {item.nameNp === 'भैपरी आउने बिदा' && (isNp ? 'वर्षमा ६ दिन पाइने। आधा दिन पनि लिन सकिने। संचित हुँदैन।' : '6 days/yr, half-days allowed. Does not accumulate.')}
+                        {item.nameNp === 'पर्व बिदा' && (isNp ? 'आफ्नो धर्म-संस्कृति अनुसार वर्षमा ६ दिन पाइने। संचित हुँदैन।' : '6 days/yr for cultural celebrations. Does not accumulate.')}
+                        {item.nameNp === 'घर बिदा' && (isNp ? '१२ दिन काम गरेबापत १ दिनका दरले वर्षमा ३० दिन। अधिकतम १८० दिन संचित हुन्छ र अवकाशमा पूरै रकम पाइन्छ।' : '30 days/yr (1 day per 12 days worked). Max 180 days encashable at retirement.')}
+                        {item.nameNp === 'बिरामी बिदा' && (isNp ? 'वर्षमा १२ दिन पूरा तलबसहित। यो बिदा जतिसुकै संचित हुन सक्छ र अवकाशमा सबै दिनको रकम भुक्तानी हुन्छ।' : '12 days/yr with full pay. Unlimited accumulation; encashed at retirement.')}
+                        {item.nameNp === 'प्रसूति बिदा' && (isNp ? 'महिला कर्मचारीलाई सुत्केरी हुनु अघि वा पछि गरी ९८ दिन पूरै तलबसहित।' : '98 days fully paid before or after delivery for female civil servants.')}
+                        {item.nameNp === 'प्रसूति स्याहार' && (isNp ? 'पुरुष कर्मचारीलाई पत्नी सुत्केरी हुँदा १५ दिन पूरा तलबसहित।' : '15 days fully paid paternity leave for male employees upon child delivery.')}
+                        {item.nameNp === 'किरिया बिदा' && (isNp ? 'कुल धर्म अनुसार किरिया बस्नु पर्दा १५ दिन पूरा तलबसहित।' : '15 days mourning leave with full salary according to religious rites.')}
+                        {item.nameNp === 'अध्ययन बिदा' && (isNp ? 'सेवा अवधिभरमा ३ वर्षसम्म सरकारी स्वीकृतिमा लिन सकिने।' : 'Up to 3 years throughout total tenure with official government approval.')}
+                      </p>
+                    </div>
+
+                    <div className="pt-3 mt-3 border-t border-slate-200/60 dark:border-slate-700/60 text-[11px] flex items-center justify-between text-slate-500 dark:text-slate-400 font-semibold">
+                      <span>{isNp ? 'तलब:' : 'Salary:'} {item.nameNp === 'अध्ययन बिदा' ? (isNp ? 'सर्त अनुसार' : 'Conditional') : (isNp ? 'पूरा तलब' : 'Full Pay')}</span>
+                      <span className="text-emerald-600 dark:text-emerald-400 font-bold">
+                        {item.nameNp === 'घर बिदा' || item.nameNp === 'बिरामी बिदा'
+                          ? (isNp ? '💰 नगद भुक्तानी' : '💰 Cash Encashable')
+                          : (isNp ? 'स्थायी सुविधा' : 'Statutory')}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Explanatory Callout Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                <div className="p-5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs sm:text-sm space-y-2">
+                  <h4 className="font-extrabold text-amber-900 dark:text-amber-200 flex items-center gap-2 text-sm">
+                    <span>💵</span>
+                    <span>{isNp ? 'सञ्चित बिदाको नगद भुक्तानी (Leave Encashment on Retirement)' : 'Retirement Leave Encashment Rules'}</span>
+                  </h4>
+                  <p className="text-amber-800 dark:text-amber-300 leading-relaxed text-xs">
+                    {isNp
+                      ? 'निजामती कर्मचारी सेवाबाट अवकाश हुँदा (उमेरहद, राजीनामा वा पेन्सन) सञ्चित रहेको घर बिदा अधिकतम १८० दिन र बिरामी बिदा जति दिन सञ्चित छ, सबै दिनको अन्तिम खाइपाइ आएको मासिक तलबका आधारमा एकमुष्ठ नगद भुक्तानी पाउँछन्।'
+                      : 'Upon retirement, employees receive lump-sum cash compensation for up to 180 days of accumulated Home Leave and all accumulated Sick Leave calculated at their final drawn basic salary rate.'}
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-xs sm:text-sm space-y-2">
+                  <h4 className="font-extrabold text-emerald-900 dark:text-emerald-200 flex items-center gap-2 text-sm">
+                    <span>📋</span>
+                    <span>{isNp ? 'असाधारण र विशेष बिदा (Extraordinary Leave)' : 'Extraordinary & Special Leave Rules'}</span>
+                  </h4>
+                  <p className="text-emerald-800 dark:text-emerald-300 leading-relaxed text-xs">
+                    {isNp
+                      ? '५ वर्ष स्थायी सेवा पूरा गरेका कर्मचारीले सेवा अवधिभरमा एकै पटक वा पटक-पटक गरी बढीमा ३ वर्षसम्म बेतलबी असाधारण बिदा लिन सक्दछन्। यो बिदा अवधि पेन्सन वा बढुवा प्रयोजनका लागि सेवा अवधिमा गणना हुँदैन।'
+                      : 'Civil servants with at least 5 years of permanent service can obtain up to 3 years of unpaid extraordinary leave. This period is not counted towards pension seniority.'}
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            {/* ------------------------------------------------------------------- */}
             {/* 5. AND THEN THE CONTENT SECTIONS (REF: SIKSHAKHUB.COM ARTICLE)      */}
             {/* ------------------------------------------------------------------- */}
             <section id="civil-content-guide" className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-10 border border-slate-200 dark:border-slate-800 shadow-sm space-y-8">
@@ -2233,12 +2170,12 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                 <div className="space-y-2.5">
                   <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
                     <span className="w-6 h-6 rounded-lg bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 flex items-center justify-center text-xs font-bold">१</span>
-                    <span>{isNp ? 'नेपालमा निजामती कर्मचारीको नयाँ तलबमान २०८१ को पृष्ठभूमि' : '1. Overview of Nepal Civil Service Pay Scales 2081/2082'}</span>
+                    <span>{isNp ? 'नेपालमा निजामती कर्मचारीको तलबमान २०८३/२०८४ को पृष्ठभूमि' : '1. Overview of Nepal Civil Service Pay Scales 2083/2084'}</span>
                   </h3>
                   <p>
                     {isNp
-                      ? 'नेपाल सरकारले निजामती सेवा ऐन, २०४९ र निजामती सेवा नियमावली, २०५० को व्यवस्था बमोजिम आर्थिक वर्ष २०८१/२०८२ का लागि सम्पूर्ण राष्ट्रसेवक कर्मचारीहरूको तलबमान कार्यान्वयन गरेको छ। यस तलबमानले मुख्य सचिवदेखि श्रेणीविहीन कार्यालय सहयोगीसम्मका पदहरूको आधारभूत तलब, वार्षिक १ दिनको तलब बराबरको ग्रेड वृद्धि दर, र अनिवार्य सुविधाहरू तोकेको छ।'
-                      : 'The Government of Nepal enforces public sector pay scales pursuant to the Civil Service Act 2049 and Civil Service Regulations 2050. These statutory scales govern basic pay, annual daily grade increases, and mandatory state allowances from the Chief Secretary down to Office Attendants.'}
+                      ? 'नेपाल सरकारले निजामती सेवा ऐन, २०४९ र निजामती सेवा नियमावली, २०५० को व्यवस्था बमोजिम आर्थिक वर्ष २०८३/२०८४ का लागि सम्पूर्ण राष्ट्रसेवक कर्मचारीहरूको तलबमान कार्यान्वयन गरेको छ। यस तलबमानले मुख्य सचिवदेखि श्रेणीविहीन कार्यालय सहयोगीसम्मका पदहरूको आधारभूत तलब, वार्षिक १ दिनको तलब बराबरको ग्रेड वृद्धि दर, र अनिवार्य सुविधाहरू तोकेको छ।'
+                      : 'The Government of Nepal enforces public sector pay scales pursuant to the Civil Service Act 2049 and Civil Service Regulations 2050 for FY 2083/2084. These statutory scales govern basic pay, annual daily grade increases, and mandatory state allowances from the Chief Secretary down to Office Attendants.'}
                   </p>
                 </div>
 
@@ -2271,8 +2208,8 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                       <h4 className="font-bold text-slate-900 dark:text-white text-xs">{isNp ? 'ग. महँगी भत्ता (Dearness Allowance)' : 'C. Dearness Allowance'}</h4>
                       <p className="text-xs text-slate-600 dark:text-slate-400">
                         {isNp
-                          ? 'सबै तहका राष्ट्रसेवक निजामती कर्मचारीलाई समान रूपमा प्रति महिना रु २,००० महँगी भत्ता उपलब्ध गराइन्छ।'
-                          : 'A flat stipend of NPR 2,000 per month is awarded uniformly to all civil servants across all levels.'}
+                          ? 'सबै तहका राष्ट्रसेवक निजामती कर्मचारीलाई समान रूपमा प्रति महिना रु ५,००० महँगी भत्ता उपलब्ध गराइन्छ।'
+                          : 'A flat stipend of NPR 5,000 per month is awarded uniformly to all civil servants across all levels.'}
                       </p>
                     </div>
 
@@ -2295,8 +2232,8 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                   </h3>
                   <p>
                     {isNp
-                      ? 'नेपाल सरकारले दुर्गम क्षेत्रमा खटिने कर्मचारीहरूलाई प्रोत्साहन दिन ४ वर्गमा वर्गीकरण गरेको छ: क वर्ग (अति दुर्गम: हुम्ला, मुगु, डोल्पा, जुम्ला, कालिकोट) मा मासिक रु ४,०००; ख वर्ग (दुर्गम) मा रु ३,०००; ग वर्ग (मध्यम दुर्गम) मा रु २,०००; र घ वर्ग (सामान्य दुर्गम) मा मासिक रु १,००० थप भत्ता उपलब्ध हुन्छ।'
-                      : 'To incentivize service in rural mountain districts, geographic hardship allowances are tiered: Category A (Humla, Mugu, Dolpa, Jumla, Kalikot) NPR 4,000/mo; Category B NPR 3,000/mo; Category C NPR 2,000/mo; and Category D NPR 1,000/mo.'}
+                      ? 'नेपाल सरकारले दुर्गम क्षेत्रमा खटिने कर्मचारीहरूलाई भौगोलिक विकटताका आधारमा ५ वर्गमा वर्गीकरण गरेको छ: क वर्ग (अति दुर्गम) मा मासिक रु १०,०००; ख वर्ग (दुर्गम) मा रु ८,०८०; ग वर्ग (मध्यम दुर्गम) मा रु ६,०००; घ वर्ग (सामान्य दुर्गम) मा रु ४,०००; र ङ वर्गमा रु २,००० थप भत्ता उपलब्ध हुन्छ।'
+                      : 'To incentivize service in rural districts, geographic hardship allowances are tiered across 5 categories: Category Ka (NPR 10,000/mo); Category Kha (NPR 8,080/mo); Category Ga (NPR 6,000/mo); Category Gha (NPR 4,000/mo); and Category Nga (NPR 2,000/mo).'}
                   </p>
                 </div>
 
@@ -2349,8 +2286,8 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-2xl mx-auto">
                     {isNp
-                      ? 'निजामती तलबमान २०८१/२०८२, ग्रेड हिसाब, दुर्गम भत्ता, सञ्चय कोष, सावधिक जीवन बीमा र पेन्सन सम्बन्धी आधिकारिक जानकारी।'
-                      : 'Comprehensive official guidance on civil service pay tiers, seniority grade rates, EPF matches, hardship allowances, and tax exemptions.'}
+                      ? 'निजामती तलबमान २०८३/२०८४, ग्रेड हिसाब, दुर्गम भत्ता, सञ्चय कोष, सावधिक जीवन बीमा र पेन्सन सम्बन्धी आधिकारिक जानकारी।'
+                      : 'Comprehensive official guidance on civil service pay tiers 2083/2084, seniority grade rates, EPF matches, hardship allowances, and tax exemptions.'}
                   </p>
                 </div>
 
@@ -2458,6 +2395,30 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                 </div>
               </div>
             </section>
+
+            {/* FLOATING MOBILE NET PAY BAR (VISIBLE ON SCROLL) */}
+            {showMobileFloatingBar && (
+              <div
+                className="fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 shadow-[0_-4px_25px_rgba(0,0,0,0.12)] px-4 py-3 sm:px-6 lg:hidden flex items-center justify-between transition-all duration-300 animate-in fade-in slide-in-from-bottom-4"
+              >
+                <div className="flex flex-col">
+                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
+                    {isNp ? 'हातमा आउने (NET PAY)' : 'Take-Home (NET PAY)'}
+                  </span>
+                  <span className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight tabular-nums">
+                    रु. {civilCalcResult.netSalary.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleScrollToCalculator}
+                  className="px-4 py-2.5 sm:px-5 sm:py-3 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-black text-xs sm:text-sm rounded-xl shadow-md flex items-center gap-1.5 transition-all cursor-pointer"
+                >
+                  <span>{isNp ? 'विवरण हेर्नुहोस्' : 'View Breakdown'}</span>
+                  <span className="text-sm font-black">↓</span>
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -3339,31 +3300,71 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
       {/* ========================================================================= */}
       <section className="w-full py-16 bg-gradient-to-r from-emerald-800 via-teal-800 to-slate-900 text-white text-center">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-            {isNp
-              ? 'शिक्षक तलब क्याल्कुलेटर वा अन्य निःशुल्क औजारहरू प्रयोग गर्नुहोस्'
-              : 'Calculate Net Salary with Free Teacher & Public Tools'}
-          </h2>
-          <p className="text-emerald-100 text-base max-w-2xl mx-auto leading-relaxed">
-            {isNp
-              ? 'ग्रेड, सञ्चय कोष, नागरिक लगानी कोष, र कर कट्टी सहितको खुद तलब मिनेटमै हिसाब गर्न शिक्षक तलब क्याल्कुलेटर उपलब्ध छ।'
-              : 'Calculate exact take-home pay with seniority grades, EPF, CIT, and progressive tax deductions in minutes.'}
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
-            <button
-              onClick={() => onNavigate('tools')}
-              className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-white text-emerald-900 font-extrabold hover:bg-emerald-50 transition-all shadow-lg hover:shadow-xl hover:scale-105 cursor-pointer text-sm inline-flex items-center justify-center gap-2"
-            >
-              <Calculator className="w-4 h-4 text-emerald-700" />
-              <span>{isNp ? 'शिक्षक तलब क्याल्कुलेटर खोल्नुहोस्' : 'Open Teacher Salary Calculator'}</span>
-            </button>
-            <button
-              onClick={() => onNavigate('resources')}
-              className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-emerald-700/60 hover:bg-emerald-700 text-white font-bold transition-all border border-emerald-500/40 cursor-pointer text-sm"
-            >
-              {isNp ? 'सबै शैक्षिक स्रोतहरू हेर्नुहोस्' : 'Explore All Educational Resources'}
-            </button>
-          </div>
+          {activeSpoke === 'civil-service' ? (
+            <>
+              <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+                {isNp
+                  ? 'निजामती कर्मचारी तलब क्याल्कुलेटर तथा सेवा सुविधा'
+                  : 'Nepal Civil Service Salary & Allowances Calculator'}
+              </h2>
+              <p className="text-emerald-100 text-base max-w-2xl mx-auto leading-relaxed">
+                {isNp
+                  ? 'मुख्य सचिवदेखि कार्यालय सहयोगीसम्म सबै ३७ पदको आधारभूत तलब, ग्रेड, महँगी र दुर्गम भत्ता, सञ्चय कोष, सावधिक जीवन बीमा र कर कट्टी सहितको आधिकारिक खुद तलब तुरुन्त निकाल्नुहोस्।'
+                  : 'Calculate official base salary, seniority grade increments, hardship and dearness allowances, EPF matches, insurance, and net take-home pay for all 37 civil service positions in Nepal.'}
+              </p>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+                <button
+                  onClick={() => {
+                    const el = document.getElementById('civil-calculator');
+                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-white text-emerald-900 font-extrabold hover:bg-emerald-50 transition-all shadow-lg hover:shadow-xl hover:scale-105 cursor-pointer text-sm inline-flex items-center justify-center gap-2"
+                >
+                  <Calculator className="w-4 h-4 text-emerald-700" />
+                  <span>{isNp ? 'निजामती क्याल्कुलेटरमा हिसाब गर्नुहोस्' : 'Calculate Civil Service Salary'}</span>
+                </button>
+                <button
+                  onClick={() => {
+                    const el = document.getElementById('civil-salary-table');
+                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-emerald-700/60 hover:bg-emerald-700 text-white font-bold transition-all border border-emerald-500/40 cursor-pointer text-sm inline-flex items-center justify-center gap-2"
+                >
+                  <Building2 className="w-4 h-4 text-emerald-300" />
+                  <span>{isNp ? 'सबै ३७ पदको तलबमान तालिका हेर्नुहोस्' : 'View Official 37 Positions Table'}</span>
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+                {isNp
+                  ? 'नेपाल सरकार तलब क्याल्कुलेटर तथा निःशुल्क औजारहरू'
+                  : 'Nepal Government Salary Calculator & Public Tools'}
+              </h2>
+              <p className="text-emerald-100 text-base max-w-2xl mx-auto leading-relaxed">
+                {isNp
+                  ? 'निजामती, शिक्षक, सुरक्षा निकाय र सार्वजनिक सेवाका सबै पदहरूको आधिकारिक तलबमान, ग्रेड र कर कट्टी हिसाब गर्न निःशुल्क क्याल्कुलेटरहरू प्रयोग गर्नुहोस्।'
+                  : 'Use verified public tools to compute base pay, seniority grades, EPF matches, and progressive tax deductions across Nepal public sectors.'}
+              </p>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+                <button
+                  onClick={() => handleSwitchSpoke('civil-service')}
+                  className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-white text-emerald-900 font-extrabold hover:bg-emerald-50 transition-all shadow-lg hover:shadow-xl hover:scale-105 cursor-pointer text-sm inline-flex items-center justify-center gap-2"
+                >
+                  <Calculator className="w-4 h-4 text-emerald-700" />
+                  <span>{isNp ? 'निजामती तलब क्याल्कुलेटर खोल्नुहोस्' : 'Open Civil Service Calculator'}</span>
+                </button>
+                <button
+                  onClick={() => onNavigate('tools')}
+                  className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-emerald-700/60 hover:bg-emerald-700 text-white font-bold transition-all border border-emerald-500/40 cursor-pointer text-sm inline-flex items-center justify-center gap-2"
+                >
+                  <Building2 className="w-4 h-4 text-emerald-300" />
+                  <span>{isNp ? 'अन्य सबै निःशुल्क औजारहरू हेर्नुहोस्' : 'Explore All Free Tools'}</span>
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </section>
     </div>
