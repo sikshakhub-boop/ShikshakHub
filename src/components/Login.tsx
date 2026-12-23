@@ -10,7 +10,6 @@ import {
   AlertCircle,
   ShieldCheck,
   Phone,
-  Sparkles,
 } from 'lucide-react';
 import { User } from '../types';
 import { DEMO_EDUCATOR } from '../data/mockData';
@@ -139,17 +138,6 @@ export const Login: React.FC<LoginProps> = ({
     }, 450);
   };
 
-  const handleQuickDemoLogin = () => {
-    setEmailInput('sikshakhub@gmail.com');
-    setPassword('123456');
-    setAuthMethod('email');
-    setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
-      onLoginSuccess(DEMO_EDUCATOR);
-    }, 250);
-  };
-
   const handleSocialLogin = async (provider: 'Google' | 'Facebook') => {
     setErrorMessage(null);
     setSocialLoading(provider);
@@ -193,28 +181,6 @@ export const Login: React.FC<LoginProps> = ({
             <p className="text-xs text-slate-500">
               {t.auth.loginSub}
             </p>
-          </div>
-
-          {/* Quick Demo Test Account Helper */}
-          <div className="mb-5 p-3.5 rounded-xl bg-emerald-50/90 border border-emerald-200/90 text-xs">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 font-bold text-emerald-950">
-                <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>{language === 'np' ? 'परीक्षण खाता (Test Credentials)' : 'Test / Demo Account'}</span>
-              </div>
-              <button
-                type="button"
-                onClick={handleQuickDemoLogin}
-                className="px-2.5 py-1 text-[11px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-2xs transition-colors shrink-0 whitespace-nowrap"
-              >
-                {language === 'np' ? '⚡ १-क्लिक डेमो लगइन' : '⚡ 1-Click Demo Login'}
-              </button>
-            </div>
-            <div className="mt-2 text-[11px] text-slate-600 flex flex-wrap items-center gap-x-4 gap-y-1">
-              <span><strong className="text-slate-800">{language === 'np' ? 'इमेल:' : 'Email:'}</strong> sikshakhub@gmail.com</span>
-              <span><strong className="text-slate-800">{language === 'np' ? 'मोबाइल:' : 'Mobile:'}</strong> 9851024820</span>
-              <span><strong className="text-slate-800">{language === 'np' ? 'पासवर्ड:' : 'Password:'}</strong> 123456</span>
-            </div>
           </div>
 
           {/* Error Message */}

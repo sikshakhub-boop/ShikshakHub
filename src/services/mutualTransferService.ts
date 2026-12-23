@@ -31,9 +31,14 @@ export interface MutualTransferRequest {
   currentProvinceNo: number;
   currentDistrict: string;
   currentLocalBody: string;
+  currentWardNo: string;
+  currentSchoolName: string;
   desiredProvinceNo: number;
   desiredDistrict: string;
   desiredLocalBody: string;
+  desiredLocalBodies: string[];
+  desiredWardNo: string;
+  desiredSchoolName: string;
   notes: string;
   status: 'active' | 'paused';
   createdAt: string; // Display date YYYY-MM-DD
@@ -49,9 +54,13 @@ export interface CreateMutualTransferInput {
   currentProvinceNo: number;
   currentDistrict: string;
   currentLocalBody: string;
+  currentWardNo: string;
+  currentSchoolName: string;
   desiredProvinceNo: number;
   desiredDistrict: string;
-  desiredLocalBody: string;
+  desiredLocalBodies: string[];
+  desiredWardNo: string;
+  desiredSchoolName: string;
   notes: string;
 }
 
@@ -64,11 +73,33 @@ const LIMITS = {
   subject: 80,
   district: 60,
   localBody: 120,
+  schoolName: 160,
   notes: 600,
+  maxDesiredLocalBodies: 5,
 };
+
+const WARD_REGEX = /^([1-9]|[12][0-9]|3[0-5])?$/;
 
 function clip(value: string, max: number): string {
   return value.trim().slice(0, max);
+}
+
+function sanitizeWard(value: string): string {
+  const cleaned = value.trim();
+  return WARD_REGEX.test(cleaned) ? cleaned : '';
+}
+
+function sanitizeDesiredList(items: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of items) {
+    const cleaned = clip(raw, LIMITS.localBody);
+    if (!cleaned || seen.has(cleaned)) continue;
+    seen.add(cleaned);
+    out.push(cleaned);
+    if (out.length >= LIMITS.maxDesiredLocalBodies) break;
+  }
+  return out;
 }
 
 function clampProvince(value: number): number {
@@ -99,6 +130,17 @@ function mapDocToRequest(id: string, data: Record<string, unknown>): MutualTrans
       ? rankVal
       : 'तृतीय श्रेणी';
 
+  const legacyDesired = typeof data.desiredLocalBody === 'string' ? data.desiredLocalBody.trim() : '';
+  const rawDesiredArr = Array.isArray(data.desiredLocalBodies)
+    ? data.desiredLocalBodies.filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+    : [];
+  const desiredLocalBodies =
+    rawDesiredArr.length > 0
+      ? sanitizeDesiredList(rawDesiredArr)
+      : legacyDesired
+      ? [legacyDesired]
+      : [];
+
   return {
     id,
     ownerId: typeof data.ownerId === 'string' ? data.ownerId : '',
@@ -110,9 +152,14 @@ function mapDocToRequest(id: string, data: Record<string, unknown>): MutualTrans
     currentProvinceNo: typeof data.currentProvinceNo === 'number' ? data.currentProvinceNo : 3,
     currentDistrict: typeof data.currentDistrict === 'string' ? data.currentDistrict : '',
     currentLocalBody: typeof data.currentLocalBody === 'string' ? data.currentLocalBody : '',
+    currentWardNo: typeof data.currentWardNo === 'string' ? data.currentWardNo : '',
+    currentSchoolName: typeof data.currentSchoolName === 'string' ? data.currentSchoolName : '',
     desiredProvinceNo: typeof data.desiredProvinceNo === 'number' ? data.desiredProvinceNo : 3,
     desiredDistrict: typeof data.desiredDistrict === 'string' ? data.desiredDistrict : '',
-    desiredLocalBody: typeof data.desiredLocalBody === 'string' ? data.desiredLocalBody : '',
+    desiredLocalBody: desiredLocalBodies[0] || legacyDesired,
+    desiredLocalBodies,
+    desiredWardNo: typeof data.desiredWardNo === 'string' ? data.desiredWardNo : '',
+    desiredSchoolName: typeof data.desiredSchoolName === 'string' ? data.desiredSchoolName : '',
     notes: typeof data.notes === 'string' ? data.notes : '',
     status: data.status === 'paused' ? 'paused' : 'active',
     createdAt: typeof data.createdDate === 'string' ? data.createdDate : new Date().toISOString().slice(0, 10),
@@ -177,18 +224,11 @@ export function subscribeMyTransferRequests(
   );
 }
 
-export async function createMutualTransferRequest(
-  ownerId: string,
-  input: CreateMutualTransferInput
-): Promise<string> {
-  const requestId = `mt-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const path = `${COLLECTION_NAME}/${requestId}`;
-  const today = new Date().toISOString().slice(0, 10);
-
+function buildNormalizedFields(input: CreateMutualTransferInput) {
+  const desiredLocalBodies = sanitizeDesiredList(input.desiredLocalBodies);
   const sanitizedPhone = input.phone.replace(/[^0-9+\-\s]/g, '').trim().slice(0, LIMITS.phone);
 
-  const payload = {
-    ownerId,
+  return {
     teacherName: clip(input.teacherName, LIMITS.teacherName),
     phone: sanitizedPhone,
     level: input.level,
@@ -197,10 +237,30 @@ export async function createMutualTransferRequest(
     currentProvinceNo: clampProvince(input.currentProvinceNo),
     currentDistrict: clip(input.currentDistrict, LIMITS.district),
     currentLocalBody: clip(input.currentLocalBody, LIMITS.localBody),
+    currentWardNo: sanitizeWard(input.currentWardNo),
+    currentSchoolName: clip(input.currentSchoolName, LIMITS.schoolName),
     desiredProvinceNo: clampProvince(input.desiredProvinceNo),
     desiredDistrict: clip(input.desiredDistrict, LIMITS.district),
-    desiredLocalBody: clip(input.desiredLocalBody, LIMITS.localBody),
+    desiredLocalBody: desiredLocalBodies[0] || '',
+    desiredLocalBodies,
+    desiredWardNo: sanitizeWard(input.desiredWardNo),
+    desiredSchoolName: clip(input.desiredSchoolName, LIMITS.schoolName),
     notes: clip(input.notes, LIMITS.notes),
+  };
+}
+
+export async function createMutualTransferRequest(
+  ownerId: string,
+  input: CreateMutualTransferInput
+): Promise<string> {
+  const requestId = `mt-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const path = `${COLLECTION_NAME}/${requestId}`;
+  const today = new Date().toISOString().slice(0, 10);
+  const fields = buildNormalizedFields(input);
+
+  const payload = {
+    ownerId,
+    ...fields,
     status: 'active' as const,
     createdDate: today,
     createdAt: serverTimestamp(),
@@ -212,6 +272,25 @@ export async function createMutualTransferRequest(
     return requestId;
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function updateMutualTransferRequest(
+  id: string,
+  status: 'active' | 'paused',
+  input: CreateMutualTransferInput
+): Promise<void> {
+  const path = `${COLLECTION_NAME}/${id}`;
+  const fields = buildNormalizedFields(input);
+
+  try {
+    await updateDoc(doc(db, COLLECTION_NAME, id), {
+      ...fields,
+      status,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
 

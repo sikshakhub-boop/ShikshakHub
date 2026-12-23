@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   LayoutDashboard,
   BookOpen,
@@ -82,6 +82,18 @@ import { TeachingPhasesView } from './resources/TeachingPhasesView';
 import { TeacherLeadsView } from './dashboard/TeacherLeadsView';
 import { MutualTransferView } from './dashboard/MutualTransferView';
 import { leadService } from '../services/leadService';
+import { useFirebaseAuth } from '../context/AuthContext';
+import { isQuotaExceededError } from '../firebase';
+import {
+  MutualTransferRequest,
+  subscribeActiveTransferRequests,
+  subscribeMyTransferRequests,
+} from '../services/mutualTransferService';
+import {
+  TransferConnection,
+  subscribeMyTransferConnections,
+} from '../services/transferConnectionService';
+import { computeMatchSummary } from '../utils/mutualTransferMatch';
 
 export type DashboardTab =
   | 'overview'
@@ -145,6 +157,256 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const { firebaseUser, authReady } = useFirebaseAuth();
+  const [transferAlertCount, setTransferAlertCount] = useState<number>(0);
+  const [transferSubTabIntent, setTransferSubTabIntent] = useState<{
+    tab: 'browse' | 'matches' | 'process' | 'my' | 'create';
+    nonce: number;
+  } | null>(null);
+
+  const [activeTransferRequests, setActiveTransferRequests] = useState<MutualTransferRequest[]>([]);
+  const [myTransferRequests, setMyTransferRequests] = useState<MutualTransferRequest[]>([]);
+  const [transferConnections, setTransferConnections] = useState<TransferConnection[]>([]);
+  const [transferLoading, setTransferLoading] = useState<boolean>(false);
+  const [transferSyncError, setTransferSyncError] = useState<string | null>(null);
+  const prevIncomingIdsRef = useRef<Set<string> | null>(null);
+  const prevMatchIdsRef = useRef<Set<string> | null>(null);
+
+  const openMutualTransferSubTab = (tab: 'browse' | 'matches' | 'process' | 'my' | 'create') => {
+    setActiveTab('mutual-transfer');
+    setTransferSubTabIntent({ tab, nonce: Date.now() });
+    setNotificationsOpen(false);
+    setSidebarOpen(false);
+    try {
+      window.history.replaceState({}, '', '/dashboard#mutual-transfer');
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    const uid = firebaseUser?.uid;
+    if (!authReady || !uid) {
+      setActiveTransferRequests([]);
+      setMyTransferRequests([]);
+      setTransferConnections([]);
+      setTransferLoading(false);
+      setTransferSyncError(null);
+      setTransferAlertCount(0);
+      prevIncomingIdsRef.current = null;
+      prevMatchIdsRef.current = null;
+      return;
+    }
+
+    setTransferLoading(true);
+    setTransferSyncError(null);
+    let activeLoaded = false;
+    let mineLoaded = false;
+    const markReady = () => {
+      if (activeLoaded && mineLoaded) setTransferLoading(false);
+    };
+
+    const handleSubError = (err: unknown) => {
+      setTransferLoading(false);
+      if (isQuotaExceededError(err)) {
+        setTransferSyncError(
+          language === 'np'
+            ? 'आजको Firestore डेटाबेस कोटा सकिएको छ। कृपया भोलि पुनः प्रयास गर्नुहोस्।'
+            : 'Daily Firestore quota exceeded. Please try again tomorrow.'
+        );
+      } else {
+        setTransferSyncError(
+          language === 'np'
+            ? 'डेटाबेसबाट पारस्परिक सरुवा अनुरोध लोड गर्न सकिएन।'
+            : 'Could not load mutual transfer requests from Firestore.'
+        );
+      }
+    };
+
+    const unsubActive = subscribeActiveTransferRequests(
+      (items) => {
+        setActiveTransferRequests(items);
+        activeLoaded = true;
+        markReady();
+      },
+      handleSubError
+    );
+
+    const unsubMine = subscribeMyTransferRequests(
+      uid,
+      (items) => {
+        setMyTransferRequests(items);
+        mineLoaded = true;
+        markReady();
+      },
+      handleSubError
+    );
+
+    const unsubConnections = subscribeMyTransferConnections(
+      uid,
+      (items) => {
+        setTransferConnections(items);
+        const incomingIds = new Set(
+          items.filter((c) => c.status === 'pending' && c.receiverId === uid).map((c) => c.id)
+        );
+        if (prevIncomingIdsRef.current !== null) {
+          let hasNew = false;
+          incomingIds.forEach((id) => {
+            if (!prevIncomingIdsRef.current?.has(id)) hasNew = true;
+          });
+          if (hasNew) {
+            triggerToast(
+              language === 'np'
+                ? 'नयाँ पारस्परिक सरुवा सम्पर्क प्रस्ताव प्राप्त भयो!'
+                : 'New mutual transfer connection request received!'
+            );
+          }
+        }
+        prevIncomingIdsRef.current = incomingIds;
+      },
+      (err) => {
+        if (isQuotaExceededError(err)) handleSubError(err);
+      }
+    );
+
+    return () => {
+      unsubActive();
+      unsubMine();
+      unsubConnections();
+    };
+  }, [authReady, firebaseUser?.uid, language]);
+
+  const transferMatchSummary = useMemo(
+    () => computeMatchSummary(firebaseUser?.uid || null, activeTransferRequests, myTransferRequests),
+    [firebaseUser?.uid, activeTransferRequests, myTransferRequests]
+  );
+
+  const incomingTransferConnections = useMemo(() => {
+    const uid = firebaseUser?.uid;
+    return uid
+      ? transferConnections.filter((c) => c.status === 'pending' && c.receiverId === uid)
+      : [];
+  }, [transferConnections, firebaseUser?.uid]);
+
+  const acceptedTransferConnections = useMemo(
+    () => transferConnections.filter((c) => c.status === 'accepted'),
+    [transferConnections]
+  );
+
+  // Toast whenever a NEW match appears for the signed-in user after initial load
+  useEffect(() => {
+    if (!firebaseUser?.uid || transferLoading) return;
+    const currentMatchIds = new Set([
+      ...transferMatchSummary.exactMatches.map((m) => m.candidate.id),
+      ...transferMatchSummary.districtMatches.map((m) => m.candidate.id),
+    ]);
+    if (prevMatchIdsRef.current !== null) {
+      let hasNewMatch = false;
+      currentMatchIds.forEach((id) => {
+        if (!prevMatchIdsRef.current?.has(id)) hasNewMatch = true;
+      });
+      if (hasNewMatch) {
+        triggerToast(
+          language === 'np'
+            ? 'तपाईंको पारस्परिक सरुवा अनुरोधसँग मिल्ने नयाँ जोडी भेटियो!'
+            : 'A new mutual transfer match was found for your request!'
+        );
+      }
+    }
+    prevMatchIdsRef.current = currentMatchIds;
+  }, [
+    firebaseUser?.uid,
+    transferLoading,
+    transferMatchSummary.exactMatches,
+    transferMatchSummary.districtMatches,
+    language,
+  ]);
+
+  const liveNotificationItems = useMemo(() => {
+    const items: {
+      id: string;
+      title: string;
+      subtitle: string;
+      kind: 'incoming' | 'exact' | 'district' | 'accepted';
+      targetTab: 'matches' | 'process';
+    }[] = [];
+
+    for (const conn of incomingTransferConnections) {
+      items.push({
+        id: `in-${conn.id}`,
+        title:
+          language === 'np'
+            ? `नयाँ सम्पर्क प्रस्ताव: ${conn.senderName}`
+            : `New request from ${conn.senderName}`,
+        subtitle: `${conn.senderLocation} ↔ ${conn.receiverLocation}`,
+        kind: 'incoming',
+        targetTab: 'process',
+      });
+    }
+
+    for (const { candidate } of transferMatchSummary.exactMatches) {
+      items.push({
+        id: `ex-${candidate.id}`,
+        title:
+          language === 'np'
+            ? `सटीक पालिका मिलान: ${candidate.teacherName}`
+            : `Exact Palika Match: ${candidate.teacherName}`,
+        subtitle: `${candidate.currentDistrict} → ${candidate.desiredDistrict} · ${candidate.subject}`,
+        kind: 'exact',
+        targetTab: 'matches',
+      });
+    }
+
+    for (const { candidate } of transferMatchSummary.districtMatches) {
+      items.push({
+        id: `ds-${candidate.id}`,
+        title:
+          language === 'np'
+            ? `जिल्ला-स्तरीय मिलान: ${candidate.teacherName}`
+            : `District Match: ${candidate.teacherName}`,
+        subtitle: `${candidate.currentDistrict} → ${candidate.desiredDistrict} · ${candidate.subject}`,
+        kind: 'district',
+        targetTab: 'matches',
+      });
+    }
+
+    for (const conn of acceptedTransferConnections) {
+      const partner =
+        conn.senderId === firebaseUser?.uid ? conn.receiverName : conn.senderName;
+      items.push({
+        id: `ac-${conn.id}`,
+        title:
+          language === 'np'
+            ? `प्रक्रिया ट्र्याकर: ${partner}`
+            : `Active Tracker: ${partner}`,
+        subtitle:
+          language === 'np'
+            ? `${conn.completedSteps.length}/6 चरण सम्पन्न`
+            : `${conn.completedSteps.length}/6 steps completed`,
+        kind: 'accepted',
+        targetTab: 'process',
+      });
+    }
+
+    return items;
+  }, [
+    incomingTransferConnections,
+    acceptedTransferConnections,
+    transferMatchSummary.exactMatches,
+    transferMatchSummary.districtMatches,
+    firebaseUser?.uid,
+    language,
+  ]);
+
+  const computedTransferBadge =
+    incomingTransferConnections.length +
+    transferMatchSummary.exactMatches.length +
+    transferMatchSummary.districtMatches.length;
+
+  const sidebarTransferBadge =
+    activeTab === 'mutual-transfer'
+      ? Math.max(computedTransferBadge, transferAlertCount)
+      : computedTransferBadge;
 
   // Theme state
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
@@ -441,33 +703,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
           {/* Right: Actions, Notification & Profile */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {setLanguage && (
-              <button
-                id="dash-language-toggle-btn"
-                onClick={() => setLanguage(language === 'en' ? 'np' : 'en')}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors shadow-2xs cursor-pointer"
-                title="Switch language (NP / EN)"
-              >
-                <Globe className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                <span className="font-bold">{language === 'en' ? 'NP' : 'EN'}</span>
-              </button>
-            )}
-
-            {onToggleTheme && (
-              <button
-                id="dash-theme-toggle-btn"
-                onClick={onToggleTheme}
-                className="p-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors border border-slate-200 dark:border-slate-700 shadow-2xs flex items-center justify-center cursor-pointer"
-                title={isDarkMode ? 'Switch to Default Mode' : 'Switch to Dark Mode'}
-                aria-label="Toggle dark/default mode"
-              >
-                {isDarkMode ? (
-                  <Sun className="w-4 h-4 text-amber-400 shrink-0" />
-                ) : (
-                  <Moon className="w-4 h-4 text-slate-600 dark:text-slate-300 shrink-0" />
-                )}
-              </button>
-            )}
 
             <button
               onClick={() => setNewClassModalOpen(true)}
@@ -490,7 +725,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 aria-label="Notifications"
               >
                 <Bell className="w-4 h-4" />
-                <span className="w-2 h-2 rounded-full bg-rose-500 absolute top-1.5 right-1.5 ring-2 ring-white dark:ring-slate-900"></span>
+                {sidebarTransferBadge > 0 && (
+                  <span className="min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center absolute -top-1 -right-1 ring-2 ring-white dark:ring-slate-900 tabular-nums">
+                    {sidebarTransferBadge > 99 ? '99+' : sidebarTransferBadge}
+                  </span>
+                )}
               </button>
 
               {notificationsOpen && (
@@ -499,52 +738,66 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     className="fixed inset-0 z-40"
                     onClick={() => setNotificationsOpen(false)}
                   ></div>
-                  <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-slate-900 rounded-lg shadow-xl border border-slate-200 dark:border-slate-800 py-3 z-50 animate-in fade-in zoom-in-95">
+                  <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-slate-900 rounded-xl shadow-xl border border-slate-200 dark:border-slate-800 py-3 z-50 animate-in fade-in zoom-in-95">
                     <div className="px-4 pb-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-800 dark:text-slate-100">Recent Notifications</span>
-                      <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">2 New</span>
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                        {language === 'np' ? 'सूचनाहरू (Notifications)' : 'Notifications'}
+                      </span>
+                      {liveNotificationItems.length > 0 && (
+                        <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold tabular-nums">
+                          {liveNotificationItems.length}{' '}
+                          {language === 'np' ? 'सक्रिय' : 'Active'}
+                        </span>
+                      )}
                     </div>
-                    <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-                      <div className="p-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors">
-                        <p className="font-semibold text-slate-800 dark:text-slate-200">
-                          Live Class starting in 15 mins
+                    {liveNotificationItems.length === 0 ? (
+                      <div className="px-4 py-6 text-center text-xs text-slate-500 dark:text-slate-400 space-y-2">
+                        <p>
+                          {language === 'np'
+                            ? 'अहिले कुनै नयाँ पारस्परिक सरुवा मिलान वा प्रस्ताव छैन।'
+                            : 'No new transfer matches or connection requests yet.'}
                         </p>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                          Advanced Calculus (MATH-XII) room is live.
-                        </p>
+                        <button
+                          type="button"
+                          onClick={() => openMutualTransferSubTab('matches')}
+                          className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                        >
+                          {language === 'np' ? 'पारस्परिक सरुवा खोल्नुहोस् →' : 'Open Mutual Transfer →'}
+                        </button>
                       </div>
-                      <div className="p-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors">
-                        <p className="font-semibold text-slate-800 dark:text-slate-200">
-                          Aarav Patel submitted Assignment #4
-                        </p>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                          Needs grading under Submissions queue.
-                        </p>
+                    ) : (
+                      <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-80 overflow-y-auto text-xs">
+                        {liveNotificationItems.map((n) => (
+                          <button
+                            key={n.id}
+                            type="button"
+                            onClick={() => openMutualTransferSubTab(n.targetTab)}
+                            className="w-full text-left p-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors"
+                          >
+                            <p
+                              className={`font-semibold ${
+                                n.kind === 'incoming'
+                                  ? 'text-amber-700 dark:text-amber-400'
+                                  : n.kind === 'exact'
+                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                  : n.kind === 'district'
+                                  ? 'text-teal-700 dark:text-teal-400'
+                                  : 'text-slate-800 dark:text-slate-200'
+                              }`}
+                            >
+                              {n.title}
+                            </p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                              {n.subtitle}
+                            </p>
+                          </button>
+                        ))}
                       </div>
-                    </div>
+                    )}
                   </div>
                 </>
               )}
             </div>
-
-            {/* LIGHT AND DARK MODE SWITCHER (Icon Only) */}
-            <button
-              id="dash-theme-switcher-btn"
-              onClick={toggleTheme}
-              title={
-                isDarkMode
-                  ? (language === 'np' ? 'लाइट मोडमा जानुहोस् (Light Mode)' : 'Switch to Light Mode')
-                  : (language === 'np' ? 'डार्क मोडमा जानुहोस् (Dark Mode)' : 'Switch to Dark Mode')
-              }
-              aria-label="Toggle light/dark theme"
-              className="p-2 rounded-lg border text-xs font-bold transition-all shadow-2xs group select-none border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-750 flex items-center justify-center"
-            >
-              {isDarkMode ? (
-                <Sun className="w-4 h-4 text-amber-400 group-hover:rotate-45 transition-transform duration-200" />
-              ) : (
-                <Moon className="w-4 h-4 text-slate-600 dark:text-slate-300 group-hover:-rotate-12 transition-transform duration-200" />
-              )}
-            </button>
 
             {/* User Profile - Profile Icon with Green Online Dot & Dropdown Menu (Logout hidden inside) */}
             <div className="relative pl-1">
@@ -854,10 +1107,18 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <ArrowLeftRight className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <span>{language === 'np' ? 'पारस्परिक सरुवा' : 'Mutual Transfer'}</span>
+                  <span className="truncate">{language === 'np' ? 'पारस्परिक सरुवा' : 'Mutual Transfer'}</span>
                 </div>
+                {sidebarTransferBadge > 0 && (
+                  <span
+                    className="px-1.5 py-0.5 min-w-[20px] text-center rounded-md text-[10px] font-bold bg-emerald-600 text-white tabular-nums shrink-0"
+                    aria-label={language === 'np' ? `${sidebarTransferBadge} नयाँ सूचना` : `${sidebarTransferBadge} alerts`}
+                  >
+                    {sidebarTransferBadge > 99 ? '99+' : sidebarTransferBadge}
+                  </span>
+                )}
               </button>
             </div>
 
@@ -2470,6 +2731,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 }}
                 onOpenLogin={onNavigateLogin}
                 onToast={triggerToast}
+                onAlertCountChange={setTransferAlertCount}
+                subTabIntent={transferSubTabIntent}
+                sharedData={{
+                  activeRequests: activeTransferRequests,
+                  myRequests: myTransferRequests,
+                  connections: transferConnections,
+                  loadingList: transferLoading,
+                  syncError: transferSyncError,
+                }}
               />
             )}
 
@@ -2482,15 +2752,129 @@ export const Dashboard: React.FC<DashboardProps> = ({
             {activeTab === 'settings' && (
               <div className="space-y-6 max-w-2xl">
                 <div>
-                  <h2 className="text-2xl font-extrabold text-slate-900">
-                    Account & Profile Settings
+                  <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">
+                    {language === 'np' ? 'खाता र प्रोफाइल सेटिङ' : 'Account & Profile Settings'}
                   </h2>
-                  <p className="text-xs text-slate-500">
-                    Manage your educator credentials and verified affiliation details.
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {language === 'np'
+                      ? 'आफ्नो शिक्षक विवरण, भाषा र डिस्प्ले थिम व्यवस्थापन गर्नुहोस्।'
+                      : 'Manage your educator credentials, language, and display preferences.'}
                   </p>
                 </div>
 
-                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-5">
+                {/* Display Language & Theme Preferences */}
+                <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                      {language === 'np' ? 'भाषा र थिम सेटिङ' : 'Language & Appearance'}
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      {language === 'np'
+                        ? 'ड्यासबोर्डको भाषा र लाइट/डार्क मोड यहाँबाट परिवर्तन गर्नुहोस्।'
+                        : 'Choose your preferred workspace language and color theme.'}
+                    </p>
+                  </div>
+
+                  <div className="space-y-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+                    {setLanguage && (
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5">
+                          <Globe className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          <div>
+                            <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                              {language === 'np' ? 'भाषा (Language)' : 'Language'}
+                            </p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                              {language === 'np'
+                                ? 'वेब एपमा देखिने भाषा छान्नुहोस्।'
+                                : 'Select the display language for the workspace.'}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-0.5 shrink-0">
+                          <button
+                            id="settings-language-np-btn"
+                            type="button"
+                            onClick={() => setLanguage('np')}
+                            className={`px-3 py-1.5 rounded-md text-xs font-bold transition-colors cursor-pointer ${
+                              language === 'np'
+                                ? 'bg-emerald-600 text-white shadow-2xs'
+                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                            }`}
+                          >
+                            नेपाली (NP)
+                          </button>
+                          <button
+                            id="settings-language-en-btn"
+                            type="button"
+                            onClick={() => setLanguage('en')}
+                            className={`px-3 py-1.5 rounded-md text-xs font-bold transition-colors cursor-pointer ${
+                              language === 'en'
+                                ? 'bg-emerald-600 text-white shadow-2xs'
+                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                            }`}
+                          >
+                            English (EN)
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                      <div className="flex items-center gap-2.5">
+                        {isDarkMode ? (
+                          <Moon className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                        ) : (
+                          <Sun className="w-4 h-4 text-amber-500 shrink-0" />
+                        )}
+                        <div>
+                          <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                            {language === 'np' ? 'डिस्प्ले थिम (Theme)' : 'Display Theme'}
+                          </p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {language === 'np'
+                              ? 'लाइट वा डार्क मोड छनोट गर्नुहोस्।'
+                              : 'Switch between light and dark mode.'}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-0.5 shrink-0">
+                        <button
+                          id="settings-theme-light-btn"
+                          type="button"
+                          onClick={() => {
+                            if (isDarkMode) toggleTheme();
+                          }}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-colors cursor-pointer ${
+                            !isDarkMode
+                              ? 'bg-emerald-600 text-white shadow-2xs'
+                              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                          }`}
+                        >
+                          <Sun className="w-3.5 h-3.5" />
+                          <span>{language === 'np' ? 'लाइट' : 'Light'}</span>
+                        </button>
+                        <button
+                          id="settings-theme-dark-btn"
+                          type="button"
+                          onClick={() => {
+                            if (!isDarkMode) toggleTheme();
+                          }}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-colors cursor-pointer ${
+                            isDarkMode
+                              ? 'bg-emerald-600 text-white shadow-2xs'
+                              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                          }`}
+                        >
+                          <Moon className="w-3.5 h-3.5" />
+                          <span>{language === 'np' ? 'डार्क' : 'Dark'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
                   <div className="flex items-center gap-4">
                     <img
                       src={currentUser.avatar || 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=120'}
@@ -2498,42 +2882,42 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       className="w-16 h-16 rounded-full object-cover border-2 border-emerald-500"
                     />
                     <div>
-                      <h4 className="font-bold text-slate-900 text-base">{currentUser.name}</h4>
-                      <p className="text-xs text-emerald-700 font-semibold">{currentUser.title}</p>
+                      <h4 className="font-bold text-slate-900 dark:text-white text-base">{currentUser.name}</h4>
+                      <p className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold">{currentUser.title}</p>
                       <p className="text-xs text-slate-400 mt-0.5">{currentUser.email}</p>
                     </div>
                   </div>
 
-                  <div className="space-y-3 pt-4 border-t border-slate-100 text-xs">
+                  <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs">
                     <div>
-                      <label className="font-bold text-slate-700 block mb-1">Full Name</label>
+                      <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">Full Name</label>
                       <input
                         type="text"
                         defaultValue={currentUser.name}
-                        className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800"
+                        className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg text-slate-800 dark:text-slate-100"
                       />
                     </div>
 
                     <div>
-                      <label className="font-bold text-slate-700 block mb-1">
+                      <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
                         Institution / Academy
                       </label>
                       <input
                         type="text"
                         defaultValue={currentUser.institution}
-                        className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800"
+                        className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg text-slate-800 dark:text-slate-100"
                       />
                     </div>
 
                     <div>
-                      <label className="font-bold text-slate-700 block mb-1">
+                      <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
                         Verified Contact Email
                       </label>
                       <input
                         type="email"
                         disabled
                         value={currentUser.email}
-                        className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 text-slate-500"
+                        className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
                       />
                     </div>
                   </div>
@@ -2541,7 +2925,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   <div className="pt-2">
                     <button
                       onClick={() => triggerToast('Profile settings saved successfully!')}
-                      className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs"
+                      className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs cursor-pointer"
                     >
                       Save Profile Changes
                     </button>

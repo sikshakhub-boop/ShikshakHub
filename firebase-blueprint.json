@@ -148,8 +148,20 @@
         },
         "currentLocalBody": {
           "type": "string",
-          "description": "Optional current local body or school.",
+          "description": "Current local government name (Nepali).",
+          "minLength": 1,
           "maxLength": 120
+        },
+        "currentWardNo": {
+          "type": "string",
+          "description": "Optional current ward number (1-35).",
+          "maxLength": 4,
+          "pattern": "^([1-9]|[12][0-9]|3[0-5])?$"
+        },
+        "currentSchoolName": {
+          "type": "string",
+          "description": "Optional current school name.",
+          "maxLength": 160
         },
         "desiredProvinceNo": {
           "type": "integer",
@@ -163,8 +175,23 @@
         },
         "desiredLocalBody": {
           "type": "string",
-          "description": "Optional desired local body or area.",
+          "description": "Primary desired local government name (backward-compatible summary).",
           "maxLength": 120
+        },
+        "desiredLocalBodies": {
+          "type": "array",
+          "description": "Up to 5 preferred local governments within desiredDistrict."
+        },
+        "desiredWardNo": {
+          "type": "string",
+          "description": "Optional desired ward number (1-35).",
+          "maxLength": 4,
+          "pattern": "^([1-9]|[12][0-9]|3[0-5])?$"
+        },
+        "desiredSchoolName": {
+          "type": "string",
+          "description": "Optional preferred school or area name.",
+          "maxLength": 160
         },
         "notes": {
           "type": "string",
@@ -212,6 +239,37 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "TransferConnection": {
+      "title": "TransferConnection",
+      "description": "Two-party mutual transfer connection request and shared 6-step process checklist between two matched teachers.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "senderPhone": { "type": "string", "maxLength": 20, "pattern": "^[0-9+\\-\\s]*$" },
+        "senderRequestId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderLocation": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "receiverId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "receiverName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "receiverPhone": { "type": "string", "maxLength": 20, "pattern": "^[0-9+\\-\\s]*$" },
+        "receiverRequestId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "receiverLocation": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "matchType": { "type": "string", "enum": ["exact", "district"] },
+        "level": { "type": "string", "enum": ["प्राथमिक तह", "निम्न माध्यमिक तह", "माध्यमिक तह"] },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "message": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined", "completed"] },
+        "completedSteps": { "type": "array", "description": "Subset of step_1..step_6 completed by the pair." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "senderId", "senderName", "senderPhone", "senderRequestId", "senderLocation",
+        "receiverId", "receiverName", "receiverPhone", "receiverRequestId", "receiverLocation",
+        "matchType", "level", "subject", "message", "status", "completedSteps",
+        "createdAt", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -226,6 +284,12 @@
         "$ref": "#/entities/MutualTransferRequest"
       },
       "description": "Shared teacher mutual transfer listings. Active requests are readable by authenticated teachers; paused requests and mutations are strictly owner-only."
+    },
+    "/transferConnections/{connectionId}": {
+      "schema": {
+        "$ref": "#/entities/TransferConnection"
+      },
+      "description": "Private two-party connection handshake and shared transfer process tracker strictly scoped to senderId and receiverId."
     }
   }
 }

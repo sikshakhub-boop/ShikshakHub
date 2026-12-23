@@ -74,6 +74,17 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidDesiredLocalBodies(arr) {
+      return arr is list
+        && arr.size() >= 1
+        && arr.size() <= 5
+        && (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 120)
+        && (arr.size() < 2 || (arr[1] is string && arr[1].size() >= 1 && arr[1].size() <= 120))
+        && (arr.size() < 3 || (arr[2] is string && arr[2].size() >= 1 && arr[2].size() <= 120))
+        && (arr.size() < 4 || (arr[3] is string && arr[3].size() >= 1 && arr[3].size() <= 120))
+        && (arr.size() < 5 || (arr[4] is string && arr[4].size() >= 1 && arr[4].size() <= 120));
+    }
+
     function isValidMutualTransferRequest(data) {
       return data.keys().hasAll([
           'ownerId', 'teacherName', 'phone', 'level', 'rank', 'subject',
@@ -84,7 +95,9 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'ownerId', 'teacherName', 'phone', 'level', 'rank', 'subject',
           'currentProvinceNo', 'currentDistrict', 'currentLocalBody',
+          'currentWardNo', 'currentSchoolName',
           'desiredProvinceNo', 'desiredDistrict', 'desiredLocalBody',
+          'desiredLocalBodies', 'desiredWardNo', 'desiredSchoolName',
           'notes', 'status', 'createdDate', 'createdAt', 'updatedAt'
         ])
         && data.ownerId is string
@@ -98,9 +111,14 @@ service cloud.firestore {
         && data.currentProvinceNo is int && data.currentProvinceNo >= 1 && data.currentProvinceNo <= 7
         && data.currentDistrict is string && data.currentDistrict.size() >= 1 && data.currentDistrict.size() <= 60
         && data.currentLocalBody is string && data.currentLocalBody.size() <= 120
+        && (!('currentWardNo' in data) || (data.currentWardNo is string && data.currentWardNo.size() <= 4 && data.currentWardNo.matches('^([1-9]|[12][0-9]|3[0-5])?$')))
+        && (!('currentSchoolName' in data) || (data.currentSchoolName is string && data.currentSchoolName.size() <= 160))
         && data.desiredProvinceNo is int && data.desiredProvinceNo >= 1 && data.desiredProvinceNo <= 7
         && data.desiredDistrict is string && data.desiredDistrict.size() >= 1 && data.desiredDistrict.size() <= 60
         && data.desiredLocalBody is string && data.desiredLocalBody.size() <= 120
+        && (!('desiredLocalBodies' in data) || isValidDesiredLocalBodies(data.desiredLocalBodies))
+        && (!('desiredWardNo' in data) || (data.desiredWardNo is string && data.desiredWardNo.size() <= 4 && data.desiredWardNo.matches('^([1-9]|[12][0-9]|3[0-5])?$')))
+        && (!('desiredSchoolName' in data) || (data.desiredSchoolName is string && data.desiredSchoolName.size() <= 160))
         && data.notes is string && data.notes.size() <= 600
         && data.status in ['active', 'paused']
         && data.createdDate is string && data.createdDate.size() <= 10 && data.createdDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
@@ -168,7 +186,9 @@ service cloud.firestore {
           incoming().diff(existing()).affectedKeys().hasOnly([
             'teacherName', 'phone', 'level', 'rank', 'subject',
             'currentProvinceNo', 'currentDistrict', 'currentLocalBody',
+            'currentWardNo', 'currentSchoolName',
             'desiredProvinceNo', 'desiredDistrict', 'desiredLocalBody',
+            'desiredLocalBodies', 'desiredWardNo', 'desiredSchoolName',
             'notes', 'status', 'updatedAt'
           ])
         );
@@ -176,6 +196,117 @@ service cloud.firestore {
       allow delete: if isSignedIn()
         && isValidId(requestId)
         && existing().ownerId == request.auth.uid;
+    }
+
+    // ---- Validation Blueprint: TransferConnection ----
+    function isValidTransferConnection(data) {
+      return data.keys().hasAll([
+          'senderId', 'senderName', 'senderPhone', 'senderRequestId', 'senderLocation',
+          'receiverId', 'receiverName', 'receiverPhone', 'receiverRequestId', 'receiverLocation',
+          'matchType', 'level', 'subject', 'message', 'status', 'completedSteps',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'senderId', 'senderName', 'senderPhone', 'senderRequestId', 'senderLocation',
+          'receiverId', 'receiverName', 'receiverPhone', 'receiverRequestId', 'receiverLocation',
+          'matchType', 'level', 'subject', 'message', 'status', 'completedSteps',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.senderId)
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120
+        && data.senderPhone is string && data.senderPhone.size() <= 20 && data.senderPhone.matches('^[0-9+\\-\\s]*$')
+        && isValidId(data.senderRequestId)
+        && data.senderLocation is string && data.senderLocation.size() >= 1 && data.senderLocation.size() <= 180
+        && isValidId(data.receiverId)
+        && data.receiverId != data.senderId
+        && data.receiverName is string && data.receiverName.size() >= 1 && data.receiverName.size() <= 120
+        && data.receiverPhone is string && data.receiverPhone.size() <= 20 && data.receiverPhone.matches('^[0-9+\\-\\s]*$')
+        && isValidId(data.receiverRequestId)
+        && data.receiverLocation is string && data.receiverLocation.size() >= 1 && data.receiverLocation.size() <= 180
+        && data.matchType in ['exact', 'district']
+        && data.level in ['प्राथमिक तह', 'निम्न माध्यमिक तह', 'माध्यमिक तह']
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80
+        && data.message is string && data.message.size() <= 400
+        && data.status in ['pending', 'accepted', 'declined', 'completed']
+        && data.completedSteps is list
+        && data.completedSteps.size() <= 6
+        && data.completedSteps.hasOnly(['step_1', 'step_2', 'step_3', 'step_4', 'step_5', 'step_6'])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---- Collection: /transferConnections/{connectionId} (Strictly Two-Party) ----
+    match /transferConnections/{connectionId} {
+      allow get: if isSignedIn()
+        && isValidId(connectionId)
+        && (existing().senderId == request.auth.uid || existing().receiverId == request.auth.uid);
+
+      allow list: if isSignedIn()
+        && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && isValidId(connectionId)
+        && isValidTransferConnection(incoming())
+        && incoming().senderId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().completedSteps.size() == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().senderRequestId != incoming().receiverRequestId
+        && exists(/databases/$(database)/documents/mutualTransferRequests/$(incoming().senderRequestId))
+        && exists(/databases/$(database)/documents/mutualTransferRequests/$(incoming().receiverRequestId))
+        && get(/databases/$(database)/documents/mutualTransferRequests/$(incoming().senderRequestId)).data.ownerId == request.auth.uid
+        && get(/databases/$(database)/documents/mutualTransferRequests/$(incoming().receiverRequestId)).data.ownerId == incoming().receiverId;
+
+      allow update: if isSignedIn()
+        && isValidId(connectionId)
+        && isValidTransferConnection(incoming())
+        && (existing().senderId == request.auth.uid || existing().receiverId == request.auth.uid)
+        && !(existing().status in ['declined', 'completed'])
+        && incoming().senderId == existing().senderId
+        && incoming().receiverId == existing().receiverId
+        && incoming().senderRequestId == existing().senderRequestId
+        && incoming().receiverRequestId == existing().receiverRequestId
+        && incoming().senderName == existing().senderName
+        && incoming().senderPhone == existing().senderPhone
+        && incoming().senderLocation == existing().senderLocation
+        && incoming().receiverName == existing().receiverName
+        && incoming().receiverPhone == existing().receiverPhone
+        && incoming().receiverLocation == existing().receiverLocation
+        && incoming().matchType == existing().matchType
+        && incoming().level == existing().level
+        && incoming().subject == existing().subject
+        && incoming().message == existing().message
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Receiver accepts or declines pending connection
+          (
+            existing().receiverId == request.auth.uid
+            && existing().status == 'pending'
+            && incoming().status in ['accepted', 'declined']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+          ||
+          // Action: Either party updates shared 6-step process checklist while accepted
+          (
+            existing().status == 'accepted'
+            && incoming().status == 'accepted'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['completedSteps', 'updatedAt'])
+          )
+          ||
+          // Action: Either party marks accepted transfer as completed
+          (
+            existing().status == 'accepted'
+            && incoming().status == 'completed'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'completedSteps', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isSignedIn()
+        && isValidId(connectionId)
+        && existing().senderId == request.auth.uid
+        && existing().status in ['pending', 'declined'];
     }
   }
 }

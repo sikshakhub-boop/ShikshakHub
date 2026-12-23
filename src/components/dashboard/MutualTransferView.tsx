@@ -1,27 +1,43 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeftRight,
+  Bell,
   Building2,
+  Check,
   CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  Copy,
+  Edit3,
   ExternalLink,
   Info,
   Loader2,
   LogIn,
   Mail,
   MapPin,
+  MessageSquare,
   Phone,
   Plus,
+  School,
   Search,
+  Send,
+  Sparkles,
   Trash2,
+  X,
 } from 'lucide-react';
 import { User } from '../../types';
 import { Language } from '../../data/translations';
 import { EDCU_OFFICES } from '../../data/edcuDirectoryData';
 import { PROVINCE_SUMMARIES } from '../../data/teacherTransferData';
+import {
+  getLocalGovernmentWards,
+  getLocalGovernmentsByDistrict,
+} from '../../data/nepalLocalGovernments';
 import { useFirebaseAuth } from '../../context/AuthContext';
 import { isQuotaExceededError } from '../../firebase';
 import {
+  CreateMutualTransferInput,
   MutualTransferRequest,
   RankOption,
   TeachingLevelOption,
@@ -30,7 +46,23 @@ import {
   subscribeActiveTransferRequests,
   subscribeMyTransferRequests,
   toggleMutualTransferStatus,
+  updateMutualTransferRequest,
 } from '../../services/mutualTransferService';
+import {
+  TRANSFER_PROCESS_STEPS,
+  TransferConnection,
+  TransferStepId,
+  buildConnectionId,
+  cancelTransferConnection,
+  respondToTransferConnection,
+  sendTransferConnectionRequest,
+  subscribeMyTransferConnections,
+  updateTransferConnectionSteps,
+} from '../../services/transferConnectionService';
+import {
+  computeMatchSummary,
+  getDesiredList,
+} from '../../utils/mutualTransferMatch';
 
 export type { MutualTransferRequest, TeachingLevelOption, RankOption };
 
@@ -58,12 +90,75 @@ const SUBJECT_OPTIONS = [
   'अन्य',
 ];
 
+const MAX_DESIRED_PALIKAS = 5;
+
+const GENERIC_INSTITUTIONS = new Set([
+  'सामुदायिक / संस्थागत विद्यालय',
+  'सामुदायिक / संस्थागत विद्यालय (नेपाल)',
+  'विद्यालय / कलेज (नेपाल)',
+  'नेपाल शिक्षा मञ्च (Nepal Education)',
+]);
+
+function resolveDistrictFromProfile(rawDistrict?: string): { provinceNo: number; districtNp: string } {
+  if (!rawDistrict) return { provinceNo: 3, districtNp: 'काठमाडौँ' };
+  const cleaned = rawDistrict.split('(')[0].trim().toLowerCase();
+  const matched = EDCU_OFFICES.find(
+    (o) =>
+      o.districtNp === rawDistrict.trim() ||
+      o.districtEn.toLowerCase() === cleaned ||
+      o.districtEn.toLowerCase() === rawDistrict.trim().toLowerCase()
+  );
+  if (matched) return { provinceNo: matched.provinceNo, districtNp: matched.districtNp };
+  return { provinceNo: 3, districtNp: 'काठमाडौँ' };
+}
+
+function resolveLevelFromProfile(raw?: string): TeachingLevelOption {
+  if (!raw) return 'निम्न माध्यमिक तह';
+  if (raw.includes('प्राथमिक')) return 'प्राथमिक तह';
+  if (raw.includes('निम्न') || raw.includes('आधारभूत')) return 'निम्न माध्यमिक तह';
+  if (raw.includes('माध्यमिक')) return 'माध्यमिक तह';
+  return 'निम्न माध्यमिक तह';
+}
+
+function resolveSubjectFromProfile(subjects?: string[]): string {
+  const first = subjects?.[0]?.trim() || '';
+  if (!first) return 'नेपाली';
+  const exact = SUBJECT_OPTIONS.find((s) => s === first);
+  if (exact) return exact;
+  if (first.includes('गणित')) return 'गणित';
+  if (first.includes('विज्ञान')) return 'विज्ञान';
+  if (first.includes('अंग्रेजी') || first.toLowerCase().includes('eng')) return 'अंग्रेजी';
+  if (first.includes('नेपाली')) return 'नेपाली';
+  if (first.includes('सामाजिक')) return 'सामाजिक अध्ययन';
+  if (first.includes('लेखा') || first.includes('अर्थ')) return 'लेखा / अर्थशास्त्र';
+  if (first.includes('कम्प्युटर') || first.toLowerCase().includes('ict')) return 'कम्प्युटर / सूचना प्रविधि';
+  return 'नेपाली';
+}
+
+function findEdcuByLocation(locationSummary: string) {
+  const district = locationSummary.split('—')[0].trim();
+  return EDCU_OFFICES.find((o) => o.districtNp === district) || null;
+}
+
+type TransferSubTab = 'browse' | 'matches' | 'process' | 'my' | 'create';
+
+interface MutualTransferSharedData {
+  activeRequests: MutualTransferRequest[];
+  myRequests: MutualTransferRequest[];
+  connections: TransferConnection[];
+  loadingList: boolean;
+  syncError: string | null;
+}
+
 interface MutualTransferViewProps {
   currentUser: User;
   language: Language;
   onOpenTransferGuide: () => void;
   onOpenLogin?: () => void;
   onToast?: (msg: string) => void;
+  onAlertCountChange?: (count: number) => void;
+  subTabIntent?: { tab: TransferSubTab; nonce: number } | null;
+  sharedData?: MutualTransferSharedData;
 }
 
 export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
@@ -72,73 +167,131 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
   onOpenTransferGuide,
   onOpenLogin,
   onToast,
+  onAlertCountChange,
+  subTabIntent,
+  sharedData,
 }) => {
   const { firebaseUser, authReady } = useFirebaseAuth();
   const uid = firebaseUser?.uid || null;
 
-  const [activeRequests, setActiveRequests] = useState<MutualTransferRequest[]>([]);
-  const [myRequests, setMyRequests] = useState<MutualTransferRequest[]>([]);
-  const [loadingList, setLoadingList] = useState(false);
-  const [syncError, setSyncError] = useState<string | null>(null);
+  const profileDefaults = useMemo(() => {
+    const loc = resolveDistrictFromProfile(currentUser.district);
+    const school =
+      currentUser.institution && !GENERIC_INSTITUTIONS.has(currentUser.institution.trim())
+        ? currentUser.institution.trim()
+        : '';
+    return {
+      teacherName: currentUser.name || '',
+      phone: currentUser.phone || '',
+      level: resolveLevelFromProfile(currentUser.teachingLevel),
+      subject: resolveSubjectFromProfile(currentUser.subjects),
+      currentProvinceNo: loc.provinceNo,
+      currentDistrict: loc.districtNp,
+      currentSchoolName: school,
+      hasProfileData: Boolean(currentUser.name || currentUser.phone || school || currentUser.district),
+    };
+  }, [currentUser]);
+
+  const [localActiveRequests, setLocalActiveRequests] = useState<MutualTransferRequest[]>([]);
+  const [localMyRequests, setLocalMyRequests] = useState<MutualTransferRequest[]>([]);
+  const [localConnections, setLocalConnections] = useState<TransferConnection[]>([]);
+  const [localLoadingList, setLocalLoadingList] = useState(false);
+  const [localSyncError, setLocalSyncError] = useState<string | null>(null);
+
+  const activeRequests = sharedData ? sharedData.activeRequests : localActiveRequests;
+  const myRequests = sharedData ? sharedData.myRequests : localMyRequests;
+  const connections = sharedData ? sharedData.connections : localConnections;
+  const loadingList = sharedData ? sharedData.loadingList : localLoadingList;
+  const syncError = sharedData ? sharedData.syncError : localSyncError;
+
   const [isSaving, setIsSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [activeSubTab, setActiveSubTab] = useState<'browse' | 'my' | 'create'>('browse');
+  const [busyConnId, setBusyConnId] = useState<string | null>(null);
+  const [copiedPhoneId, setCopiedPhoneId] = useState<string | null>(null);
+  const [activeSubTab, setActiveSubTab] = useState<TransferSubTab>(
+    subTabIntent?.tab || 'browse'
+  );
+  const [editingRequest, setEditingRequest] = useState<MutualTransferRequest | null>(null);
+
+  // Honor explicit deep-link jumps from Dashboard Bell Notifications
+  useEffect(() => {
+    if (subTabIntent?.tab) {
+      setActiveSubTab(subTabIntent.tab);
+    }
+  }, [subTabIntent?.nonce, subTabIntent?.tab]);
+
+  // Connection composer & confirmation states
+  const [composingConnKey, setComposingConnKey] = useState<string | null>(null);
+  const [connMessageDraft, setConnMessageDraft] = useState('');
+  const [confirmCompleteId, setConfirmCompleteId] = useState<string | null>(null);
+  const [dismissedAlertKey, setDismissedAlertKey] = useState<string | null>(null);
+  const prevIncomingIdsRef = useRef<Set<string> | null>(null);
 
   // Browse filters
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCurrentDistrict, setFilterCurrentDistrict] = useState('');
+  const [filterCurrentPalika, setFilterCurrentPalika] = useState('');
   const [filterDesiredDistrict, setFilterDesiredDistrict] = useState('');
-  const [filterLevel, setFilterLevel] = useState<string>('');
+  const [filterDesiredPalika, setFilterDesiredPalika] = useState('');
+  const [filterLevel, setFilterLevel] = useState('');
+  const [filterRank, setFilterRank] = useState('');
+  const [filterSubject, setFilterSubject] = useState('');
 
-  // Form state
-  const [teacherName, setTeacherName] = useState(currentUser.name || '');
-  const [phone, setPhone] = useState(currentUser.phone || '');
-  const [level, setLevel] = useState<TeachingLevelOption>('निम्न माध्यमिक तह');
+  // Form state (auto-filled from user profile, editable manually)
+  const [teacherName, setTeacherName] = useState(profileDefaults.teacherName);
+  const [phone, setPhone] = useState(profileDefaults.phone);
+  const [level, setLevel] = useState<TeachingLevelOption>(profileDefaults.level);
   const [rank, setRank] = useState<RankOption>('तृतीय श्रेणी');
-  const [subject, setSubject] = useState('नेपाली');
-  const [currentProvinceNo, setCurrentProvinceNo] = useState<number>(3);
-  const [currentDistrict, setCurrentDistrict] = useState('काठमाडौँ');
+  const [subject, setSubject] = useState(profileDefaults.subject);
+  const [currentProvinceNo, setCurrentProvinceNo] = useState<number>(profileDefaults.currentProvinceNo);
+  const [currentDistrict, setCurrentDistrict] = useState(profileDefaults.currentDistrict);
   const [currentLocalBody, setCurrentLocalBody] = useState('');
+  const [currentWardNo, setCurrentWardNo] = useState('');
+  const [currentSchoolName, setCurrentSchoolName] = useState(profileDefaults.currentSchoolName);
   const [desiredProvinceNo, setDesiredProvinceNo] = useState<number>(3);
-  const [desiredDistrict, setDesiredDistrict] = useState('चितवन');
-  const [desiredLocalBody, setDesiredLocalBody] = useState('');
+  const [desiredDistrict, setDesiredDistrict] = useState(
+    profileDefaults.currentDistrict === 'चितवन' ? 'काठमाडौँ' : 'चितवन'
+  );
+  const [desiredLocalBodies, setDesiredLocalBodies] = useState<string[]>([]);
+  const [desiredWardNo, setDesiredWardNo] = useState('');
+  const [desiredSchoolName, setDesiredSchoolName] = useState('');
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  const [palikaResetNote, setPalikaResetNote] = useState<string | null>(null);
 
+  // Fallback standalone Firestore subscriptions (skipped when Dashboard provides sharedData)
   useEffect(() => {
-    if (currentUser.name && !teacherName) {
-      setTeacherName(currentUser.name);
-    }
-  }, [currentUser.name, teacherName]);
+    if (sharedData) return;
 
-  useEffect(() => {
     if (!authReady || !uid) {
-      setActiveRequests([]);
-      setMyRequests([]);
-      setLoadingList(false);
-      setSyncError(null);
+      setLocalActiveRequests([]);
+      setLocalMyRequests([]);
+      setLocalConnections([]);
+      setLocalLoadingList(false);
+      setLocalSyncError(null);
+      prevIncomingIdsRef.current = null;
       return;
     }
 
-    setLoadingList(true);
-    setSyncError(null);
+    setLocalLoadingList(true);
+    setLocalSyncError(null);
 
     let activeLoaded = false;
     let mineLoaded = false;
     const markReady = () => {
-      if (activeLoaded && mineLoaded) setLoadingList(false);
+      if (activeLoaded && mineLoaded) setLocalLoadingList(false);
     };
 
     const handleSubError = (err: unknown) => {
-      setLoadingList(false);
+      setLocalLoadingList(false);
       if (isQuotaExceededError(err)) {
-        setSyncError(
+        setLocalSyncError(
           language === 'np'
             ? 'आजको Firestore डेटाबेस कोटा सकिएको छ। कृपया भोलि पुनः प्रयास गर्नुहोस्।'
             : 'Daily Firestore quota exceeded. Please try again tomorrow.'
         );
       } else {
-        setSyncError(
+        setLocalSyncError(
           language === 'np'
             ? 'डेटाबेसबाट पारस्परिक सरुवा अनुरोध लोड गर्न सकिएन।'
             : 'Could not load mutual transfer requests from Firestore.'
@@ -148,7 +301,7 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
 
     const unsubActive = subscribeActiveTransferRequests(
       (items) => {
-        setActiveRequests(items);
+        setLocalActiveRequests(items);
         activeLoaded = true;
         markReady();
       },
@@ -158,19 +311,50 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
     const unsubMine = subscribeMyTransferRequests(
       uid,
       (items) => {
-        setMyRequests(items);
+        setLocalMyRequests(items);
         mineLoaded = true;
         markReady();
       },
       handleSubError
     );
 
+    const unsubConnections = subscribeMyTransferConnections(
+      uid,
+      (items) => {
+        setLocalConnections(items);
+        const incomingIds = new Set(
+          items.filter((c) => c.status === 'pending' && c.receiverId === uid).map((c) => c.id)
+        );
+        if (prevIncomingIdsRef.current !== null) {
+          let hasNew = false;
+          incomingIds.forEach((id) => {
+            if (!prevIncomingIdsRef.current?.has(id)) hasNew = true;
+          });
+          if (hasNew) {
+            onToast?.(
+              language === 'np'
+                ? 'नयाँ पारस्परिक सरुवा सम्पर्क प्रस्ताव प्राप्त भयो!'
+                : 'New mutual transfer connection request received!'
+            );
+          }
+        }
+        prevIncomingIdsRef.current = incomingIds;
+      },
+      (err) => {
+        if (isQuotaExceededError(err)) {
+          handleSubError(err);
+        }
+      }
+    );
+
     return () => {
       unsubActive();
       unsubMine();
+      unsubConnections();
     };
-  }, [authReady, uid, language]);
+  }, [sharedData, authReady, uid, language, onToast]);
 
+  // District & local government options
   const currentProvinceDistricts = useMemo(
     () => EDCU_OFFICES.filter((o) => o.provinceNo === currentProvinceNo),
     [currentProvinceNo]
@@ -181,58 +365,272 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
     [desiredProvinceNo]
   );
 
+  const currentPalikaOptions = useMemo(
+    () => getLocalGovernmentsByDistrict(currentDistrict),
+    [currentDistrict]
+  );
+
+  const desiredPalikaOptions = useMemo(
+    () => getLocalGovernmentsByDistrict(desiredDistrict),
+    [desiredDistrict]
+  );
+
+  const availableDesiredPalikas = useMemo(
+    () => desiredPalikaOptions.filter((p) => !desiredLocalBodies.includes(p.nameNp)),
+    [desiredPalikaOptions, desiredLocalBodies]
+  );
+
+  const currentWardMax = useMemo(() => {
+    if (!currentLocalBody) return 0;
+    return getLocalGovernmentWards(currentDistrict, currentLocalBody);
+  }, [currentDistrict, currentLocalBody]);
+
+  const desiredWardMax = useMemo(() => {
+    if (desiredLocalBodies.length === 0) return 0;
+    return desiredLocalBodies.reduce((max, name) => {
+      const count = getLocalGovernmentWards(desiredDistrict, name);
+      return count > max ? count : max;
+    }, 0);
+  }, [desiredDistrict, desiredLocalBodies]);
+
+  const filterCurrentPalikaOptions = useMemo(
+    () => (filterCurrentDistrict ? getLocalGovernmentsByDistrict(filterCurrentDistrict) : []),
+    [filterCurrentDistrict]
+  );
+
+  const filterDesiredPalikaOptions = useMemo(
+    () => (filterDesiredDistrict ? getLocalGovernmentsByDistrict(filterDesiredDistrict) : []),
+    [filterDesiredDistrict]
+  );
+
   const selectedDesiredEdcu = useMemo(
     () => EDCU_OFFICES.find((o) => o.districtNp === desiredDistrict) || null,
     [desiredDistrict]
   );
 
-  // Reciprocal pair check strictly on real Firestore active requests (zero fabricated data)
-  const reciprocalMatchIds = useMemo(() => {
-    const matched = new Set<string>();
-    for (let i = 0; i < activeRequests.length; i += 1) {
-      for (let j = i + 1; j < activeRequests.length; j += 1) {
-        const a = activeRequests[i];
-        const b = activeRequests[j];
-        if (
-          a.currentDistrict === b.desiredDistrict &&
-          a.desiredDistrict === b.currentDistrict &&
-          a.level === b.level &&
-          a.subject === b.subject
-        ) {
-          matched.add(a.id);
-          matched.add(b.id);
-        }
+  // Unified cross-account reciprocal match summary
+  const matchSummary = useMemo(
+    () => computeMatchSummary(uid, activeRequests, myRequests),
+    [uid, activeRequests, myRequests]
+  );
+
+  const matchBadgeById = matchSummary.matchBadgeById;
+  const myMatches = {
+    exact: matchSummary.exactMatches,
+    district: matchSummary.districtMatches,
+  };
+  const totalExactGlobal = matchSummary.totalExactGlobal;
+  const totalDistrictGlobal = matchSummary.totalDistrictGlobal;
+  const selfTestMatchCount = matchSummary.selfTestMatchCount;
+
+  const myMatchByCandidateId = useMemo(() => {
+    const map = new Map<string, { kind: 'exact' | 'district'; myReq: MutualTransferRequest }>();
+    for (const pair of matchSummary.exactMatches) {
+      map.set(pair.candidate.id, { kind: 'exact', myReq: pair.myReq });
+    }
+    for (const pair of matchSummary.districtMatches) {
+      if (!map.has(pair.candidate.id)) {
+        map.set(pair.candidate.id, { kind: 'district', myReq: pair.myReq });
       }
     }
-    return matched;
-  }, [activeRequests]);
+    return map;
+  }, [matchSummary.exactMatches, matchSummary.districtMatches]);
+
+  const connectionById = useMemo(() => {
+    const map = new Map<string, TransferConnection>();
+    for (const c of connections) map.set(c.id, c);
+    return map;
+  }, [connections]);
+
+  const incomingPending = useMemo(
+    () => (uid ? connections.filter((c) => c.status === 'pending' && c.receiverId === uid) : []),
+    [connections, uid]
+  );
+
+  const sentPending = useMemo(
+    () => (uid ? connections.filter((c) => c.status === 'pending' && c.senderId === uid) : []),
+    [connections, uid]
+  );
+
+  const acceptedConnections = useMemo(
+    () => connections.filter((c) => c.status === 'accepted'),
+    [connections]
+  );
+
+  const historyConnections = useMemo(
+    () => connections.filter((c) => c.status === 'completed' || c.status === 'declined'),
+    [connections]
+  );
+
+  const myMatchTotal = myMatches.exact.length + myMatches.district.length;
+  const activeProcessCount = incomingPending.length + acceptedConnections.length;
+  const totalAlertCount = incomingPending.length + myMatchTotal;
+
+  useEffect(() => {
+    onAlertCountChange?.(uid ? totalAlertCount : 0);
+  }, [uid, totalAlertCount, onAlertCountChange]);
 
   const filteredRequests = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return activeRequests.filter((req) => {
       if (filterCurrentDistrict && req.currentDistrict !== filterCurrentDistrict) return false;
+      if (filterCurrentPalika && req.currentLocalBody !== filterCurrentPalika) return false;
       if (filterDesiredDistrict && req.desiredDistrict !== filterDesiredDistrict) return false;
+      if (filterDesiredPalika && !getDesiredList(req).includes(filterDesiredPalika)) return false;
       if (filterLevel && req.level !== filterLevel) return false;
+      if (filterRank && req.rank !== filterRank) return false;
+      if (filterSubject && req.subject !== filterSubject) return false;
       if (q) {
-        const hay = `${req.teacherName} ${req.currentDistrict} ${req.desiredDistrict} ${req.subject} ${req.level} ${req.currentLocalBody} ${req.desiredLocalBody}`.toLowerCase();
+        const palikas = getDesiredList(req).join(' ');
+        const hay = `${req.teacherName} ${req.currentDistrict} ${req.desiredDistrict} ${req.subject} ${req.level} ${req.rank} ${req.currentLocalBody} ${req.currentSchoolName} ${palikas} ${req.desiredSchoolName}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [activeRequests, searchQuery, filterCurrentDistrict, filterDesiredDistrict, filterLevel]);
-
-  const activeCount = activeRequests.length;
+  }, [
+    activeRequests,
+    searchQuery,
+    filterCurrentDistrict,
+    filterCurrentPalika,
+    filterDesiredDistrict,
+    filterDesiredPalika,
+    filterLevel,
+    filterRank,
+    filterSubject,
+  ]);
 
   const handleCurrentProvinceChange = (provNo: number) => {
     setCurrentProvinceNo(provNo);
     const first = EDCU_OFFICES.find((o) => o.provinceNo === provNo);
-    if (first) setCurrentDistrict(first.districtNp);
+    if (first) {
+      setCurrentDistrict(first.districtNp);
+      setCurrentLocalBody('');
+      setCurrentWardNo('');
+    }
+  };
+
+  const handleCurrentDistrictChange = (distNp: string) => {
+    setCurrentDistrict(distNp);
+    setCurrentLocalBody('');
+    setCurrentWardNo('');
   };
 
   const handleDesiredProvinceChange = (provNo: number) => {
     setDesiredProvinceNo(provNo);
     const first = EDCU_OFFICES.find((o) => o.provinceNo === provNo);
-    if (first) setDesiredDistrict(first.districtNp);
+    if (first) {
+      if (desiredLocalBodies.length > 0) {
+        setPalikaResetNote(
+          language === 'np'
+            ? 'जिल्ला परिवर्तन भएकोले अघिल्लो छानिएको स्थानीय तह सूची खाली गरिएको छ।'
+            : 'Selected local governments were cleared because the desired district changed.'
+        );
+      }
+      setDesiredDistrict(first.districtNp);
+      setDesiredLocalBodies([]);
+      setDesiredWardNo('');
+    }
+  };
+
+  const handleDesiredDistrictChange = (distNp: string) => {
+    if (desiredLocalBodies.length > 0 && distNp !== desiredDistrict) {
+      setPalikaResetNote(
+        language === 'np'
+          ? 'सबै ५ स्थानीय तह एउटै जिल्लाभित्र हुनुपर्ने भएकोले सूची खाली गरिएको छ।'
+          : 'All 5 desired local governments must be within one district, so the list was cleared.'
+      );
+    }
+    setDesiredDistrict(distNp);
+    setDesiredLocalBodies([]);
+    setDesiredWardNo('');
+  };
+
+  const handleAddDesiredPalika = (palikaName: string) => {
+    if (!palikaName) return;
+    setPalikaResetNote(null);
+    if (desiredLocalBodies.includes(palikaName)) return;
+    if (desiredLocalBodies.length >= MAX_DESIRED_PALIKAS) {
+      setFormError(
+        language === 'np'
+          ? `अधिकतम ${MAX_DESIRED_PALIKAS} वटा मात्र स्थानीय तह छान्न सकिन्छ।`
+          : `You can select up to ${MAX_DESIRED_PALIKAS} local governments.`
+      );
+      return;
+    }
+    setDesiredLocalBodies((prev) => [...prev, palikaName]);
+    setFormError(null);
+  };
+
+  const handleRemoveDesiredPalika = (palikaName: string) => {
+    setDesiredLocalBodies((prev) => prev.filter((item) => item !== palikaName));
+  };
+
+  const resetFormToProfile = () => {
+    setEditingRequest(null);
+    setTeacherName(profileDefaults.teacherName);
+    setPhone(profileDefaults.phone);
+    setLevel(profileDefaults.level);
+    setRank('तृतीय श्रेणी');
+    setSubject(profileDefaults.subject);
+    setCurrentProvinceNo(profileDefaults.currentProvinceNo);
+    setCurrentDistrict(profileDefaults.currentDistrict);
+    setCurrentLocalBody('');
+    setCurrentWardNo('');
+    setCurrentSchoolName(profileDefaults.currentSchoolName);
+    setDesiredProvinceNo(3);
+    setDesiredDistrict(profileDefaults.currentDistrict === 'चितवन' ? 'काठमाडौँ' : 'चितवन');
+    setDesiredLocalBodies([]);
+    setDesiredWardNo('');
+    setDesiredSchoolName('');
+    setNotes('');
+    setFormError(null);
+    setPalikaResetNote(null);
+  };
+
+  const handleStartCreate = () => {
+    resetFormToProfile();
+    setActiveSubTab('create');
+  };
+
+  const handleStartEdit = (req: MutualTransferRequest) => {
+    setEditingRequest(req);
+    setTeacherName(req.teacherName);
+    setPhone(req.phone);
+    setLevel(req.level);
+    setRank(req.rank);
+    setSubject(req.subject);
+    setCurrentProvinceNo(req.currentProvinceNo);
+    setCurrentDistrict(req.currentDistrict);
+    setCurrentLocalBody(req.currentLocalBody);
+    setCurrentWardNo(req.currentWardNo || '');
+    setCurrentSchoolName(req.currentSchoolName || '');
+    setDesiredProvinceNo(req.desiredProvinceNo);
+    setDesiredDistrict(req.desiredDistrict);
+    setDesiredLocalBodies(getDesiredList(req));
+    setDesiredWardNo(req.desiredWardNo || '');
+    setDesiredSchoolName(req.desiredSchoolName || '');
+    setNotes(req.notes || '');
+    setFormError(null);
+    setPalikaResetNote(null);
+    setActiveSubTab('create');
+  };
+
+  const handleApplyMyPreferencesFilter = () => {
+    const firstActive = myRequests.find((r) => r.status === 'active') || myRequests[0];
+    if (!firstActive) return;
+    setFilterCurrentDistrict(firstActive.desiredDistrict);
+    setFilterCurrentPalika('');
+    setFilterDesiredDistrict(firstActive.currentDistrict);
+    setFilterDesiredPalika(firstActive.currentLocalBody || '');
+    setFilterLevel(firstActive.level);
+    setFilterSubject(firstActive.subject);
+    setFilterRank('');
+    setActiveSubTab('browse');
+    onToast?.(
+      language === 'np'
+        ? 'तपाईंको अनुरोधअनुसार फिल्टर लागू गरियो।'
+        : 'Filters applied from your transfer preference.'
+    );
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -243,7 +641,7 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
       setFormError(
         language === 'np'
           ? 'अनुरोध सुरक्षित गर्न कृपया Google वा Facebook बाट लगइन गर्नुहोस्।'
-          : 'Please sign in with Google or Facebook to save your request to Firestore.'
+          : 'Please sign in with Google or Facebook to save your request.'
       );
       return;
     }
@@ -252,11 +650,31 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
       setFormError(language === 'np' ? 'कृपया शिक्षकको नाम प्रविष्ट गर्नुहोस्।' : 'Please enter your name.');
       return;
     }
-    if (currentDistrict === desiredDistrict && currentLocalBody.trim() === desiredLocalBody.trim()) {
+    if (!currentLocalBody.trim()) {
       setFormError(
         language === 'np'
-          ? 'हाल कार्यरत र जान चाहेको स्थान फरक हुनुपर्छ।'
-          : 'Current and desired locations must be different.'
+          ? 'कृपया हाल कार्यरत स्थानीय तह छनोट गर्नुहोस्।'
+          : 'Please select your current local government.'
+      );
+      return;
+    }
+    if (desiredLocalBodies.length === 0) {
+      setFormError(
+        language === 'np'
+          ? 'कृपया जान चाहेको कम्तीमा १ स्थानीय तह छनोट गर्नुहोस् (अधिकतम ५)।'
+          : 'Please select at least 1 desired local government (max 5).'
+      );
+      return;
+    }
+    if (
+      currentDistrict === desiredDistrict &&
+      desiredLocalBodies.length === 1 &&
+      desiredLocalBodies[0] === currentLocalBody
+    ) {
+      setFormError(
+        language === 'np'
+          ? 'हाल कार्यरत र जान चाहेको स्थानीय तह फरक हुनुपर्छ।'
+          : 'Current and desired local governments must be different.'
       );
       return;
     }
@@ -269,31 +687,44 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
       return;
     }
 
+    const input: CreateMutualTransferInput = {
+      teacherName: teacherName.trim(),
+      phone: phone.trim(),
+      level,
+      rank,
+      subject,
+      currentProvinceNo,
+      currentDistrict,
+      currentLocalBody: currentLocalBody.trim(),
+      currentWardNo: currentWardNo.trim(),
+      currentSchoolName: currentSchoolName.trim(),
+      desiredProvinceNo,
+      desiredDistrict,
+      desiredLocalBodies,
+      desiredWardNo: desiredWardNo.trim(),
+      desiredSchoolName: desiredSchoolName.trim(),
+      notes: notes.trim(),
+    };
+
     setIsSaving(true);
     try {
-      await createMutualTransferRequest(uid, {
-        teacherName: teacherName.trim(),
-        phone: phone.trim(),
-        level,
-        rank,
-        subject,
-        currentProvinceNo,
-        currentDistrict,
-        currentLocalBody: currentLocalBody.trim(),
-        desiredProvinceNo,
-        desiredDistrict,
-        desiredLocalBody: desiredLocalBody.trim(),
-        notes: notes.trim(),
-      });
-      setNotes('');
-      setCurrentLocalBody('');
-      setDesiredLocalBody('');
+      if (editingRequest) {
+        await updateMutualTransferRequest(editingRequest.id, editingRequest.status, input);
+        onToast?.(
+          language === 'np'
+            ? 'तपाईंको पारस्परिक सरुवा अनुरोध सफलतापूर्वक अद्यावधिक गरियो।'
+            : 'Your mutual transfer request has been updated.'
+        );
+      } else {
+        await createMutualTransferRequest(uid, input);
+        onToast?.(
+          language === 'np'
+            ? 'तपाईंको पारस्परिक सरुवा अनुरोध सुरक्षित रूपमा डेटाबेसमा दर्ता गरियो।'
+            : 'Your mutual transfer request has been saved to Firestore.'
+        );
+      }
+      resetFormToProfile();
       setActiveSubTab('my');
-      onToast?.(
-        language === 'np'
-          ? 'तपाईंको पारस्परिक सरुवा अनुरोध सुरक्षित रूपमा डेटाबेसमा दर्ता गरियो।'
-          : 'Your mutual transfer request has been saved to Firestore.'
-      );
     } catch (error) {
       setFormError(
         isQuotaExceededError(error)
@@ -329,6 +760,7 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
     setBusyId(id);
     try {
       await deleteMutualTransferRequest(id);
+      if (editingRequest?.id === id) resetFormToProfile();
       onToast?.(language === 'np' ? 'अनुरोध हटाइयो।' : 'Request removed.');
     } catch {
       onToast?.(language === 'np' ? 'अनुरोध हटाउन सकिएन।' : 'Could not delete request.');
@@ -337,11 +769,465 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
     }
   };
 
+  const handleCopyPhone = async (id: string, phoneVal: string) => {
+    try {
+      await navigator.clipboard.writeText(phoneVal);
+      setCopiedPhoneId(id);
+      onToast?.(language === 'np' ? 'फोन नम्बर कपी गरियो।' : 'Phone number copied.');
+      window.setTimeout(() => setCopiedPhoneId((prev) => (prev === id ? null : prev)), 1800);
+    } catch {
+      onToast?.(phoneVal);
+    }
+  };
+
+  const handleSendConnection = async (
+    myReq: MutualTransferRequest,
+    partnerReq: MutualTransferRequest,
+    matchType: 'exact' | 'district'
+  ) => {
+    const key = buildConnectionId(myReq.id, partnerReq.id);
+    setBusyConnId(key);
+    try {
+      await sendTransferConnectionRequest({
+        myRequest: myReq,
+        partnerRequest: partnerReq,
+        matchType,
+        message: connMessageDraft,
+      });
+      setComposingConnKey(null);
+      setConnMessageDraft('');
+      onToast?.(
+        language === 'np'
+          ? 'सम्पर्क प्रस्ताव पठाइयो। स्वीकार हुनासाथ ६-चरण प्रक्रिया ट्र्याकर खुल्नेछ।'
+          : 'Connection request sent! Once accepted, the shared 6-step tracker unlocks.'
+      );
+    } catch (error) {
+      onToast?.(
+        isQuotaExceededError(error)
+          ? language === 'np' ? 'आजको डेटाबेस कोटा सकिएको छ।' : 'Daily Firestore quota exceeded.'
+          : language === 'np' ? 'प्रस्ताव पठाउन सकिएन। कृपया पुनः प्रयास गर्नुहोस्।' : 'Could not send connection request.'
+      );
+    } finally {
+      setBusyConnId(null);
+    }
+  };
+
+  const handleRespondConnection = async (connId: string, decision: 'accepted' | 'declined') => {
+    setBusyConnId(connId);
+    try {
+      await respondToTransferConnection(connId, decision);
+      onToast?.(
+        decision === 'accepted'
+          ? language === 'np'
+            ? 'प्रस्ताव स्वीकार भयो! अब ६-चरण प्रक्रिया ट्र्याकरबाट अघि बढ्नुहोस्।'
+            : 'Request accepted! Continue in the shared 6-step process tracker.'
+          : language === 'np' ? 'प्रस्ताव अस्वीकार गरियो।' : 'Request declined.'
+      );
+      if (decision === 'accepted') setActiveSubTab('process');
+    } catch (error) {
+      onToast?.(
+        isQuotaExceededError(error)
+          ? language === 'np' ? 'आजको डेटाबेस कोटा सकिएको छ।' : 'Daily Firestore quota exceeded.'
+          : language === 'np' ? 'प्रस्ताव अद्यावधिक गर्न सकिएन।' : 'Could not update request.'
+      );
+    } finally {
+      setBusyConnId(null);
+    }
+  };
+
+  const handleCancelConnection = async (connId: string) => {
+    setBusyConnId(connId);
+    try {
+      await cancelTransferConnection(connId);
+      onToast?.(language === 'np' ? 'प्रस्ताव हटाइयो।' : 'Connection request removed.');
+    } catch {
+      onToast?.(language === 'np' ? 'प्रस्ताव हटाउन सकिएन।' : 'Could not remove request.');
+    } finally {
+      setBusyConnId(null);
+    }
+  };
+
+  const handleToggleProcessStep = async (conn: TransferConnection, stepId: TransferStepId) => {
+    const exists = conn.completedSteps.includes(stepId);
+    const nextSteps = exists
+      ? conn.completedSteps.filter((s) => s !== stepId)
+      : [...conn.completedSteps, stepId];
+    setBusyConnId(conn.id);
+    try {
+      await updateTransferConnectionSteps(conn.id, nextSteps, false);
+    } catch (error) {
+      onToast?.(
+        isQuotaExceededError(error)
+          ? language === 'np' ? 'आजको डेटाबेस कोटा सकिएको छ।' : 'Daily Firestore quota exceeded.'
+          : language === 'np' ? 'चरण अद्यावधिक गर्न सकिएन।' : 'Could not update step.'
+      );
+    } finally {
+      setBusyConnId(null);
+    }
+  };
+
+  const handleMarkCompleted = async (conn: TransferConnection) => {
+    setBusyConnId(conn.id);
+    try {
+      const allSteps = TRANSFER_PROCESS_STEPS.map((s) => s.id);
+      await updateTransferConnectionSteps(conn.id, allSteps, true);
+      setConfirmCompleteId(null);
+
+      // Pause my corresponding active listing automatically
+      const myReqId = conn.senderId === uid ? conn.senderRequestId : conn.receiverRequestId;
+      const myReqObj = myRequests.find((r) => r.id === myReqId && r.status === 'active');
+      if (myReqObj) {
+        try {
+          await toggleMutualTransferStatus(myReqObj.id, 'paused');
+        } catch {
+          // Non-fatal: connection is already completed
+        }
+      }
+
+      onToast?.(
+        language === 'np'
+          ? 'बधाई छ! सरुवा सम्पन्न चिन्ह लगाइयो र तपाईंको सक्रिय अनुरोध रोकियो।'
+          : 'Transfer marked completed and your active listing has been paused.'
+      );
+    } catch (error) {
+      onToast?.(
+        isQuotaExceededError(error)
+          ? language === 'np' ? 'आजको डेटाबेस कोटा सकिएको छ।' : 'Daily Firestore quota exceeded.'
+          : language === 'np' ? 'सरुवा सम्पन्न चिन्ह लगाउन सकिएन।' : 'Could not mark transfer completed.'
+      );
+    } finally {
+      setBusyConnId(null);
+    }
+  };
+
   const resetFilters = () => {
     setSearchQuery('');
     setFilterCurrentDistrict('');
+    setFilterCurrentPalika('');
     setFilterDesiredDistrict('');
+    setFilterDesiredPalika('');
     setFilterLevel('');
+    setFilterRank('');
+    setFilterSubject('');
+  };
+
+  const renderRequestCard = (
+    req: MutualTransferRequest,
+    overrideKind?: 'exact' | 'district' | null,
+    matchMyReq?: MutualTransferRequest
+  ) => {
+    const matchKind = overrideKind !== undefined ? overrideKind : matchBadgeById.get(req.id) || null;
+    const isMine = uid !== null && req.ownerId === uid;
+    const desiredList = getDesiredList(req);
+    const edcu = EDCU_OFFICES.find((o) => o.districtNp === req.desiredDistrict);
+    const connKey = matchMyReq ? buildConnectionId(matchMyReq.id, req.id) : null;
+    const conn = connKey ? connectionById.get(connKey) || null : null;
+    const isConnBusy = connKey ? busyConnId === connKey : false;
+    const isComposing = connKey !== null && composingConnKey === connKey;
+
+    return (
+      <article
+        key={matchMyReq ? `${matchMyReq.id}__${req.id}` : req.id}
+        className={`bg-white dark:bg-slate-900 rounded-2xl border p-5 space-y-4 transition-colors ${
+          matchKind === 'exact'
+            ? 'border-emerald-500 ring-1 ring-emerald-500/20'
+            : matchKind === 'district'
+            ? 'border-teal-400/80'
+            : 'border-slate-200 dark:border-slate-800'
+        }`}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white truncate">
+                {req.teacherName}
+              </h3>
+              {isMine && (
+                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                  ({language === 'np' ? 'मेरो अनुरोध' : 'You'})
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              {req.level} · {req.rank} · {req.subject}
+            </p>
+          </div>
+          {matchKind && (
+            <span
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 border ${
+                matchKind === 'exact'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-teal-50 dark:bg-teal-950/70 border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-300'
+              }`}
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>
+                {matchKind === 'exact'
+                  ? language === 'np' ? 'सटीक पालिका मिलान' : 'Exact Match'
+                  : language === 'np' ? 'जिल्ला मिलान' : 'District Match'}
+              </span>
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 text-xs sm:text-sm">
+          <div className="space-y-0.5 min-w-0">
+            <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+              {language === 'np' ? 'हालको स्थान' : 'From'}
+            </span>
+            <span className="block font-bold text-slate-900 dark:text-white">
+              {req.currentDistrict}
+            </span>
+            {req.currentLocalBody && (
+              <span className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 leading-snug">
+                {req.currentLocalBody}
+                {req.currentWardNo ? ` — वडा ${req.currentWardNo}` : ''}
+              </span>
+            )}
+            {req.currentSchoolName && (
+              <span className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 pt-0.5">
+                <School className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span className="truncate">{req.currentSchoolName}</span>
+              </span>
+            )}
+          </div>
+
+          <ArrowLeftRight
+            className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-4"
+            aria-hidden="true"
+          />
+
+          <div className="space-y-1 min-w-0">
+            <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+              {language === 'np' ? 'जान चाहेको' : 'To'}
+            </span>
+            <span className="block font-bold text-emerald-700 dark:text-emerald-400">
+              {req.desiredDistrict}
+            </span>
+            {desiredList.length > 0 && (
+              <ul className="space-y-0.5">
+                {desiredList.map((name, idx) => (
+                  <li
+                    key={name}
+                    className="text-[11px] font-medium text-slate-700 dark:text-slate-300 leading-snug"
+                  >
+                    {idx + 1}. {name}
+                    {idx === 0 && req.desiredWardNo ? ` — वडा ${req.desiredWardNo}` : ''}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {req.desiredSchoolName && (
+              <span className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 pt-0.5">
+                <School className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span className="truncate">{req.desiredSchoolName}</span>
+              </span>
+            )}
+          </div>
+        </div>
+
+        {req.notes && (
+          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            {req.notes}
+          </p>
+        )}
+
+        <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>{req.createdAt}</span>
+            {edcu && matchKind && (
+              <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-400">
+                <Building2 className="w-3 h-3" aria-hidden="true" />
+                <span>EDCU {edcu.districtNp}: {edcu.phone}</span>
+              </span>
+            )}
+          </div>
+
+          {req.phone && (
+            <div className="flex items-center gap-1.5">
+              <a
+                href={`tel:${req.phone.replace(/\s+/g, '')}`}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 tabular-nums"
+              >
+                <Phone className="w-3 h-3" aria-hidden="true" />
+                <span>{req.phone}</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => handleCopyPhone(req.id, req.phone)}
+                aria-label={language === 'np' ? 'नम्बर कपी गर्नुहोस्' : 'Copy phone number'}
+                className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+              >
+                {copiedPhoneId === req.id ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Two-Party Connection Handshake Strip (only inside My Matches tab) */}
+        {matchMyReq && connKey && (matchKind === 'exact' || matchKind === 'district') && (
+          <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+            {!conn && !isComposing && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {language === 'np'
+                    ? 'आधिकारिक प्रक्रिया सँगै ट्र्याक गर्न प्रस्ताव पठाउनुहोस्'
+                    : 'Send a request to coordinate the official 6-step process together'}
+                </span>
+                <button
+                  type="button"
+                  disabled={isConnBusy}
+                  onClick={() => {
+                    setComposingConnKey(connKey);
+                    setConnMessageDraft('');
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs disabled:opacity-60 cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{language === 'np' ? 'सम्पर्क प्रस्ताव पठाउनुहोस्' : 'Connect'}</span>
+                </button>
+              </div>
+            )}
+
+            {!conn && isComposing && (
+              <div className="space-y-2 p-3 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-900/60">
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-semibold text-emerald-900 dark:text-emerald-200">
+                    {language === 'np' ? 'छोटो सन्देश (ऐच्छिक)' : 'Short note (optional)'}
+                  </span>
+                  <textarea
+                    rows={2}
+                    maxLength={400}
+                    value={connMessageDraft}
+                    onChange={(e) => setConnMessageDraft(e.target.value)}
+                    placeholder={
+                      language === 'np'
+                        ? 'जस्तै: म पारस्परिक सरुवाका लागि इच्छुक छु, कृपया कुरा गरौं।'
+                        : 'e.g. I am interested in a mutual transfer. Let us coordinate.'
+                    }
+                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </label>
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setComposingConnKey(null);
+                      setConnMessageDraft('');
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
+                  >
+                    {language === 'np' ? 'रद्द' : 'Cancel'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isConnBusy}
+                    onClick={() => handleSendConnection(matchMyReq, req, matchKind)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-60 cursor-pointer"
+                  >
+                    {isConnBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Send className="w-3.5 h-3.5" aria-hidden="true" />}
+                    <span>{language === 'np' ? 'पठाउनुहोस्' : 'Send'}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {conn && conn.status === 'pending' && conn.senderId === uid && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-400">
+                  <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{language === 'np' ? 'प्रस्ताव पठाइयो (प्रतीक्षामा)' : 'Request Sent (Pending)'}</span>
+                </span>
+                <button
+                  type="button"
+                  disabled={isConnBusy}
+                  onClick={() => handleCancelConnection(conn.id)}
+                  className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 disabled:opacity-60 cursor-pointer"
+                >
+                  {language === 'np' ? 'प्रस्ताव रद्द गर्नुहोस्' : 'Cancel Request'}
+                </button>
+              </div>
+            )}
+
+            {conn && conn.status === 'pending' && conn.receiverId === uid && (
+              <div className="space-y-2 p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+                <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
+                  {language === 'np'
+                    ? 'उहाँले तपाईंलाई पारस्परिक सरुवा प्रस्ताव पठाउनुभएको छ:'
+                    : 'This teacher sent you a connection request:'}
+                </p>
+                {conn.message && (
+                  <p className="text-xs text-amber-800 dark:text-amber-300 italic">“{conn.message}”</p>
+                )}
+                <div className="flex items-center gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    disabled={isConnBusy}
+                    onClick={() => handleRespondConnection(conn.id, 'accepted')}
+                    className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-60 cursor-pointer"
+                  >
+                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{language === 'np' ? 'स्वीकार गर्नुहोस्' : 'Accept'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isConnBusy}
+                    onClick={() => handleRespondConnection(conn.id, 'declined')}
+                    className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 disabled:opacity-60 cursor-pointer"
+                  >
+                    {language === 'np' ? 'अस्वीकार' : 'Decline'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {conn && (conn.status === 'accepted' || conn.status === 'completed') && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                  <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>
+                    {conn.status === 'completed'
+                      ? language === 'np' ? 'सरुवा सम्पन्न भयो' : 'Transfer Completed'
+                      : language === 'np'
+                      ? `जोडी स्वीकार भयो (${conn.completedSteps.length}/6 चरण)`
+                      : `Connected (${conn.completedSteps.length}/6 steps)`}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveSubTab('process')}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 cursor-pointer"
+                >
+                  <span>{language === 'np' ? 'प्रक्रिया ट्र्याकर खोल्नुहोस् →' : 'Open Tracker →'}</span>
+                </button>
+              </div>
+            )}
+
+            {conn && conn.status === 'declined' && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  {language === 'np' ? 'प्रस्ताव अस्वीकृत भएको' : 'Connection Declined'}
+                </span>
+                {conn.senderId === uid && (
+                  <button
+                    type="button"
+                    disabled={isConnBusy}
+                    onClick={() => handleCancelConnection(conn.id)}
+                    className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline disabled:opacity-60 cursor-pointer"
+                  >
+                    {language === 'np' ? 'हटाउनुहोस्' : 'Remove'}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </article>
+    );
   };
 
   return (
@@ -358,8 +1244,8 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
             {language === 'np'
-              ? 'आफ्नो हाल कार्यरत स्थान, जान चाहेको स्थान, तह र विषयअनुसार पारस्परिक सरुवा अनुरोध दर्ता गर्नुहोस् वा मिल्ने जोडी जाँच गर्नुहोस्।'
-              : 'Submit your transfer preferences by district, level, and subject, and check reciprocal matches.'}
+              ? 'नेपालका सबै ७७ जिल्ला र ७५३ स्थानीय तहबाट आफूलाई पायक पर्ने अधिकतम ५ स्थानीय तह छनोट गरी पारस्परिक सरुवा अनुरोध दर्ता र मिलान गर्नुहोस्।'
+              : 'Select from all 77 districts and 753 local governments (up to 5 same-district choices) to find verified reciprocal matches.'}
           </p>
         </div>
 
@@ -375,7 +1261,7 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
 
           <button
             type="button"
-            onClick={() => setActiveSubTab('create')}
+            onClick={handleStartCreate}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm shadow-emerald-600/20 transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
@@ -415,7 +1301,7 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
         </div>
       )}
 
-      {/* Sync Info Banner for Authenticated Firestore Users */}
+      {/* Sync Info Banner */}
       {uid && (
         <div className="rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60 px-4 py-3 flex items-start gap-2.5 text-xs text-emerald-900 dark:text-emerald-200 leading-relaxed">
           <Info className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
@@ -434,121 +1320,366 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
         </div>
       )}
 
-      {/* Honest Summary Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
+      {/* Real-Time In-App Match & Connection Alert Banner */}
+      {uid &&
+        (incomingPending.length > 0 || myMatchTotal > 0) &&
+        dismissedAlertKey !== `${incomingPending.length}-${myMatchTotal}` && (
+          <div
+            role="status"
+            className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+              incomingPending.length > 0
+                ? 'bg-amber-50 dark:bg-amber-950/35 border-amber-300 dark:border-amber-800'
+                : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800'
+            }`}
+          >
+            <div className="flex items-start gap-3">
+              <div
+                className={`p-2 rounded-xl shrink-0 ${
+                  incomingPending.length > 0
+                    ? 'bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300'
+                    : 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300'
+                }`}
+              >
+                <Bell className="w-4 h-4" aria-hidden="true" />
+              </div>
+              <div className="space-y-0.5 text-xs sm:text-sm">
+                <p
+                  className={`font-bold ${
+                    incomingPending.length > 0
+                      ? 'text-amber-950 dark:text-amber-100'
+                      : 'text-emerald-950 dark:text-emerald-100'
+                  }`}
+                >
+                  {incomingPending.length > 0
+                    ? language === 'np'
+                      ? `तपाईंलाई ${incomingPending.length} वटा नयाँ सम्पर्क प्रस्ताव आएको छ`
+                      : `You have ${incomingPending.length} incoming transfer request${incomingPending.length > 1 ? 's' : ''}`
+                    : language === 'np'
+                    ? `बधाई छ! तपाईंको अनुरोधसँग मिल्ने ${myMatchTotal} जोडी भेटियो`
+                    : `Match found! ${myMatchTotal} compatible transfer match${myMatchTotal > 1 ? 'es' : ''} available`}
+                </p>
+                <p
+                  className={`text-xs ${
+                    incomingPending.length > 0
+                      ? 'text-amber-800 dark:text-amber-200'
+                      : 'text-emerald-800 dark:text-emerald-200'
+                  }`}
+                >
+                  {incomingPending.length > 0
+                    ? language === 'np'
+                      ? 'स्वीकार गरेपछि दुवै शिक्षकका लागि ६-चरणको साझा सरुवा प्रक्रिया ट्र्याकर खुल्नेछ।'
+                      : 'Accepting unlocks the shared 6-step official transfer process tracker.'
+                    : language === 'np'
+                    ? `${myMatches.exact.length} सटीक पालिका मिलान र ${myMatches.district.length} जिल्ला-स्तरीय मिलान उपलब्ध छन्।`
+                    : `${myMatches.exact.length} exact palika and ${myMatches.district.length} district-level match(es) ready to contact.`}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveSubTab(incomingPending.length > 0 ? 'process' : 'matches')
+                }
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold text-white cursor-pointer ${
+                  incomingPending.length > 0
+                    ? 'bg-amber-600 hover:bg-amber-700'
+                    : 'bg-emerald-600 hover:bg-emerald-700'
+                }`}
+              >
+                {incomingPending.length > 0
+                  ? language === 'np' ? 'प्रस्ताव हेर्नुहोस्' : 'View Requests'
+                  : language === 'np' ? 'मिल्दो जोडी हेर्नुहोस्' : 'View Matches'}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setDismissedAlertKey(`${incomingPending.length}-${myMatchTotal}`)
+                }
+                aria-label={language === 'np' ? 'सूचना बन्द गर्नुहोस्' : 'Dismiss alert'}
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
+
+      {/* 4 Honest Real-Time Personal KPI Summary Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('my')}
+          className="text-left bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 rounded-xl border border-slate-200 dark:border-slate-800 p-4 transition-colors cursor-pointer"
+        >
           <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
             {language === 'np' ? 'मेरा अनुरोधहरू' : 'My Requests'}
           </p>
           <p className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">
             {myRequests.length}
           </p>
-        </div>
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
+          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+            {language === 'np'
+              ? `सक्रिय: ${myRequests.filter((r) => r.status === 'active').length}`
+              : `Active: ${myRequests.filter((r) => r.status === 'active').length}`}
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('browse')}
+          className="text-left bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 rounded-xl border border-slate-200 dark:border-slate-800 p-4 transition-colors cursor-pointer"
+        >
           <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            {language === 'np' ? 'सक्रिय सार्वजनिक अनुरोध' : 'Active Requests'}
+            {language === 'np' ? 'सक्रिय अनुरोधहरू' : 'Active Listings'}
+          </p>
+          <p className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">
+            {activeRequests.length}
+          </p>
+          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+            {language === 'np' ? 'खोजीका लागि सूची हेर्नुहोस्' : 'Browse all active listings'}
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('matches')}
+          className="text-left bg-white dark:bg-slate-900 hover:border-emerald-400 dark:hover:border-emerald-700 rounded-xl border border-emerald-200 dark:border-emerald-900/60 p-4 transition-colors cursor-pointer"
+        >
+          <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+            {language === 'np' ? 'सटीक पालिका मिलान' : 'Exact Palika Matches'}
           </p>
           <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
-            {activeCount}
+            {myMatches.exact.length}
           </p>
-        </div>
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
-          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            {language === 'np' ? 'मिल्दो पारस्परिक अनुरोध' : 'Reciprocal Matches'}
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+            {language === 'np'
+              ? `पोर्टल कुल: ${totalExactGlobal}`
+              : `Portal total: ${totalExactGlobal}`}
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('matches')}
+          className="text-left bg-white dark:bg-slate-900 hover:border-teal-400 dark:hover:border-teal-700 rounded-xl border border-teal-200 dark:border-teal-900/60 p-4 transition-colors cursor-pointer"
+        >
+          <p className="text-xs font-semibold text-teal-700 dark:text-teal-400">
+            {language === 'np' ? 'जिल्ला-स्तरीय मिलान' : 'District Matches'}
           </p>
           <p className="text-2xl font-extrabold text-teal-600 dark:text-teal-400 mt-1 tabular-nums">
-            {reciprocalMatchIds.size}
+            {myMatches.district.length}
           </p>
-        </div>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+            {language === 'np'
+              ? `पोर्टल कुल: ${totalDistrictGlobal}`
+              : `Portal total: ${totalDistrictGlobal}`}
+          </p>
+        </button>
       </div>
 
       {/* Section Sub-Tabs */}
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
         {[
-          { id: 'browse', label: language === 'np' ? 'खोजी तथा सूची' : 'Browse & Search' },
+          { id: 'browse', label: language === 'np' ? 'खोजी तथा सूची' : 'Browse & Search', badge: 0, urgent: false },
+          {
+            id: 'matches',
+            label: `${language === 'np' ? 'मिल्दो जोडी' : 'My Matches'} (${myMatchTotal})`,
+            badge: 0,
+            urgent: false,
+          },
+          {
+            id: 'process',
+            label: `${language === 'np' ? 'प्रक्रिया र समन्वय' : 'Process Tracker'} (${activeProcessCount})`,
+            badge: incomingPending.length,
+            urgent: incomingPending.length > 0,
+          },
           {
             id: 'my',
             label: `${language === 'np' ? 'मेरा अनुरोधहरू' : 'My Requests'} (${myRequests.length})`,
+            badge: 0,
+            urgent: false,
           },
-          { id: 'create', label: language === 'np' ? 'नयाँ अनुरोध दर्ता' : 'Post Request' },
+          {
+            id: 'create',
+            label: editingRequest
+              ? language === 'np' ? 'अनुरोध सम्पादन' : 'Edit Request'
+              : language === 'np' ? 'नयाँ अनुरोध दर्ता' : 'Post Request',
+            badge: 0,
+            urgent: false,
+          },
         ].map((tab) => {
           const isActive = activeSubTab === tab.id;
           return (
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActiveSubTab(tab.id as 'browse' | 'my' | 'create')}
-              className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+              onClick={() => {
+                setActiveSubTab(tab.id as 'browse' | 'matches' | 'process' | 'my' | 'create');
+              }}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
                 isActive
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-emerald-400'
               }`}
             >
-              {tab.label}
+              <span>{tab.label}</span>
+              {tab.badge > 0 && (
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
+                    isActive
+                      ? 'bg-white/25 text-white'
+                      : 'bg-amber-500 text-white'
+                  }`}
+                >
+                  {tab.badge}
+                </span>
+              )}
             </button>
           );
         })}
       </div>
 
-      {/* SUB-TAB 1: BROWSE & FILTER */}
+      {/* SUB-TAB 1: BROWSE & ENHANCED FILTERS */}
       {activeSubTab === 'browse' && (
         <div className="space-y-5">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="relative">
-              <Search
-                className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={language === 'np' ? 'नाम, विषय वा जिल्ला...' : 'Search name, subject...'}
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="relative flex-1 min-w-[220px]">
+                <Search
+                  className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={language === 'np' ? 'नाम, विद्यालय, पालिका, विषय वा जिल्ला खोज्नुहोस्...' : 'Search teacher, school, palika, subject...'}
+                  className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+
+              {myRequests.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleApplyMyPreferencesFilter}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100 dark:hover:bg-emerald-900/60 cursor-pointer shrink-0"
+                >
+                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{language === 'np' ? 'मेरो रोजाइसँग मिलाउनुहोस्' : 'Match My Preferences'}</span>
+                </button>
+              )}
             </div>
 
-            <select
-              value={filterCurrentDistrict}
-              onChange={(e) => setFilterCurrentDistrict(e.target.value)}
-              aria-label={language === 'np' ? 'हाल कार्यरत जिल्ला' : 'Current district'}
-              className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            >
-              <option value="">{language === 'np' ? 'हालको जिल्ला (सबै)' : 'Current District (All)'}</option>
-              {EDCU_OFFICES.map((o) => (
-                <option key={o.id} value={o.districtNp}>
-                  {o.districtNp} ({o.districtEn})
-                </option>
-              ))}
-            </select>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <select
+                value={filterCurrentDistrict}
+                onChange={(e) => {
+                  setFilterCurrentDistrict(e.target.value);
+                  setFilterCurrentPalika('');
+                }}
+                aria-label={language === 'np' ? 'हाल कार्यरत जिल्ला' : 'Current district'}
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              >
+                <option value="">{language === 'np' ? 'हालको जिल्ला (सबै)' : 'Current District (All)'}</option>
+                {EDCU_OFFICES.map((o) => (
+                  <option key={o.id} value={o.districtNp}>
+                    {o.districtNp} ({o.districtEn})
+                  </option>
+                ))}
+              </select>
 
-            <select
-              value={filterDesiredDistrict}
-              onChange={(e) => setFilterDesiredDistrict(e.target.value)}
-              aria-label={language === 'np' ? 'जान चाहेको जिल्ला' : 'Desired district'}
-              className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            >
-              <option value="">{language === 'np' ? 'जान चाहेको जिल्ला (सबै)' : 'Desired District (All)'}</option>
-              {EDCU_OFFICES.map((o) => (
-                <option key={o.id} value={o.districtNp}>
-                  {o.districtNp} ({o.districtEn})
-                </option>
-              ))}
-            </select>
+              <select
+                value={filterCurrentPalika}
+                onChange={(e) => setFilterCurrentPalika(e.target.value)}
+                disabled={!filterCurrentDistrict}
+                aria-label={language === 'np' ? 'हालको स्थानीय तह' : 'Current local government'}
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-50"
+              >
+                <option value="">{language === 'np' ? 'हालको स्थानीय तह (सबै)' : 'Current Local Gov (All)'}</option>
+                {filterCurrentPalikaOptions.map((p) => (
+                  <option key={p.nameNp} value={p.nameNp}>
+                    {p.nameNp}
+                  </option>
+                ))}
+              </select>
 
-            <select
-              value={filterLevel}
-              onChange={(e) => setFilterLevel(e.target.value)}
-              aria-label={language === 'np' ? 'शिक्षण तह' : 'Teaching level'}
-              className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            >
-              <option value="">{language === 'np' ? 'सबै तह' : 'All Levels'}</option>
-              {LEVEL_OPTIONS.map((lvl) => (
-                <option key={lvl} value={lvl}>
-                  {lvl}
-                </option>
-              ))}
-            </select>
+              <select
+                value={filterDesiredDistrict}
+                onChange={(e) => {
+                  setFilterDesiredDistrict(e.target.value);
+                  setFilterDesiredPalika('');
+                }}
+                aria-label={language === 'np' ? 'जान चाहेको जिल्ला' : 'Desired district'}
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              >
+                <option value="">{language === 'np' ? 'जान चाहेको जिल्ला (सबै)' : 'Desired District (All)'}</option>
+                {EDCU_OFFICES.map((o) => (
+                  <option key={o.id} value={o.districtNp}>
+                    {o.districtNp} ({o.districtEn})
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={filterDesiredPalika}
+                onChange={(e) => setFilterDesiredPalika(e.target.value)}
+                disabled={!filterDesiredDistrict}
+                aria-label={language === 'np' ? 'जान चाहेको स्थानीय तह' : 'Desired local government'}
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-50"
+              >
+                <option value="">{language === 'np' ? 'जान चाहेको पालिका (सबै)' : 'Desired Local Gov (All)'}</option>
+                {filterDesiredPalikaOptions.map((p) => (
+                  <option key={p.nameNp} value={p.nameNp}>
+                    {p.nameNp}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <select
+                value={filterLevel}
+                onChange={(e) => setFilterLevel(e.target.value)}
+                aria-label={language === 'np' ? 'शिक्षण तह' : 'Teaching level'}
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              >
+                <option value="">{language === 'np' ? 'सबै तह' : 'All Levels'}</option>
+                {LEVEL_OPTIONS.map((lvl) => (
+                  <option key={lvl} value={lvl}>
+                    {lvl}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={filterRank}
+                onChange={(e) => setFilterRank(e.target.value)}
+                aria-label={language === 'np' ? 'श्रेणी' : 'Rank'}
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              >
+                <option value="">{language === 'np' ? 'सबै श्रेणी' : 'All Ranks'}</option>
+                {RANK_OPTIONS.map((rk) => (
+                  <option key={rk} value={rk}>
+                    {rk}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={filterSubject}
+                onChange={(e) => setFilterSubject(e.target.value)}
+                aria-label={language === 'np' ? 'विषय' : 'Subject'}
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              >
+                <option value="">{language === 'np' ? 'सबै विषय' : 'All Subjects'}</option>
+                {SUBJECT_OPTIONS.map((sub) => (
+                  <option key={sub} value={sub}>
+                    {sub}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           {loadingList ? (
@@ -593,7 +1724,7 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
                 )}
                 <button
                   type="button"
-                  onClick={() => setActiveSubTab('create')}
+                  onClick={handleStartCreate}
                   className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm cursor-pointer"
                 >
                   <Plus className="w-4 h-4" aria-hidden="true" />
@@ -603,88 +1734,564 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {filteredRequests.map((req) => {
-                const isMatched = reciprocalMatchIds.has(req.id);
-                return (
-                  <article
-                    key={req.id}
-                    className={`bg-white dark:bg-slate-900 rounded-2xl border p-5 space-y-4 ${
-                      isMatched
-                        ? 'border-emerald-500 ring-1 ring-emerald-500/20'
-                        : 'border-slate-200 dark:border-slate-800'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                          {req.teacherName}
-                        </h3>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                          {req.level} · {req.rank} · {req.subject}
-                        </p>
-                      </div>
-                      {isMatched && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold shrink-0">
-                          <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>{language === 'np' ? 'स्थान मिलान' : 'Matched'}</span>
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 text-xs sm:text-sm">
-                      <div>
-                        <span className="block text-[11px] text-slate-500 dark:text-slate-400">
-                          {language === 'np' ? 'हालको स्थान' : 'From'}
-                        </span>
-                        <span className="font-bold text-slate-900 dark:text-white">
-                          {req.currentDistrict}
-                        </span>
-                        {req.currentLocalBody && (
-                          <span className="block text-[11px] text-slate-500 truncate">
-                            {req.currentLocalBody}
-                          </span>
-                        )}
-                      </div>
-                      <ArrowLeftRight className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-                      <div>
-                        <span className="block text-[11px] text-slate-500 dark:text-slate-400">
-                          {language === 'np' ? 'जान चाहेको' : 'To'}
-                        </span>
-                        <span className="font-bold text-emerald-700 dark:text-emerald-400">
-                          {req.desiredDistrict}
-                        </span>
-                        {req.desiredLocalBody && (
-                          <span className="block text-[11px] text-slate-500 truncate">
-                            {req.desiredLocalBody}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {req.notes && (
-                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                        {req.notes}
-                      </p>
-                    )}
-
-                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-                      <span>{req.createdAt}</span>
-                      {req.phone && (
-                        <span className="inline-flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-300 tabular-nums">
-                          <Phone className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-                          <span>{req.phone}</span>
-                        </span>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
+              {[...filteredRequests]
+                .sort((a, b) => {
+                  const ma = myMatchByCandidateId.get(a.id);
+                  const mb = myMatchByCandidateId.get(b.id);
+                  const sa = ma ? (ma.kind === 'exact' ? 2 : 1) : 0;
+                  const sb = mb ? (mb.kind === 'exact' ? 2 : 1) : 0;
+                  if (sb !== sa) return sb - sa;
+                  return b.createdAtMs - a.createdAtMs;
+                })
+                .map((req) => {
+                  const mineMatch = myMatchByCandidateId.get(req.id);
+                  return renderRequestCard(
+                    req,
+                    mineMatch ? mineMatch.kind : undefined,
+                    mineMatch?.myReq
+                  );
+                })}
             </div>
           )}
         </div>
       )}
 
-      {/* SUB-TAB 2: MY REQUESTS */}
+      {/* SUB-TAB 2: DEDICATED MY MATCHES TAB */}
+      {activeSubTab === 'matches' && (
+        <div className="space-y-6">
+          {myRequests.filter((r) => r.status === 'active').length === 0 ? (
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-3">
+              <p className="text-sm font-bold text-slate-900 dark:text-white">
+                {language === 'np'
+                  ? 'मिल्दो जोडी हेर्न पहिले कम्तीमा एउटा सक्रिय अनुरोध दर्ता गर्नुहोस्।'
+                  : 'Post an active request first to see your reciprocal matches.'}
+              </p>
+              <button
+                type="button"
+                onClick={handleStartCreate}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold cursor-pointer"
+              >
+                <Plus className="w-4 h-4" aria-hidden="true" />
+                <span>{language === 'np' ? 'नयाँ अनुरोध दर्ता गर्नुहोस्' : 'Post Request'}</span>
+              </button>
+            </div>
+          ) : myMatchTotal === 0 ? (
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center space-y-2.5">
+              <p className="text-sm font-bold text-slate-900 dark:text-white">
+                {language === 'np'
+                  ? 'अहिलेसम्म तपाईंको तह, विषय र स्थानीय तहसँग मिल्ने जोडी भेटिएको छैन।'
+                  : 'No reciprocal matches found for your active requests yet.'}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                {language === 'np'
+                  ? 'अन्य शिक्षकले तपाईंको हालको जिल्ला/पालिकामा आउन चाहने र मिल्दो तह/विषयको अनुरोध दर्ता गर्नासाथ यहाँ स्वतः देखिनेछ।'
+                  : 'As soon as another teacher posts a compatible reciprocal request, it will appear here automatically.'}
+              </p>
+              {selfTestMatchCount > 0 && (
+                <div className="mt-3 max-w-lg mx-auto rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800 px-4 py-3 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+                  {language === 'np'
+                    ? 'नोट: तपाईंकै खाताबाट दर्ता भएका २ अनुरोधहरू आपसमा मिल्दो देखिन्छन्, तर वास्तविक पारस्परिक सरुवाका लागि दोस्रो शिक्षकको फरक Google/Facebook खाताबाट अनुरोध दर्ता हुनुपर्छ।'
+                    : 'Note: Two of your own requests match each other, but real mutual transfers require two separate teacher accounts.'}
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              {myMatches.exact.length > 0 && (
+                <section className="space-y-3">
+                  <h3 className="text-sm font-extrabold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                    <span>
+                      {language === 'np'
+                        ? `सटीक स्थानीय तह मिलान (${myMatches.exact.length})`
+                        : `Exact Local-Government Matches (${myMatches.exact.length})`}
+                    </span>
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {myMatches.exact.map(({ candidate, myReq }) =>
+                      renderRequestCard(candidate, 'exact', myReq)
+                    )}
+                  </div>
+                </section>
+              )}
+
+              {myMatches.district.length > 0 && (
+                <section className="space-y-3">
+                  <h3 className="text-sm font-extrabold text-teal-700 dark:text-teal-400 flex items-center gap-1.5">
+                    <ArrowLeftRight className="w-4 h-4" aria-hidden="true" />
+                    <span>
+                      {language === 'np'
+                        ? `जिल्ला-स्तरीय मिलान (${myMatches.district.length})`
+                        : `District-Level Matches (${myMatches.district.length})`}
+                    </span>
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {myMatches.district.map(({ candidate, myReq }) =>
+                      renderRequestCard(candidate, 'district', myReq)
+                    )}
+                  </div>
+                </section>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {/* SUB-TAB 2B: PROCESS TRACKER & CONNECTION HANDSHAKE */}
+      {activeSubTab === 'process' && (
+        <div className="space-y-6">
+          {connections.length === 0 ? (
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center mx-auto">
+                <ClipboardCheck className="w-6 h-6" aria-hidden="true" />
+              </div>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                {language === 'np'
+                  ? 'अहिलेसम्म कुनै सम्पर्क प्रस्ताव वा सक्रिय प्रक्रिया छैन।'
+                  : 'No active connections or transfer processes yet.'}
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
+                {language === 'np'
+                  ? '"मिल्दो जोडी" ट्याबबाट मिल्ने शिक्षकलाई सम्पर्क प्रस्ताव पठाउनुहोस्। दुवैले स्वीकार गरेपछि यहाँ ६-चरणको साझा सरुवा प्रक्रिया ट्र्याकर खुल्नेछ।'
+                  : 'Send a connection request from the "My Matches" tab. Once accepted by both teachers, the shared 6-step official process tracker will appear here.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => setActiveSubTab('matches')}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold cursor-pointer"
+              >
+                <span>{language === 'np' ? 'मिल्दो जोडी हेर्नुहोस्' : 'Go to My Matches'}</span>
+              </button>
+            </div>
+          ) : (
+            <>
+              {/* Incoming Pending Connection Requests */}
+              {incomingPending.length > 0 && (
+                <section className="space-y-3">
+                  <h3 className="text-sm font-extrabold text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                    <Bell className="w-4 h-4" aria-hidden="true" />
+                    <span>
+                      {language === 'np'
+                        ? `तपाईंलाई आएका प्रस्तावहरू (${incomingPending.length})`
+                        : `Incoming Connection Requests (${incomingPending.length})`}
+                    </span>
+                  </h3>
+                  <div className="space-y-3">
+                    {incomingPending.map((conn) => {
+                      const isBusy = busyConnId === conn.id;
+                      return (
+                        <div
+                          key={conn.id}
+                          className="bg-white dark:bg-slate-900 rounded-2xl border border-amber-300 dark:border-amber-800 p-5 space-y-3"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="space-y-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-base font-bold text-slate-900 dark:text-white">
+                                  {conn.senderName}
+                                </span>
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300">
+                                  {conn.matchType === 'exact'
+                                    ? language === 'np' ? 'सटीक पालिका मिलान' : 'Exact Match'
+                                    : language === 'np' ? 'जिल्ला मिलान' : 'District Match'}
+                                </span>
+                              </div>
+                              <p className="text-xs text-slate-500 dark:text-slate-400">
+                                {conn.level} · {conn.subject}
+                              </p>
+                              <p className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                                {conn.senderLocation} <ArrowLeftRight className="w-3 h-3 inline mx-1 text-emerald-600" aria-hidden="true" /> {conn.receiverLocation}
+                              </p>
+                            </div>
+
+                            {conn.senderPhone && (
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <a
+                                  href={`tel:${conn.senderPhone.replace(/\s+/g, '')}`}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-800 dark:text-emerald-300 tabular-nums"
+                                >
+                                  <Phone className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span>{conn.senderPhone}</span>
+                                </a>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyPhone(conn.id, conn.senderPhone)}
+                                  aria-label={language === 'np' ? 'नम्बर कपी गर्नुहोस्' : 'Copy phone number'}
+                                  className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
+                                >
+                                  {copiedPhoneId === conn.id ? (
+                                    <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                                  ) : (
+                                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                                  )}
+                                </button>
+                              </div>
+                            )}
+                          </div>
+
+                          {conn.message && (
+                            <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-50/60 dark:bg-amber-950/25 border border-amber-200/70 dark:border-amber-900/50 text-xs text-amber-900 dark:text-amber-200">
+                              <MessageSquare className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                              <span>{conn.message}</span>
+                            </div>
+                          )}
+
+                          <div className="flex flex-wrap items-center gap-2 pt-1">
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleRespondConnection(conn.id, 'accepted')}
+                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-60 cursor-pointer"
+                            >
+                              {isBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Check className="w-3.5 h-3.5" aria-hidden="true" />}
+                              <span>{language === 'np' ? 'स्वीकार गरी प्रक्रिया सुरु गर्नुहोस्' : 'Accept & Start Tracker'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleRespondConnection(conn.id, 'declined')}
+                              className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 disabled:opacity-60 cursor-pointer"
+                            >
+                              {language === 'np' ? 'अस्वीकार' : 'Decline'}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+
+              {/* Active Accepted Shared 6-Step Process Trackers */}
+              {acceptedConnections.length > 0 && (
+                <section className="space-y-4">
+                  <h3 className="text-sm font-extrabold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                    <ClipboardCheck className="w-4 h-4" aria-hidden="true" />
+                    <span>
+                      {language === 'np'
+                        ? `सक्रिय ६-चरण सरुवा प्रक्रिया ट्र्याकर (${acceptedConnections.length})`
+                        : `Active 6-Step Transfer Process Trackers (${acceptedConnections.length})`}
+                    </span>
+                  </h3>
+
+                  {acceptedConnections.map((conn) => {
+                    const isSender = conn.senderId === uid;
+                    const partnerName = isSender ? conn.receiverName : conn.senderName;
+                    const partnerPhone = isSender ? conn.receiverPhone : conn.senderPhone;
+                    const senderEdcu = findEdcuByLocation(conn.senderLocation);
+                    const receiverEdcu = findEdcuByLocation(conn.receiverLocation);
+                    const doneCount = conn.completedSteps.length;
+                    const pct = Math.round((doneCount / TRANSFER_PROCESS_STEPS.length) * 100);
+                    const isBusy = busyConnId === conn.id;
+                    const isConfirming = confirmCompleteId === conn.id;
+
+                    return (
+                      <div
+                        key={conn.id}
+                        className="bg-white dark:bg-slate-900 rounded-2xl border border-emerald-400/80 dark:border-emerald-800 p-5 sm:p-6 space-y-5 shadow-2xs"
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h4 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
+                                {partnerName}
+                              </h4>
+                              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300">
+                                {language === 'np' ? 'स्वीकृत जोडी' : 'Connected'}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                              {conn.level} · {conn.subject}
+                            </p>
+                            <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                              {conn.senderLocation}{' '}
+                              <ArrowLeftRight className="w-3.5 h-3.5 inline mx-1 text-emerald-600" aria-hidden="true" />{' '}
+                              {conn.receiverLocation}
+                            </p>
+                          </div>
+
+                          {partnerPhone && (
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <a
+                                href={`tel:${partnerPhone.replace(/\s+/g, '')}`}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-800 dark:text-emerald-300 tabular-nums"
+                              >
+                                <Phone className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>{partnerPhone}</span>
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => handleCopyPhone(`${conn.id}-p`, partnerPhone)}
+                                aria-label={language === 'np' ? 'नम्बर कपी गर्नुहोस्' : 'Copy phone number'}
+                                className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
+                              >
+                                {copiedPhoneId === `${conn.id}-p` ? (
+                                  <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                                ) : (
+                                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                                )}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Progress Bar */}
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between text-xs font-bold">
+                            <span className="text-slate-700 dark:text-slate-300">
+                              {language === 'np' ? 'सरुवा प्रक्रिया प्रगति' : 'Official Transfer Progress'}
+                            </span>
+                            <span className="text-emerald-700 dark:text-emerald-400 tabular-nums">
+                              {doneCount} / {TRANSFER_PROCESS_STEPS.length} ({pct}%)
+                            </span>
+                          </div>
+                          <div className="h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                            <div
+                              className={`h-full rounded-full bg-emerald-600 transition-all duration-300 ${
+                                ['w-0', 'w-1/6', 'w-2/6', 'w-3/6', 'w-4/6', 'w-5/6', 'w-full'][
+                                  Math.min(doneCount, 6)
+                                ]
+                              }`}
+                            />
+                          </div>
+                        </div>
+
+                        {/* Interactive Shared 6-Step Checklist */}
+                        <div className="space-y-2">
+                          {TRANSFER_PROCESS_STEPS.map((step) => {
+                            const checked = conn.completedSteps.includes(step.id);
+                            return (
+                              <button
+                                key={step.id}
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => handleToggleProcessStep(conn, step.id)}
+                                className={`w-full text-left flex items-start gap-3 p-3.5 rounded-xl border transition-colors cursor-pointer disabled:opacity-60 ${
+                                  checked
+                                    ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800'
+                                    : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-emerald-400'
+                                }`}
+                              >
+                                <span
+                                  className={`mt-0.5 w-5 h-5 rounded-md flex items-center justify-center shrink-0 border ${
+                                    checked
+                                      ? 'bg-emerald-600 border-emerald-600 text-white'
+                                      : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-600'
+                                  }`}
+                                >
+                                  {checked && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
+                                </span>
+                                <div className="space-y-0.5 min-w-0">
+                                  <p
+                                    className={`text-xs sm:text-sm font-bold ${
+                                      checked
+                                        ? 'text-emerald-900 dark:text-emerald-200 line-through decoration-emerald-500/60'
+                                        : 'text-slate-900 dark:text-white'
+                                    }`}
+                                  >
+                                    {step.order}. {language === 'np' ? step.titleNp : step.titleEn}
+                                  </p>
+                                  <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                                    {language === 'np' ? step.descNp : step.descEn}
+                                  </p>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {/* Both District EDCU Contact Cards */}
+                        {(senderEdcu || receiverEdcu) && (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            {[senderEdcu, receiverEdcu]
+                              .filter((o, i, arr): o is NonNullable<typeof o> => Boolean(o) && arr.findIndex((x) => x?.id === o?.id) === i)
+                              .map((edcu) => (
+                                <div
+                                  key={edcu.id}
+                                  className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1 text-xs"
+                                >
+                                  <p className="font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                                    <Building2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                    <span>EDCU {language === 'np' ? edcu.districtNp : edcu.districtEn}</span>
+                                  </p>
+                                  <p className="text-slate-600 dark:text-slate-400 flex items-center gap-1">
+                                    <MapPin className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                    <span>{edcu.locationNp}</span>
+                                  </p>
+                                  <p className="text-slate-600 dark:text-slate-300 flex items-center gap-1 tabular-nums">
+                                    <Phone className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                    <span>{edcu.phone}</span>
+                                  </p>
+                                  <p className="text-slate-500 dark:text-slate-400 flex items-center gap-1 truncate">
+                                    <Mail className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                    <span className="truncate">{edcu.email}</span>
+                                  </p>
+                                </div>
+                              ))}
+                          </div>
+                        )}
+
+                        {/* Footer Actions */}
+                        <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                          <button
+                            type="button"
+                            onClick={onOpenTransferGuide}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>
+                              {language === 'np'
+                                ? 'सरुवा नियम र आवश्यक कागजात गाइड'
+                                : 'Transfer Rules & Documents Guide'}
+                            </span>
+                          </button>
+
+                          {!isConfirming ? (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => setConfirmCompleteId(conn.id)}
+                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs disabled:opacity-60 cursor-pointer"
+                            >
+                              <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                              <span>
+                                {language === 'np'
+                                  ? 'सरुवा सम्पन्न चिन्ह लगाउनुहोस्'
+                                  : 'Mark Transfer Completed'}
+                              </span>
+                            </button>
+                          ) : (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                                {language === 'np'
+                                  ? 'तपाईंको सक्रिय अनुरोध पनि रोकिनेछ। पक्का हो?'
+                                  : 'This will also pause your active listing. Confirm?'}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => handleMarkCompleted(conn)}
+                                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-60 cursor-pointer"
+                              >
+                                {language === 'np' ? 'हो, सम्पन्न भयो' : 'Confirm'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmCompleteId(null)}
+                                className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
+                              >
+                                {language === 'np' ? 'रद्द' : 'Cancel'}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </section>
+              )}
+
+              {/* Sent Pending Requests */}
+              {sentPending.length > 0 && (
+                <section className="space-y-3">
+                  <h3 className="text-sm font-extrabold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                    <Clock className="w-4 h-4" aria-hidden="true" />
+                    <span>
+                      {language === 'np'
+                        ? `पठाइएका प्रस्तावहरू (${sentPending.length})`
+                        : `Sent Pending Requests (${sentPending.length})`}
+                    </span>
+                  </h3>
+                  <div className="space-y-2.5">
+                    {sentPending.map((conn) => (
+                      <div
+                        key={conn.id}
+                        className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div className="space-y-0.5 text-xs">
+                          <p className="text-sm font-bold text-slate-900 dark:text-white">
+                            {conn.receiverName}{' '}
+                            <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">
+                              · {language === 'np' ? 'प्रतीक्षामा' : 'Pending'}
+                            </span>
+                          </p>
+                          <p className="text-slate-600 dark:text-slate-400">
+                            {conn.senderLocation} ↔ {conn.receiverLocation} · {conn.level} · {conn.subject}
+                          </p>
+                          {conn.message && (
+                            <p className="text-slate-500 dark:text-slate-400 italic">“{conn.message}”</p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          disabled={busyConnId === conn.id}
+                          onClick={() => handleCancelConnection(conn.id)}
+                          className="px-3.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 shrink-0 disabled:opacity-60 cursor-pointer"
+                        >
+                          {language === 'np' ? 'रद्द गर्नुहोस्' : 'Cancel'}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* Completed / Declined History */}
+              {historyConnections.length > 0 && (
+                <section className="space-y-3">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    {language === 'np'
+                      ? `सम्पन्न / अस्वीकृत इतिहास (${historyConnections.length})`
+                      : `History (${historyConnections.length})`}
+                  </h3>
+                  <div className="space-y-2">
+                    {historyConnections.map((conn) => {
+                      const partnerName = conn.senderId === uid ? conn.receiverName : conn.senderName;
+                      return (
+                        <div
+                          key={conn.id}
+                          className="bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                        >
+                          <div>
+                            <span className="font-bold text-slate-900 dark:text-white">{partnerName}</span>
+                            <span className="mx-1.5 text-slate-400">·</span>
+                            <span
+                              className={`font-semibold ${
+                                conn.status === 'completed'
+                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                  : 'text-slate-500 dark:text-slate-400'
+                              }`}
+                            >
+                              {conn.status === 'completed'
+                                ? language === 'np' ? 'सरुवा सम्पन्न' : 'Completed'
+                                : language === 'np' ? 'अस्वीकृत' : 'Declined'}
+                            </span>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                              {conn.senderLocation} ↔ {conn.receiverLocation}
+                            </p>
+                          </div>
+                          {conn.status === 'declined' && conn.senderId === uid && (
+                            <button
+                              type="button"
+                              disabled={busyConnId === conn.id}
+                              onClick={() => handleCancelConnection(conn.id)}
+                              className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                            >
+                              {language === 'np' ? 'हटाउनुहोस्' : 'Remove'}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {/* SUB-TAB 3: MY REQUESTS (WITH EDIT, PAUSE/ACTIVATE, DELETE) */}
       {activeSubTab === 'my' && (
         <div className="space-y-4">
           {myRequests.length === 0 ? (
@@ -696,7 +2303,7 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
               </p>
               <button
                 type="button"
-                onClick={() => setActiveSubTab('create')}
+                onClick={handleStartCreate}
                 className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold cursor-pointer"
               >
                 <Plus className="w-4 h-4" aria-hidden="true" />
@@ -705,14 +2312,15 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
             </div>
           ) : (
             myRequests.map((req) => {
-              const isMatched = reciprocalMatchIds.has(req.id);
+              const matchKind = matchBadgeById.get(req.id) || null;
               const isBusy = busyId === req.id;
+              const desiredList = getDesiredList(req);
               return (
                 <div
                   key={req.id}
-                  className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                  className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                 >
-                  <div className="space-y-1.5">
+                  <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-bold text-slate-900 dark:text-white">
                         {req.currentDistrict} → {req.desiredDistrict}
@@ -726,23 +2334,38 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
                       >
                         · {req.status === 'active' ? (language === 'np' ? 'सक्रिय' : 'Active') : (language === 'np' ? 'रोकिएको' : 'Paused')}
                       </span>
-                      {isMatched && (
+                      {matchKind && (
                         <span className="text-xs font-bold text-teal-700 dark:text-teal-400">
-                          · {language === 'np' ? 'पारस्परिक मिलान भेटियो' : 'Reciprocal match found'}
+                          · {matchKind === 'exact'
+                            ? language === 'np' ? 'सटीक पालिका मिलान भेटियो' : 'Exact match found'
+                            : language === 'np' ? 'जिल्ला मिलान भेटियो' : 'District match found'}
                         </span>
                       )}
                     </div>
                     <p className="text-xs text-slate-600 dark:text-slate-400">
                       {req.teacherName} · {req.level} · {req.rank} · {req.subject}
                     </p>
-                    {(req.currentLocalBody || req.desiredLocalBody) && (
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {req.currentLocalBody || '-'} → {req.desiredLocalBody || '-'}
-                      </p>
-                    )}
+                    <p className="text-xs text-slate-600 dark:text-slate-300">
+                      <span className="font-semibold">{req.currentLocalBody}</span>
+                      {req.currentWardNo ? ` (वडा ${req.currentWardNo})` : ''}
+                      {req.currentSchoolName ? ` · ${req.currentSchoolName}` : ''}
+                      {' → '}
+                      <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                        {desiredList.join(', ')}
+                      </span>
+                    </p>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleStartEdit(req)}
+                      className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-xs font-bold text-emerald-800 dark:text-emerald-300 disabled:opacity-60 cursor-pointer"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{language === 'np' ? 'सम्पादन' : 'Edit'}</span>
+                    </button>
                     <button
                       type="button"
                       disabled={isBusy}
@@ -770,21 +2393,35 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
         </div>
       )}
 
-      {/* SUB-TAB 3: CREATE REQUEST FORM */}
+      {/* SUB-TAB 4: CREATE / EDIT REQUEST FORM */}
       {activeSubTab === 'create' && (
         <form
           onSubmit={handleSubmit}
           className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-7 space-y-5 shadow-2xs"
         >
-          <div>
-            <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
-              {language === 'np' ? 'पारस्परिक सरुवा अनुरोध फाराम' : 'Post Mutual Transfer Preference'}
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              {language === 'np'
-                ? 'सटीक तह, श्रेणी, विषय र जिल्ला चयन गरी अनुरोध सुरक्षित गर्नुहोस्।'
-                : 'Enter accurate teaching level, rank, subject, and preferred districts.'}
-            </p>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                {editingRequest
+                  ? language === 'np' ? 'पारस्परिक सरुवा अनुरोध सम्पादन' : 'Edit Mutual Transfer Request'
+                  : language === 'np' ? 'पारस्परिक सरुवा अनुरोध फाराम' : 'Post Mutual Transfer Preference'}
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                {language === 'np'
+                  ? 'सटीक तह, श्रेणी, विषय, हालको स्थानीय तह र जान चाहेको अधिकतम ५ स्थानीय तह छनोट गर्नुहोस्।'
+                  : 'Select your level, rank, subject, current local government, and up to 5 preferred local governments in one district.'}
+              </p>
+            </div>
+            {profileDefaults.hasProfileData && !editingRequest && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-900/60 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  {language === 'np'
+                    ? 'प्रोफाइलबाट उपलब्ध विवरण स्वतः भरिएको'
+                    : 'Pre-filled from your profile'}
+                </span>
+              </span>
+            )}
           </div>
 
           {formError && (
@@ -803,6 +2440,7 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
                 value={teacherName}
                 onChange={(e) => setTeacherName(e.target.value)}
                 required
+                maxLength={120}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </label>
@@ -878,103 +2516,242 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-slate-100 dark:border-slate-800">
-            {/* Current Location */}
+            {/* CURRENT LOCATION */}
             <div className="space-y-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
               <p className="text-xs font-extrabold text-slate-800 dark:text-slate-200">
                 {language === 'np' ? 'हाल कार्यरत स्थान' : 'Current Posting Location'}
               </p>
-              <label className="block space-y-1">
-                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                  {language === 'np' ? 'प्रदेश' : 'Province'}
-                </span>
-                <select
-                  value={currentProvinceNo}
-                  onChange={(e) => handleCurrentProvinceChange(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                >
-                  {PROVINCE_SUMMARIES.map((p) => (
-                    <option key={p.provinceNo} value={p.provinceNo}>
-                      {p.provinceNp}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    {language === 'np' ? 'प्रदेश *' : 'Province *'}
+                  </span>
+                  <select
+                    value={currentProvinceNo}
+                    onChange={(e) => handleCurrentProvinceChange(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  >
+                    {PROVINCE_SUMMARIES.map((p) => (
+                      <option key={p.provinceNo} value={p.provinceNo}>
+                        {p.provinceNp}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    {language === 'np' ? 'जिल्ला *' : 'District *'}
+                  </span>
+                  <select
+                    value={currentDistrict}
+                    onChange={(e) => handleCurrentDistrictChange(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  >
+                    {currentProvinceDistricts.map((o) => (
+                      <option key={o.id} value={o.districtNp}>
+                        {o.districtNp} ({o.districtEn})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-[1fr_110px] gap-3">
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    {language === 'np' ? 'स्थानीय तह (पालिका) *' : 'Local Government *'}
+                  </span>
+                  <select
+                    value={currentLocalBody}
+                    onChange={(e) => {
+                      setCurrentLocalBody(e.target.value);
+                      setCurrentWardNo('');
+                    }}
+                    required
+                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  >
+                    <option value="">
+                      {language === 'np' ? '— स्थानीय तह छान्नुहोस् —' : '— Select local government —'}
                     </option>
-                  ))}
-                </select>
-              </label>
+                    {currentPalikaOptions.map((p) => (
+                      <option key={p.nameNp} value={p.nameNp}>
+                        {p.nameNp} ({p.wards} वडा)
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    {language === 'np' ? 'वडा नं. (ऐच्छिक)' : 'Ward (Opt.)'}
+                  </span>
+                  <select
+                    value={currentWardNo}
+                    onChange={(e) => setCurrentWardNo(e.target.value)}
+                    disabled={!currentLocalBody}
+                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-50"
+                  >
+                    <option value="">{language === 'np' ? 'सबै / छान्नुहोस्' : 'Any'}</option>
+                    {Array.from({ length: currentWardMax }, (_, i) => i + 1).map((w) => (
+                      <option key={w} value={String(w)}>
+                        {language === 'np' ? `वडा ${w}` : `Ward ${w}`}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
               <label className="block space-y-1">
                 <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                  {language === 'np' ? 'जिल्ला' : 'District'}
-                </span>
-                <select
-                  value={currentDistrict}
-                  onChange={(e) => setCurrentDistrict(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                >
-                  {currentProvinceDistricts.map((o) => (
-                    <option key={o.id} value={o.districtNp}>
-                      {o.districtNp} ({o.districtEn})
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block space-y-1">
-                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                  {language === 'np' ? 'स्थानीय तह / विद्यालय (ऐच्छिक)' : 'Municipality / School (Optional)'}
+                  {language === 'np' ? 'विद्यालयको नाम (ऐच्छिक)' : 'School Name (Optional)'}
                 </span>
                 <input
                   type="text"
-                  value={currentLocalBody}
-                  onChange={(e) => setCurrentLocalBody(e.target.value)}
-                  placeholder={language === 'np' ? 'जस्तै: काठमाडौँ महानगरपालिका' : 'e.g. Kathmandu Metro'}
+                  value={currentSchoolName}
+                  onChange={(e) => setCurrentSchoolName(e.target.value)}
+                  maxLength={160}
+                  placeholder={language === 'np' ? 'जस्तै: श्री ज्ञानोदय माध्यमिक विद्यालय' : 'e.g. Gyanodaya Secondary School'}
                   className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </label>
             </div>
 
-            {/* Desired Location */}
+            {/* DESIRED LOCATION (UP TO 5 LOCAL GOVERNMENTS IN SAME DISTRICT) */}
             <div className="space-y-3 p-4 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/60">
-              <p className="text-xs font-extrabold text-emerald-800 dark:text-emerald-300">
-                {language === 'np' ? 'जान चाहेको स्थान' : 'Desired Transfer Location'}
-              </p>
-              <label className="block space-y-1">
-                <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                  {language === 'np' ? 'प्रदेश' : 'Province'}
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-extrabold text-emerald-800 dark:text-emerald-300">
+                  {language === 'np' ? 'जान चाहेको स्थान (एउटै जिल्लाभित्र)' : 'Desired Transfer Location (Same District)'}
+                </p>
+                <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                  {desiredLocalBodies.length} / {MAX_DESIRED_PALIKAS}
                 </span>
-                <select
-                  value={desiredProvinceNo}
-                  onChange={(e) => handleDesiredProvinceChange(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                >
-                  {PROVINCE_SUMMARIES.map((p) => (
-                    <option key={p.provinceNo} value={p.provinceNo}>
-                      {p.provinceNp}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                    {language === 'np' ? 'प्रदेश *' : 'Province *'}
+                  </span>
+                  <select
+                    value={desiredProvinceNo}
+                    onChange={(e) => handleDesiredProvinceChange(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  >
+                    {PROVINCE_SUMMARIES.map((p) => (
+                      <option key={p.provinceNo} value={p.provinceNo}>
+                        {p.provinceNp}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                    {language === 'np' ? 'जिल्ला *' : 'District *'}
+                  </span>
+                  <select
+                    value={desiredDistrict}
+                    onChange={(e) => handleDesiredDistrictChange(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  >
+                    {desiredProvinceDistricts.map((o) => (
+                      <option key={o.id} value={o.districtNp}>
+                        {o.districtNp} ({o.districtEn})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              {palikaResetNote && (
+                <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                  {palikaResetNote}
+                </p>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-[1fr_110px] gap-3">
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                    {language === 'np'
+                      ? `स्थानीय तह थप्नुहोस् * (अधिकतम ${MAX_DESIRED_PALIKAS})`
+                      : `Add Local Government * (max ${MAX_DESIRED_PALIKAS})`}
+                  </span>
+                  <select
+                    value=""
+                    onChange={(e) => handleAddDesiredPalika(e.target.value)}
+                    disabled={desiredLocalBodies.length >= MAX_DESIRED_PALIKAS}
+                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-50"
+                  >
+                    <option value="">
+                      {desiredLocalBodies.length >= MAX_DESIRED_PALIKAS
+                        ? language === 'np' ? 'अधिकतम ५ पूरा भयो' : 'Max 5 selected'
+                        : language === 'np' ? '+ स्थानीय तह छान्नुहोस्' : '+ Select to add'}
                     </option>
+                    {availableDesiredPalikas.map((p) => (
+                      <option key={p.nameNp} value={p.nameNp}>
+                        {p.nameNp} ({p.wards} वडा)
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                    {language === 'np' ? 'वडा नं. (ऐच्छिक)' : 'Ward (Opt.)'}
+                  </span>
+                  <select
+                    value={desiredWardNo}
+                    onChange={(e) => setDesiredWardNo(e.target.value)}
+                    disabled={desiredLocalBodies.length === 0}
+                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-50"
+                  >
+                    <option value="">{language === 'np' ? 'कुनै पनि' : 'Any'}</option>
+                    {Array.from({ length: desiredWardMax }, (_, i) => i + 1).map((w) => (
+                      <option key={w} value={String(w)}>
+                        {language === 'np' ? `वडा ${w}` : `Ward ${w}`}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              {/* Selected Desired Palika Chips */}
+              {desiredLocalBodies.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {desiredLocalBodies.map((name, idx) => (
+                    <span
+                      key={name}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 text-xs font-semibold text-emerald-900 dark:text-emerald-200"
+                    >
+                      <span className="text-emerald-600 dark:text-emerald-400 font-bold tabular-nums">
+                        {idx + 1}.
+                      </span>
+                      <span>{name}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveDesiredPalika(name)}
+                        aria-label={`${name} हटाउनुहोस्`}
+                        className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </span>
                   ))}
-                </select>
-              </label>
+                </div>
+              )}
+
               <label className="block space-y-1">
                 <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                  {language === 'np' ? 'जिल्ला' : 'District'}
-                </span>
-                <select
-                  value={desiredDistrict}
-                  onChange={(e) => setDesiredDistrict(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                >
-                  {desiredProvinceDistricts.map((o) => (
-                    <option key={o.id} value={o.districtNp}>
-                      {o.districtNp} ({o.districtEn})
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block space-y-1">
-                <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                  {language === 'np' ? 'स्थानीय तह / क्षेत्र (ऐच्छिक)' : 'Municipality / Area (Optional)'}
+                  {language === 'np' ? 'इच्छित विद्यालयको नाम / क्षेत्र (ऐच्छिक)' : 'Preferred School / Area (Optional)'}
                 </span>
                 <input
                   type="text"
-                  value={desiredLocalBody}
-                  onChange={(e) => setDesiredLocalBody(e.target.value)}
-                  placeholder={language === 'np' ? 'जस्तै: भरतपुर महानगरपालिका' : 'e.g. Bharatpur Metro'}
+                  value={desiredSchoolName}
+                  onChange={(e) => setDesiredSchoolName(e.target.value)}
+                  maxLength={160}
+                  placeholder={language === 'np' ? 'जस्तै: बजार क्षेत्र वा नजिकको माध्यमिक विद्यालय' : 'e.g. Specific school or area preference'}
                   className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </label>
@@ -989,6 +2766,7 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
               rows={3}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
+              maxLength={600}
               placeholder={
                 language === 'np'
                   ? 'जस्तै: दरबन्दी प्रकार, सहज हुने विद्यालय क्षेत्र वा समन्वय समय...'
@@ -1029,7 +2807,10 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
           <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
             <button
               type="button"
-              onClick={() => setActiveSubTab('browse')}
+              onClick={() => {
+                resetFormToProfile();
+                setActiveSubTab(editingRequest ? 'my' : 'browse');
+              }}
               className="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-sm font-bold cursor-pointer"
             >
               {language === 'np' ? 'रद्द गर्नुहोस्' : 'Cancel'}
@@ -1047,6 +2828,8 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
               <span>
                 {isSaving
                   ? language === 'np' ? 'सुरक्षित हुँदैछ...' : 'Saving...'
+                  : editingRequest
+                  ? language === 'np' ? 'परिवर्तन सुरक्षित गर्नुहोस्' : 'Update Request'
                   : language === 'np' ? 'अनुरोध सुरक्षित गर्नुहोस्' : 'Save Request'}
               </span>
             </button>
