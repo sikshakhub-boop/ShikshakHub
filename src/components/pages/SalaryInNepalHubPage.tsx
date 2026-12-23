@@ -75,7 +75,15 @@ import {
   getDistrictRemoteInfo,
   computeProgressiveTax,
   safeParseAmount,
+  getCivilPositionSlug,
+  getCivilPositionBySlug,
+  getCivilPositionSeoMeta,
 } from '../../utils/civilSalaryEngine';
+import { ArmySalarySection } from '../salary/ArmySalarySection';
+import { PoliceSalarySection } from '../salary/PoliceSalarySection';
+import { TeacherSalarySection } from '../salary/TeacherSalarySection';
+import { HealthSalarySection } from '../salary/HealthSalarySection';
+import { JudiciarySalarySection } from '../salary/JudiciarySalarySection';
 
 export type SalarySubSpoke =
   | 'overview'
@@ -332,6 +340,25 @@ export const SalaryInNepalHubPage: React.FC<SalaryInNepalHubPageProps> = ({
     return p.levelRankEn || p.levelRankNp;
   };
 
+  // Helper to extract civil position from URL path or search query
+  const getCivilPositionFromUrl = (): string | null => {
+    if (typeof window === 'undefined') return null;
+    const path = window.location.pathname.toLowerCase();
+    // Matches /civil-services/:slug or /civil-service/:slug or /salary-in-nepal/civil-service/:slug
+    const match = path.match(/\/(?:civil-services?|salary-in-nepal\/civil-service)\/([a-z0-9-]+)/);
+    if (match && match[1]) {
+      const pos = getCivilPositionBySlug(match[1]);
+      if (pos) return pos.id;
+    }
+    const params = new URLSearchParams(window.location.search);
+    const slugParam = params.get('post') || params.get('pos') || params.get('slug');
+    if (slugParam) {
+      const pos = getCivilPositionBySlug(slugParam.toLowerCase());
+      if (pos) return pos.id;
+    }
+    return null;
+  };
+
   // Sync spoke with current URL path or hash
   const getSpokeFromUrl = (): SalarySubSpoke => {
     if (typeof window === 'undefined') return initialSpoke;
@@ -339,17 +366,35 @@ export const SalaryInNepalHubPage: React.FC<SalaryInNepalHubPageProps> = ({
     const hash = window.location.hash.toLowerCase();
     const full = path + ' ' + hash;
 
-    if (full.includes('/teacher') || full.includes('spoke=teacher')) return 'teacher';
+    if (
+      full.includes('/teacher') ||
+      full.includes('nepal-teacher') ||
+      full.includes('shikshak') ||
+      full.includes('spoke=teacher')
+    ) return 'teacher';
     if (
       full.includes('/civil') ||
       full.includes('spoke=civil') ||
       full.includes('nijamati') ||
-      full.includes('civil-service')
+      full.includes('civil-service') ||
+      full.includes('civil-services')
     ) return 'civil-service';
-    if (full.includes('/army') || full.includes('spoke=army')) return 'army';
-    if (full.includes('/police') || full.includes('spoke=police')) return 'police';
-    if (full.includes('/health') || full.includes('spoke=health')) return 'health';
-    if (full.includes('/judiciary') || full.includes('spoke=judiciary') || full.includes('spoke=justice')) return 'judiciary';
+    if (full.includes('/army') || full.includes('nepal-army') || full.includes('spoke=army')) return 'army';
+    if (full.includes('/police') || full.includes('nepal-police') || full.includes('spoke=police')) return 'police';
+    if (
+      full.includes('/health') ||
+      full.includes('nepal-health') ||
+      full.includes('swasthya') ||
+      full.includes('spoke=health')
+    ) return 'health';
+    if (
+      full.includes('/judiciary') ||
+      full.includes('nepal-judiciary') ||
+      full.includes('court') ||
+      full.includes('nyaya') ||
+      full.includes('spoke=judiciary') ||
+      full.includes('spoke=justice')
+    ) return 'judiciary';
     if (full.includes('/vip') || full.includes('spoke=vip')) return 'vip';
     return 'overview';
   };
@@ -369,8 +414,10 @@ export const SalaryInNepalHubPage: React.FC<SalaryInNepalHubPageProps> = ({
   const [hasCalculated, setHasCalculated] = useState<boolean>(true);
 
   // Dedicated Civil Service Spoke State (Official 2083 Engine)
-  const [civilCategory, setCivilCategory] = useState<CivilCategory>('राजपत्राङ्कित');
-  const [civilPosId, setCivilPosId] = useState<string>('p06'); // Section Officer (रा.प. तृतीय)
+  const initialCivilPosId = getCivilPositionFromUrl() || 'p06';
+  const initialCivilPosObj = getSelectedPosition(initialCivilPosId);
+  const [civilCategory, setCivilCategory] = useState<CivilCategory>(initialCivilPosObj.cat);
+  const [civilPosId, setCivilPosId] = useState<string>(initialCivilPosId);
   const [civilRankIndex, setCivilRankIndex] = useState<number>(4); // legacy compatibility
   const [civilGradeYears, setCivilGradeYears] = useState<number>(3);
   const [civilActivePreset, setCivilActivePreset] = useState<string>('officer-3g');
@@ -400,6 +447,48 @@ export const SalaryInNepalHubPage: React.FC<SalaryInNepalHubPageProps> = ({
   const [civilOpenFaqIndex, setCivilOpenFaqIndex] = useState<number | null>(0);
   const [civilFaqCategory, setCivilFaqCategory] = useState<'all' | 'grades' | 'allowance' | 'deduction' | 'pension'>('all');
 
+  // Dynamic SEO Meta for Civil Position
+  const civilSeoMeta = useMemo(() => {
+    return getCivilPositionSeoMeta(civilPosId, isNp);
+  }, [civilPosId, isNp]);
+
+  // Synchronize document.title, meta tags, and OpenGraph dynamically
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (activeSpoke === 'civil-service') {
+      document.title = civilSeoMeta.title;
+
+      let metaDesc = document.querySelector('meta[name="description"]');
+      if (!metaDesc) {
+        metaDesc = document.createElement('meta');
+        metaDesc.setAttribute('name', 'description');
+        document.head.appendChild(metaDesc);
+      }
+      metaDesc.setAttribute('content', civilSeoMeta.metaDesc);
+
+      const ogTitle = document.querySelector('meta[property="og:title"]');
+      if (ogTitle) ogTitle.setAttribute('content', civilSeoMeta.title);
+      const ogDesc = document.querySelector('meta[property="og:description"]');
+      if (ogDesc) ogDesc.setAttribute('content', civilSeoMeta.metaDesc);
+    }
+  }, [civilSeoMeta, activeSpoke]);
+
+  // Handler for user position change (updates state and dynamic URL pattern)
+  const handleCivilPositionChange = (id: string, grades?: number) => {
+    setCivilPosId(id);
+    const pos = getSelectedPosition(id);
+    setCivilCategory(pos.cat);
+    if (typeof grades === 'number') {
+      setCivilGradeYears(grades);
+    } else {
+      setCivilGradeYears((prev) => Math.min(prev, pos.gmax));
+    }
+    if (typeof window !== 'undefined') {
+      const slug = getCivilPositionSlug(id);
+      window.history.pushState({ posId: id, slug }, '', `/civil-services/${slug}`);
+    }
+  };
+
   // Comparison Calculator State (Image 3)
   const [compPosAId, setCompPosAId] = useState<string>('subba');
   const [compPosBId, setCompPosBId] = useState<string>('colonel');
@@ -423,7 +512,21 @@ export const SalaryInNepalHubPage: React.FC<SalaryInNepalHubPageProps> = ({
   const handleSwitchSpoke = (spoke: SalarySubSpoke) => {
     setActiveSpoke(spoke);
     if (typeof window !== 'undefined') {
-      const targetPath = spoke === 'overview' ? '/salary-in-nepal' : `/salary-in-nepal/${spoke}`;
+      let targetPath = spoke === 'overview' ? '/salary-in-nepal' : `/salary-in-nepal/${spoke}`;
+      if (spoke === 'civil-service' && civilPosId) {
+        const slug = getCivilPositionSlug(civilPosId);
+        targetPath = `/civil-services/${slug}`;
+      } else if (spoke === 'army') {
+        targetPath = '/nepal-army';
+      } else if (spoke === 'police') {
+        targetPath = '/nepal-police';
+      } else if (spoke === 'teacher') {
+        targetPath = '/nepal-teacher';
+      } else if (spoke === 'health') {
+        targetPath = '/nepal-health';
+      } else if (spoke === 'judiciary') {
+        targetPath = '/nepal-judiciary';
+      }
       window.history.pushState({ spoke }, '', targetPath);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -433,6 +536,12 @@ export const SalaryInNepalHubPage: React.FC<SalaryInNepalHubPageProps> = ({
   useEffect(() => {
     const handlePopState = () => {
       setActiveSpoke(getSpokeFromUrl());
+      const urlPos = getCivilPositionFromUrl();
+      if (urlPos) {
+        setCivilPosId(urlPos);
+        const pos = getSelectedPosition(urlPos);
+        setCivilCategory(pos.cat);
+      }
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -851,9 +960,20 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                       SalaryHub
                     </button>
                     <span>/</span>
-                    <span className="text-emerald-400 font-bold">
-                      {isNp ? 'निजामती' : 'Nijamathi'}
-                    </span>
+                    <button
+                      onClick={() => handleSwitchSpoke('civil-service')}
+                      className="hover:underline text-slate-300 hover:text-white cursor-pointer"
+                    >
+                      {isNp ? 'निजामती' : 'Civil Service'}
+                    </button>
+                    {civilPosId && (
+                      <>
+                        <span>/</span>
+                        <span className="text-emerald-400 font-bold">
+                          {selectedCivilPosition.label}
+                        </span>
+                      </>
+                    )}
                   </nav>
 
                   {/* Last Updated Date badge in place of the button */}
@@ -863,19 +983,15 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                   </div>
                 </div>
 
-                {/* Hero Header Content */}
+                {/* Hero Header Content (Dynamic H1 & Description per selected position) */}
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                   <div className="space-y-3">
                     <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-tight">
-                      {isNp
-                        ? 'नेपाल सरकार निजामती कर्मचारी तलब क्याल्कुलेटर २०८३/२०८४'
-                        : 'Nepal Government Civil Service Salary Calculator 2083/2084'}
+                      {civilSeoMeta.h1}
                     </h1>
 
                     <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
-                      {isNp
-                        ? 'तह, श्रेणी, र ग्रेडको आधारमा सरकारी योगदान, सञ्चय कोष र कर कट्टी सहितको आधिकारिक तलब विवरण निकाल्नुहोस्।'
-                        : 'Calculate official civil service base salary, grade increments, allowances, provident fund, tax deductions, and govt contribution package in Nepal.'}
+                      {civilSeoMeta.heroDesc}
                     </p>
                   </div>
 
@@ -925,11 +1041,8 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                             key={preset.id}
                             type="button"
                             onClick={() => {
-                              setCivilPosId(preset.posId);
-                              setCivilGradeYears(preset.grades);
                               setCivilActivePreset(preset.id);
-                              const pos = getSelectedPosition(preset.posId);
-                              setCivilCategory(pos.cat);
+                              handleCivilPositionChange(preset.posId, preset.grades);
                             }}
                             className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer border shrink-0 ${
                               isSelected
@@ -971,8 +1084,7 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                               setCivilCategory(newCat);
                               const firstInCat = CIVIL_2083_POSITIONS.find((p) => p.cat === newCat);
                               if (firstInCat) {
-                                setCivilPosId(firstInCat.id);
-                                setCivilGradeYears(Math.min(civilGradeYears, firstInCat.gmax));
+                                handleCivilPositionChange(firstInCat.id);
                               }
                             }}
                             className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 font-bold cursor-pointer"
@@ -993,11 +1105,7 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                           <select
                             value={civilPosId}
                             onChange={(e) => {
-                              const id = e.target.value;
-                              setCivilPosId(id);
-                              const pos = getSelectedPosition(id);
-                              setCivilCategory(pos.cat);
-                              setCivilGradeYears(Math.min(civilGradeYears, pos.gmax));
+                              handleCivilPositionChange(e.target.value);
                             }}
                             className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 font-bold cursor-pointer"
                           >
@@ -1140,7 +1248,7 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                          {/* 1. महँगी भत्ता (रु. ५,०००) */}
+                          {/* 1. महँगी भत्ता */}
                           <label className="flex items-center justify-between p-3 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/40 dark:bg-blue-950/30 hover:bg-blue-100/50 dark:hover:bg-blue-900/40 cursor-pointer transition-colors">
                             <div className="flex items-center gap-2">
                               <input
@@ -1150,7 +1258,7 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                                 className="w-4 h-4 accent-blue-600 rounded cursor-pointer shrink-0"
                               />
                               <span className="font-extrabold text-blue-900 dark:text-blue-300 truncate">
-                                {isNp ? 'महँगी भत्ता (रु. ५,०००)' : 'Dearness (NPR 5,000)'}
+                                {isNp ? 'महँगी भत्ता' : 'Dearness Allowance'}
                               </span>
                             </div>
                             <div className="relative group shrink-0">
@@ -1173,15 +1281,15 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                                 className="w-4 h-4 accent-blue-600 rounded cursor-pointer shrink-0"
                               />
                               <span className="font-bold text-slate-800 dark:text-slate-200 truncate">
-                                {isNp ? 'चाडपर्व भत्ता (१ महिना तलब)' : 'Dashain Bonus (1 Month Pay)'}
+                                {isNp ? 'चाडपर्व भत्ता' : 'Festival Bonus (Dashain)'}
                               </span>
                             </div>
                             <div className="relative group shrink-0">
                               <HelpCircle className="w-3.5 h-3.5 text-blue-500 hover:text-blue-600 cursor-pointer" />
                               <div className="absolute right-0 bottom-full mb-2 hidden group-hover:block z-50 w-56 p-2.5 bg-slate-900 text-white text-[11px] leading-relaxed rounded-xl shadow-xl border border-slate-700 pointer-events-none transition-all">
                                 {isNp
-                                  ? 'बडादशैँको अवसरमा १ महिनाको पूरा आधारभूत तलब (ग्रेड सहित M) चाडपर्व खर्च पाइन्छ।'
-                                  : 'Annual festival bonus equal to 1 month salary after grades (M).'}
+                                  ? 'बडादशैँको अवसरमा १ महिनाको पूरा आधारभूत तलब (ग्रेड सहित) चाडपर्व खर्च पाइन्छ।'
+                                  : 'Annual festival bonus equal to 1 month salary after grades.'}
                               </div>
                             </div>
                           </label>
@@ -1196,13 +1304,7 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                                 className="w-4 h-4 accent-blue-600 rounded cursor-pointer shrink-0"
                               />
                               <span className="font-bold text-slate-800 dark:text-slate-200 truncate">
-                                {isNp
-                                  ? civilCalcResult.dressAllowance === 15000
-                                    ? 'पोशाक भत्ता (हिमाली रु. १५,०००)'
-                                    : 'पोशाक भत्ता (वार्षिक रु. १०,०००)'
-                                  : civilCalcResult.dressAllowance === 15000
-                                  ? 'Dress Allowance (15,000/yr)'
-                                  : 'Dress Allowance (10,000/yr)'}
+                                {isNp ? 'पोशाक भत्ता' : 'Dress Allowance'}
                               </span>
                             </div>
                             <div className="relative group shrink-0">
@@ -1225,9 +1327,7 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                                 className="w-4 h-4 accent-blue-600 rounded cursor-pointer shrink-0"
                               />
                               <span className="font-bold text-slate-800 dark:text-slate-200 truncate">
-                                {isNp
-                                  ? `दुर्गम भत्ता (${civilCalcResult.remoteAllowance > 0 ? formatCurrency(civilCalcResult.remoteAllowance) : 'दर अनुसार'})`
-                                  : `Remote (${civilCalcResult.remoteAllowance > 0 ? formatCurrency(civilCalcResult.remoteAllowance) : 'Tier Rate'})`}
+                                {isNp ? 'दुर्गम क्षेत्र भत्ता' : 'Remote Hardship Allowance'}
                               </span>
                             </div>
                             <div className="relative group shrink-0">
@@ -1240,7 +1340,7 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                             </div>
                           </label>
 
-                          {/* 5. प्रोत्साहन भत्ता (१०% of B) */}
+                          {/* 5. प्रोत्साहन भत्ता */}
                           <label className="flex items-center justify-between p-3 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/40 dark:bg-blue-950/30 hover:bg-blue-100/50 dark:hover:bg-blue-900/40 cursor-pointer transition-colors">
                             <div className="flex items-center gap-2">
                               <input
@@ -1250,17 +1350,15 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                                 className="w-4 h-4 accent-blue-600 rounded cursor-pointer shrink-0"
                               />
                               <span className="font-extrabold text-blue-900 dark:text-blue-300 truncate">
-                                {isNp
-                                  ? `प्रोत्साहन भत्ता (१०% = ${formatCurrency(Math.round(civilCalcResult.baseSalary * 0.10))})`
-                                  : `Incentive (10% = ${formatCurrency(Math.round(civilCalcResult.baseSalary * 0.10))})`}
+                                {isNp ? 'प्रोत्साहन भत्ता' : 'Incentive Allowance'}
                               </span>
                             </div>
                             <div className="relative group shrink-0">
                               <HelpCircle className="w-3.5 h-3.5 text-blue-500 hover:text-blue-600 cursor-pointer" />
                               <div className="absolute right-0 bottom-full mb-2 hidden group-hover:block z-50 w-56 p-2.5 bg-slate-900 text-white text-[11px] leading-relaxed rounded-xl shadow-xl border border-slate-700 pointer-events-none transition-all">
                                 {isNp
-                                  ? 'प्रोत्साहन भत्ता सुरु आधारभूत तलब (B) को १०% हुन्छ (ग्रेडमा होइन)।'
-                                  : 'Incentive allowance is calculated on basic starting salary (B * 10%).'}
+                                  ? 'प्रोत्साहन भत्ता सुरु आधारभूत तलबको १०% हुन्छ (ग्रेड बाहेक)।'
+                                  : 'Incentive allowance is calculated on basic starting salary (10%).'}
                               </div>
                             </div>
                           </label>
@@ -2396,6 +2494,115 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
               </div>
             </section>
 
+            {/* ------------------------------------------------------------------- */}
+            {/* INTERLINKING: OTHER PUBLIC SECTORS SALARY (COMPACT MINIMAL HEIGHT)  */}
+            {/* ------------------------------------------------------------------- */}
+            <section className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-2xs space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-2">
+                  <span className="text-base">💼</span>
+                  <h3 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
+                    {isNp ? 'अन्य सरकारी तथा सार्वजनिक क्षेत्रको तलबमान हेर्नुहोस्:' : 'Explore Salaries in Other Public Sectors:'}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleSwitchSpoke('overview')}
+                  className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <span>{isNp ? 'सबै क्षेत्र तुलना हब' : 'All Sectors Hub'}</span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5">
+                {[
+                  {
+                    spoke: 'teacher' as SalarySubSpoke,
+                    icon: GraduationCap,
+                    color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-400',
+                    border: 'hover:border-emerald-500',
+                    titleNp: 'शिक्षक सेवा',
+                    titleEn: 'Teacher Salary',
+                    subNp: 'प्रावि, निमावि, मावि',
+                    subEn: 'Primary to Sec',
+                  },
+                  {
+                    spoke: 'army' as SalarySubSpoke,
+                    icon: Shield,
+                    color: 'text-amber-600 bg-amber-50 dark:bg-amber-950/60 dark:text-amber-400',
+                    border: 'hover:border-amber-500',
+                    titleNp: 'नेपाली सेना',
+                    titleEn: 'Nepal Army',
+                    subNp: 'सिपाही देखि जर्नेल',
+                    subEn: 'Soldier to General',
+                  },
+                  {
+                    spoke: 'police' as SalarySubSpoke,
+                    icon: ShieldCheck,
+                    color: 'text-blue-600 bg-blue-50 dark:bg-blue-950/60 dark:text-blue-400',
+                    border: 'hover:border-blue-500',
+                    titleNp: 'नेपाल प्रहरी',
+                    titleEn: 'Nepal Police',
+                    subNp: 'जवान देखि आईजीपी',
+                    subEn: 'Constable to IGP',
+                  },
+                  {
+                    spoke: 'health' as SalarySubSpoke,
+                    icon: HeartPulse,
+                    color: 'text-rose-600 bg-rose-50 dark:bg-rose-950/60 dark:text-rose-400',
+                    border: 'hover:border-rose-500',
+                    titleNp: 'स्वास्थ्य सेवा',
+                    titleEn: 'Health Service',
+                    subNp: 'अहेव देखि डाक्टर',
+                    subEn: 'Staff to Doctor',
+                  },
+                  {
+                    spoke: 'judiciary' as SalarySubSpoke,
+                    icon: Scale,
+                    color: 'text-purple-600 bg-purple-50 dark:bg-purple-950/60 dark:text-purple-400',
+                    border: 'hover:border-purple-500',
+                    titleNp: 'न्याय सेवा',
+                    titleEn: 'Judiciary',
+                    subNp: 'इजलास अधिकृत र न्यायाधीश',
+                    subEn: 'Officers & Judges',
+                  },
+                  {
+                    spoke: 'vip' as SalarySubSpoke,
+                    icon: Crown,
+                    color: 'text-amber-700 bg-amber-100/70 dark:bg-amber-950/70 dark:text-amber-300',
+                    border: 'hover:border-amber-500',
+                    titleNp: 'जनप्रतिनिधि',
+                    titleEn: 'VIP / Elected',
+                    subNp: 'मेयर, मन्त्री, प्रधानमन्त्री',
+                    subEn: 'Mayor to PM',
+                  },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.spoke}
+                      type="button"
+                      onClick={() => handleSwitchSpoke(item.spoke)}
+                      className={`p-2 sm:p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850 hover:bg-white dark:hover:bg-slate-800 ${item.border} transition-all text-left flex items-center gap-2 sm:gap-2.5 cursor-pointer group shadow-2xs`}
+                    >
+                      <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center shrink-0 ${item.color} group-hover:scale-105 transition-transform`}>
+                        <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[11px] sm:text-xs font-extrabold text-slate-900 dark:text-white truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                          {isNp ? item.titleNp : item.titleEn}
+                        </p>
+                        <p className="text-[9px] sm:text-[10px] text-slate-500 dark:text-slate-400 truncate leading-tight">
+                          {isNp ? item.subNp : item.subEn}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
             {/* FLOATING MOBILE NET PAY BAR (VISIBLE ON SCROLL) */}
             {showMobileFloatingBar && (
               <div
@@ -3069,9 +3276,99 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
         )}
 
         {/* ======================================================================= */}
-        {/* CASE 3: OTHER SPOKE VIEWS (TEACHER, ARMY, POLICE, HEALTH, JUDICIARY)    */}
+        {/* CASE 1B: DEDICATED NEPAL ARMY SPOKE PAGE                                */}
         {/* ======================================================================= */}
-        {activeSpoke !== 'overview' && activeSpoke !== 'civil-service' && (
+        {activeSpoke === 'army' && (
+          <ArmySalarySection
+            language={language}
+            onNavigate={onNavigate}
+            onSwitchSpoke={handleSwitchSpoke}
+            onCopy={(text) => {
+              if (typeof window !== 'undefined') {
+                navigator.clipboard.writeText(text);
+                showToast(isNp ? 'विवरण कपी भयो!' : 'Details copied to clipboard!');
+              }
+            }}
+            showMobileFloatingBar={showMobileFloatingBar}
+          />
+        )}
+
+        {/* ======================================================================= */}
+        {/* CASE 1C: DEDICATED NEPAL POLICE SPOKE PAGE                              */}
+        {/* ======================================================================= */}
+        {activeSpoke === 'police' && (
+          <PoliceSalarySection
+            language={language}
+            onNavigate={onNavigate}
+            onSwitchSpoke={handleSwitchSpoke}
+            onCopy={(text) => {
+              if (typeof window !== 'undefined') {
+                navigator.clipboard.writeText(text);
+                showToast(isNp ? 'विवरण कपी भयो!' : 'Details copied to clipboard!');
+              }
+            }}
+            showMobileFloatingBar={showMobileFloatingBar}
+          />
+        )}
+
+        {/* ======================================================================= */}
+        {/* CASE 1D: DEDICATED NEPAL TEACHER SPOKE PAGE                             */}
+        {/* ======================================================================= */}
+        {activeSpoke === 'teacher' && (
+          <TeacherSalarySection
+            language={language}
+            onNavigate={onNavigate}
+            onSwitchSpoke={handleSwitchSpoke}
+            onCopy={(text) => {
+              if (typeof window !== 'undefined') {
+                navigator.clipboard.writeText(text);
+                showToast(isNp ? 'विवरण कपी भयो!' : 'Details copied to clipboard!');
+              }
+            }}
+            showMobileFloatingBar={showMobileFloatingBar}
+          />
+        )}
+
+        {/* ======================================================================= */}
+        {/* CASE 1E: DEDICATED HEALTH SERVICE SPOKE PAGE                            */}
+        {/* ======================================================================= */}
+        {activeSpoke === 'health' && (
+          <HealthSalarySection
+            language={language}
+            onNavigate={onNavigate}
+            onSwitchSpoke={handleSwitchSpoke}
+            onCopy={(text) => {
+              if (typeof window !== 'undefined') {
+                navigator.clipboard.writeText(text);
+                showToast(isNp ? 'विवरण कपी भयो!' : 'Details copied to clipboard!');
+              }
+            }}
+            showMobileFloatingBar={showMobileFloatingBar}
+          />
+        )}
+
+        {/* ======================================================================= */}
+        {/* CASE 1F: DEDICATED JUDICIAL SERVICE SPOKE PAGE                          */}
+        {/* ======================================================================= */}
+        {activeSpoke === 'judiciary' && (
+          <JudiciarySalarySection
+            language={language}
+            onNavigate={onNavigate}
+            onSwitchSpoke={handleSwitchSpoke}
+            onCopy={(text) => {
+              if (typeof window !== 'undefined') {
+                navigator.clipboard.writeText(text);
+                showToast(isNp ? 'विवरण कपी भयो!' : 'Details copied to clipboard!');
+              }
+            }}
+            showMobileFloatingBar={showMobileFloatingBar}
+          />
+        )}
+
+        {/* ======================================================================= */}
+        {/* CASE 3: VIP SPOKE VIEW                                                  */}
+        {/* ======================================================================= */}
+        {activeSpoke === 'vip' && (
           <section className="space-y-8 animate-in fade-in duration-150">
             {/* Top Spoke Banner & Back Button */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
@@ -3081,12 +3378,7 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                   <span>{isNp ? 'समर्पित श्रेणी पृष्ठ' : 'Dedicated Category Page'}</span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
-                  {activeSpoke === 'teacher' && (isNp ? 'शिक्षा सेवा तथा शिक्षक नयाँ तलबमान तालिका' : 'Education Service & Public Teacher Pay Scales')}
-                  {activeSpoke === 'army' && (isNp ? 'नेपाली सेना दर्जागत तलबमान तथा रासन सुविधा' : 'Nepal Army Rank-Wise Pay Scales & Allowances')}
-                  {activeSpoke === 'police' && (isNp ? 'नेपाल प्रहरी तथा सशस्त्र प्रहरी बल (APF) तलबमान' : 'Nepal Police & Armed Police Force Pay Scales')}
-                  {activeSpoke === 'health' && (isNp ? 'नेपाल स्वास्थ्य सेवा तहगत तलबमान तथा भत्ता तालिका' : 'Nepal Health Service Pay Scales & Allowances')}
-                  {activeSpoke === 'judiciary' && (isNp ? 'नेपाल न्याय सेवा तथा अदालत अधिकृत/कर्मचारी तलबमान' : 'Nepal Judicial Service & Court Officers Pay Scales')}
-                  {activeSpoke === 'vip' && (isNp ? 'नेपालका उच्च पदाधिकारी तथा जनप्रतिनिधिको पारिश्रमिक' : 'Official Salaries of Top VIPs & Elected Dignitaries')}
+                  {isNp ? 'नेपालका उच्च पदाधिकारी तथा जनप्रतिनिधिको पारिश्रमिक' : 'Official Salaries of Top VIPs & Elected Dignitaries'}
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
                   {isNp
@@ -3332,6 +3624,76 @@ ${civilEmploymentType === 'permanent' ? `(${isNp ? 'सरकार EPF' : 'Govt
                 >
                   <Building2 className="w-4 h-4 text-emerald-300" />
                   <span>{isNp ? 'सबै ३७ पदको तलबमान तालिका हेर्नुहोस्' : 'View Official 37 Positions Table'}</span>
+                </button>
+              </div>
+            </>
+          ) : activeSpoke === 'army' ? (
+            <>
+              <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+                {isNp
+                  ? 'नेपाली सेना तलब क्याल्कुलेटर तथा रासन सुविधा'
+                  : 'Nepal Army Salary & Ration Calculator'}
+              </h2>
+              <p className="text-amber-100 text-base max-w-2xl mx-auto leading-relaxed">
+                {isNp
+                  ? 'सिपाहीदेखि प्रधानसेनापतिसम्म सबै १८ दर्जाको आधारभूत तलब, ग्रेड, रासन भत्ता, ब्यारेक जोखिम भत्ता, सैनिक कल्याणकारी कोष र पेन्सन अधिकारको आधिकारिक हिसाब तुरुन्त निकाल्नुहोस्।'
+                  : 'Compute base pay, seniority grades, rations, risk allowance, army welfare deductions, and net take-home salary across all 18 military ranks.'}
+              </p>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+                <button
+                  onClick={() => {
+                    const el = document.getElementById('army-calculator');
+                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold hover:bg-amber-400 transition-all shadow-lg hover:shadow-xl hover:scale-105 cursor-pointer text-sm inline-flex items-center justify-center gap-2"
+                >
+                  <Calculator className="w-4 h-4 text-slate-950" />
+                  <span>{isNp ? 'सेना क्याल्कुलेटरमा हिसाब गर्नुहोस्' : 'Open Army Calculator'}</span>
+                </button>
+                <button
+                  onClick={() => {
+                    const el = document.getElementById('army-salary-table');
+                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-white font-bold transition-all border border-slate-700 cursor-pointer text-sm inline-flex items-center justify-center gap-2"
+                >
+                  <Shield className="w-4 h-4 text-amber-400" />
+                  <span>{isNp ? 'सबै १८ दर्जाको तलब तालिका हेर्नुहोस्' : 'View All 18 Ranks Table'}</span>
+                </button>
+              </div>
+            </>
+          ) : activeSpoke === 'police' ? (
+            <>
+              <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+                {isNp
+                  ? 'नेपाल प्रहरी तलब क्याल्कुलेटर तथा सेवा सुविधा'
+                  : 'Nepal Police Salary & Benefits Calculator'}
+              </h2>
+              <p className="text-blue-100 text-base max-w-2xl mx-auto leading-relaxed">
+                {isNp
+                  ? 'प्रहरी जवानदेखि आईजिपीसम्म सबै १५ दर्जाको आधारभूत तलब, ग्रेड, रासन भत्ता, पोसाक तथा जोखिम भत्ता, प्रहरी कल्याणकारी कोष र खुद तलब तुरुन्त निकाल्नुहोस्।'
+                  : 'Compute base pay, seniority grades, rations, risk allowance, police welfare deductions, and take-home pay across all 15 police ranks.'}
+              </p>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+                <button
+                  onClick={() => {
+                    const el = document.getElementById('police-calculator');
+                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-blue-600 text-white font-extrabold hover:bg-blue-500 transition-all shadow-lg hover:shadow-xl hover:scale-105 cursor-pointer text-sm inline-flex items-center justify-center gap-2"
+                >
+                  <Calculator className="w-4 h-4 text-white" />
+                  <span>{isNp ? 'प्रहरी क्याल्कुलेटरमा हिसाब गर्नुहोस्' : 'Open Police Calculator'}</span>
+                </button>
+                <button
+                  onClick={() => {
+                    const el = document.getElementById('police-salary-table');
+                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-white font-bold transition-all border border-slate-700 cursor-pointer text-sm inline-flex items-center justify-center gap-2"
+                >
+                  <ShieldCheck className="w-4 h-4 text-blue-400" />
+                  <span>{isNp ? 'सबै १५ दर्जाको तलब तालिका हेर्नुहोस्' : 'View All 15 Ranks Table'}</span>
                 </button>
               </div>
             </>

@@ -45,7 +45,8 @@ import {
   Moon,
   Home,
   User as UserIcon,
-  DollarSign
+  DollarSign,
+  ArrowLeftRight
 } from 'lucide-react';
 import {
   User,
@@ -78,21 +79,15 @@ import { OldQuestionsView } from './resources/OldQuestionsView';
 import { DocumentsView } from './resources/DocumentsView';
 import { FreeToolsView } from './resources/FreeToolsView';
 import { TeachingPhasesView } from './resources/TeachingPhasesView';
+import { TeacherLeadsView } from './dashboard/TeacherLeadsView';
+import { MutualTransferView } from './dashboard/MutualTransferView';
+import { leadService } from '../services/leadService';
 
-interface DashboardProps {
-  currentUser: User;
-  onLogout: () => void;
-  onNavigateHome: () => void;
-  language?: Language;
-  setLanguage?: (lang: Language) => void;
-  theme?: 'light' | 'dark';
-  onToggleTheme?: () => void;
-}
-
-type DashboardTab =
+export type DashboardTab =
   | 'overview'
   | 'classes'
   | 'courses'
+  | 'mutual-transfer'
   | 'resources'
   | 'teaching-phases'
   | 'syllabus'
@@ -104,18 +99,46 @@ type DashboardTab =
   | 'tools'
   | 'exams'
   | 'referral'
+  | 'leads'
   | 'settings';
+
+interface DashboardProps {
+  currentUser: User;
+  onLogout: () => void;
+  onNavigateHome: () => void;
+  onNavigateTransferPortal?: () => void;
+  onNavigateLogin?: () => void;
+  initialTab?: DashboardTab;
+  language?: Language;
+  setLanguage?: (lang: Language) => void;
+  theme?: 'light' | 'dark';
+  onToggleTheme?: () => void;
+}
 
 export const Dashboard: React.FC<DashboardProps> = ({
   currentUser,
   onLogout,
   onNavigateHome,
+  onNavigateTransferPortal,
+  onNavigateLogin,
+  initialTab = 'overview',
   language = 'np',
   setLanguage,
   theme: propsTheme = 'light',
   onToggleTheme,
 }) => {
-  const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
+  const [activeTab, setActiveTab] = useState<DashboardTab>(() => {
+    if (typeof window !== 'undefined' && window.location.hash.includes('mutual-transfer')) {
+      return 'mutual-transfer';
+    }
+    return initialTab;
+  });
+
+  useEffect(() => {
+    if (initialTab && initialTab !== activeTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab]);
   const [resourcesSubmenuOpen, setResourcesSubmenuOpen] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -296,6 +319,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
         return [{ label: language === 'np' ? 'मेरा कक्षाहरू (My Classes)' : 'My Classes', isCurrent: true }];
       case 'courses':
         return [{ label: language === 'np' ? 'कोर्सहरू (Courses)' : 'Courses', isCurrent: true }];
+      case 'mutual-transfer':
+        return [{ label: language === 'np' ? 'पारस्परिक सरुवा (Mutual Transfer)' : 'Mutual Transfer', isCurrent: true }];
       case 'resources':
         return [{ label: language === 'np' ? 'स्रोत सामग्री (Resources)' : 'Resources', isCurrent: true }];
       case 'syllabus':
@@ -811,6 +836,29 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   2 Live
                 </span>
               </button>
+
+              <button
+                id="sidebar-mutual-transfer-tab"
+                onClick={() => {
+                  setActiveTab('mutual-transfer');
+                  setSidebarOpen(false);
+                  try {
+                    window.history.replaceState({}, '', '/dashboard#mutual-transfer');
+                  } catch {
+                    // ignore
+                  }
+                }}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  activeTab === 'mutual-transfer'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/90 dark:border-emerald-800/80 shadow-2xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <ArrowLeftRight className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>{language === 'np' ? 'पारस्परिक सरुवा' : 'Mutual Transfer'}</span>
+                </div>
+              </button>
             </div>
 
             {/* SECTION 2: RESOURCES MENU WITH SUBMENU */}
@@ -1010,6 +1058,27 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 </div>
                 <span className="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-300">
                   {language === 'np' ? 'रु २५०' : 'Rs. 250'}
+                </span>
+              </button>
+
+              <button
+                id="sidebar-leads-tab"
+                onClick={() => {
+                  setActiveTab('leads');
+                  setSidebarOpen(false);
+                }}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  activeTab === 'leads'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/90 dark:border-emerald-800/80 shadow-2xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <Users className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>{language === 'np' ? 'शिक्षक लिडहरू (Leads)' : 'Teacher Leads'}</span>
+                </div>
+                <span className="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 font-mono">
+                  {leadService.getAllLeads().length}
                 </span>
               </button>
             </div>
@@ -2385,6 +2454,28 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   </div>
                 </div>
               </div>
+            )}
+
+            {/* TAB: MUTUAL TRANSFER WORKSPACE */}
+            {activeTab === 'mutual-transfer' && (
+              <MutualTransferView
+                currentUser={currentUser}
+                language={language}
+                onOpenTransferGuide={() => {
+                  if (onNavigateTransferPortal) {
+                    onNavigateTransferPortal();
+                  } else {
+                    onNavigateHome();
+                  }
+                }}
+                onOpenLogin={onNavigateLogin}
+                onToast={triggerToast}
+              />
+            )}
+
+            {/* TAB: TEACHER LEADS PIPELINE */}
+            {activeTab === 'leads' && (
+              <TeacherLeadsView language={language} />
             )}
 
             {/* TAB 6: SETTINGS & PROFILE */}

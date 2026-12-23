@@ -4,7 +4,7 @@ import { Footer } from './components/Footer';
 import { Home } from './components/Home';
 import { Login } from './components/Login';
 import { Register } from './components/Register';
-import { Dashboard } from './components/Dashboard';
+import { Dashboard, DashboardTab } from './components/Dashboard';
 import { PublicToolsPage } from './components/pages/PublicToolsPage';
 import { PublicResourcesPage } from './components/pages/PublicResourcesPage';
 import { ContactUsPage } from './components/pages/ContactUsPage';
@@ -17,10 +17,13 @@ import { TscOmrSheetPage } from './components/pages/TscOmrSheetPage';
 import { TscAnnualCalendarPage } from './components/pages/TscAnnualCalendarPage';
 import { AuthorPage } from './components/pages/AuthorPage';
 import { SalaryInNepalHubPage } from './components/pages/SalaryInNepalHubPage';
+import { TeacherTransferPortalPage } from './components/pages/TeacherTransferPortalPage';
 import { User, WebsiteView } from './types';
 import { DEMO_EDUCATOR } from './data/mockData';
 import { Language } from './data/translations';
 import { BLOG_POSTS } from './data/blogData';
+import { useFirebaseAuth } from './context/AuthContext';
+import { fetchUserProfile, signOutFirebase } from './services/authService';
 
 export default function App() {
   const VIEW_TO_PATH: Record<WebsiteView, string> = {
@@ -28,6 +31,7 @@ export default function App() {
     tools: 'free-tools/',
     resources: 'resources',
     'salary-in-nepal': 'salary-in-nepal',
+    'teacher-transfer': 'teacher-transfer/',
     about: 'about-us',
     blog: 'blog',
     author: 'author/sarswati/',
@@ -49,15 +53,57 @@ export default function App() {
     const cleanPath = path.startsWith('/en') ? path.replace(/^\/en/, '') : path;
     const pathSegment = cleanPath.replace(/^\//, '').replace(/\/$/, '');
 
-    // Check if path is salary hub or spoke
+    // Check if path is salary hub or spoke or dynamic civil service position route
     if (
       pathSegment === 'salary-in-nepal' ||
       pathSegment.startsWith('salary-in-nepal/') ||
       cleanPath.startsWith('/salary-in-nepal') ||
       pathSegment === 'nijamati-salary-in-nepal' ||
       pathSegment.includes('nijamati-salary') ||
-      pathSegment.includes('civil-service-salary')
+      pathSegment.includes('civil-service-salary') ||
+      pathSegment.startsWith('civil-services') ||
+      pathSegment.startsWith('civil-service') ||
+      cleanPath.startsWith('/civil-services') ||
+      cleanPath.startsWith('/civil-service') ||
+      pathSegment === 'nepal-army' ||
+      pathSegment.startsWith('nepal-army') ||
+      pathSegment.startsWith('army') ||
+      cleanPath.startsWith('/nepal-army') ||
+      cleanPath.startsWith('/army') ||
+      pathSegment === 'nepal-police' ||
+      pathSegment.startsWith('nepal-police') ||
+      pathSegment.startsWith('police') ||
+      cleanPath.startsWith('/nepal-police') ||
+      cleanPath.startsWith('/police') ||
+      pathSegment === 'nepal-teacher' ||
+      pathSegment.startsWith('nepal-teacher') ||
+      pathSegment === 'teacher' ||
+      pathSegment.startsWith('teacher/') ||
+      cleanPath.startsWith('/nepal-teacher') ||
+      cleanPath.startsWith('/teacher') ||
+      pathSegment === 'nepal-health' ||
+      pathSegment.startsWith('nepal-health') ||
+      pathSegment === 'health' ||
+      pathSegment.startsWith('health/') ||
+      cleanPath.startsWith('/nepal-health') ||
+      cleanPath.startsWith('/health') ||
+      pathSegment === 'nepal-judiciary' ||
+      pathSegment.startsWith('nepal-judiciary') ||
+      pathSegment === 'judiciary' ||
+      pathSegment.startsWith('judiciary/') ||
+      cleanPath.startsWith('/nepal-judiciary') ||
+      cleanPath.startsWith('/judiciary')
     ) return 'salary-in-nepal';
+
+    // Check if path is Teacher Transfer Portal or future subroutes (/teacher-transfer/* or /mutual-transfer/*)
+    if (
+      pathSegment === 'teacher-transfer' ||
+      pathSegment.startsWith('teacher-transfer/') ||
+      cleanPath.startsWith('/teacher-transfer') ||
+      pathSegment === 'mutual-transfer' ||
+      pathSegment.startsWith('mutual-transfer/') ||
+      cleanPath.startsWith('/mutual-transfer')
+    ) return 'teacher-transfer';
 
     // Check if path is author page
     if (pathSegment === 'author' || pathSegment.startsWith('author') || cleanPath.startsWith('/author/')) return 'author';
@@ -102,6 +148,12 @@ export default function App() {
 
     const hash = window.location.hash.replace('#', '');
     if (hash === 'salary-in-nepal' || hash.startsWith('salary-in-nepal')) return 'salary-in-nepal';
+    if (
+      hash === 'teacher-transfer' ||
+      hash.startsWith('teacher-transfer') ||
+      hash === 'mutual-transfer' ||
+      hash.startsWith('mutual-transfer')
+    ) return 'teacher-transfer';
     if (hash === 'author' || hash.startsWith('author')) return 'author';
     if (BLOG_POSTS.some((p) => p.slug === hash || p.id === hash)) return 'blog';
     if (hash === 'about-us' || hash === 'about') return 'about';
@@ -147,6 +199,12 @@ export default function App() {
   };
 
   const [currentView, setCurrentView] = useState<WebsiteView>(getViewFromUrl);
+  const [initialDashboardTab, setInitialDashboardTab] = useState<DashboardTab>(() => {
+    if (typeof window !== 'undefined' && window.location.hash.includes('mutual-transfer')) {
+      return 'mutual-transfer';
+    }
+    return 'overview';
+  });
   const [initialBlogSlug, setInitialBlogSlug] = useState<string | null>(getInitialBlogSlug);
   const [language, setLanguage] = useState<Language>(() => {
     try {
@@ -191,6 +249,9 @@ export default function App() {
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
   };
 
+  const { firebaseUser, authReady } = useFirebaseAuth();
+  const [pendingDashboardTab, setPendingDashboardTab] = useState<DashboardTab | null>(null);
+
   const [currentUser, setCurrentUser] = useState<User | null>(() => {
     try {
       const saved = localStorage.getItem('sikshakhub_user');
@@ -199,6 +260,31 @@ export default function App() {
       return null;
     }
   });
+
+  // Restore real Firebase user profile on page reload when auth session persists
+  useEffect(() => {
+    if (!authReady || !firebaseUser) return;
+    if (currentUser && currentUser.id === firebaseUser.uid) return;
+
+    let cancelled = false;
+    fetchUserProfile(firebaseUser.uid)
+      .then((profile) => {
+        if (cancelled || !profile) return;
+        setCurrentUser(profile);
+        try {
+          localStorage.setItem('sikshakhub_user', JSON.stringify(profile));
+        } catch {
+          // ignore
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to restore Firebase profile:', err);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, firebaseUser, currentUser]);
 
   const handleLanguageChange = (lang: Language) => {
     setLanguage(lang);
@@ -243,9 +329,12 @@ export default function App() {
   }, []);
 
   const handleNavigate = (view: WebsiteView) => {
-    if (view === 'dashboard' && !currentUser) {
-      setCurrentUser(DEMO_EDUCATOR);
-      localStorage.setItem('sikshakhub_user', JSON.stringify(DEMO_EDUCATOR));
+    if (view === 'dashboard') {
+      setInitialDashboardTab('overview');
+      if (!currentUser) {
+        setCurrentUser(DEMO_EDUCATOR);
+        localStorage.setItem('sikshakhub_user', JSON.stringify(DEMO_EDUCATOR));
+      }
     }
     setCurrentView(view);
     const prefix = language === 'en' ? '/en' : '';
@@ -260,23 +349,62 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleLoginSuccess = (user: User) => {
-    setCurrentUser(user);
-    localStorage.setItem('sikshakhub_user', JSON.stringify(user));
+  const handleOpenMutualTransferPortal = () => {
+    if (!currentUser) {
+      setPendingDashboardTab('mutual-transfer');
+      setCurrentView('login');
+      try {
+        window.history.pushState({}, '', '/login');
+      } catch {
+        window.history.replaceState({}, '', '/login');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    setInitialDashboardTab('mutual-transfer');
     setCurrentView('dashboard');
-    window.location.hash = 'dashboard';
+    try {
+      window.history.pushState({}, '', '/dashboard#mutual-transfer');
+    } catch {
+      window.history.replaceState({}, '', '/dashboard#mutual-transfer');
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateAfterAuth = (user: User) => {
+    const targetTab = pendingDashboardTab || 'overview';
+    setPendingDashboardTab(null);
+    setInitialDashboardTab(targetTab);
+    setCurrentUser(user);
+    try {
+      localStorage.setItem('sikshakhub_user', JSON.stringify(user));
+    } catch {
+      // ignore
+    }
+    setCurrentView('dashboard');
+    try {
+      window.history.pushState({}, '', targetTab === 'mutual-transfer' ? '/dashboard#mutual-transfer' : '/dashboard');
+    } catch {
+      window.location.hash = targetTab === 'mutual-transfer' ? 'mutual-transfer' : 'dashboard';
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleLoginSuccess = (user: User) => {
+    navigateAfterAuth(user);
   };
 
   const handleRegisterSuccess = (user: User) => {
-    setCurrentUser(user);
-    localStorage.setItem('sikshakhub_user', JSON.stringify(user));
-    setCurrentView('dashboard');
-    window.location.hash = 'dashboard';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateAfterAuth(user);
   };
 
   const handleLogout = () => {
+    if (firebaseUser) {
+      void signOutFirebase().catch((err) => {
+        console.error('Firebase signOut error:', err);
+      });
+    }
+    setPendingDashboardTab(null);
     setCurrentUser(null);
     localStorage.removeItem('sikshakhub_user');
     setCurrentView('home');
@@ -296,6 +424,12 @@ export default function App() {
           currentUser={currentUser}
           onLogout={handleLogout}
           onNavigateHome={() => handleNavigate('home')}
+          onNavigateTransferPortal={() => handleNavigate('teacher-transfer')}
+          onNavigateLogin={() => {
+            setPendingDashboardTab('mutual-transfer');
+            handleNavigate('login');
+          }}
+          initialTab={initialDashboardTab}
           language={language}
           setLanguage={handleLanguageChange}
           theme={theme}
@@ -342,6 +476,14 @@ export default function App() {
               <SalaryInNepalHubPage
                 language={language}
                 onNavigate={handleNavigate}
+              />
+            )}
+
+            {currentView === 'teacher-transfer' && (
+              <TeacherTransferPortalPage
+                language={language}
+                onNavigate={handleNavigate}
+                onOpenMutualTransferPortal={handleOpenMutualTransferPortal}
               />
             )}
 

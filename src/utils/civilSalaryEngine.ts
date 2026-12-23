@@ -590,3 +590,289 @@ export function computeCivilSalary(input: CivilSalaryCalculationInput): CivilSal
     remoteInfo,
   };
 }
+
+// =============================================================================
+// SLUG MAPPING & DYNAMIC SEO / URL ROUTING FOR CIVIL SERVICE POSITIONS
+// =============================================================================
+
+export const CIVIL_POSITION_SLUGS: Record<string, string> = {
+  p01: 'chief-secretary',
+  p02: 'secretary',
+  p03: 'additional-secretary',
+  p04: 'joint-secretary',
+  p05: 'under-secretary',
+  p06: 'shakha-adhikrit',
+  p07: 'anankit-pratham-pension',
+  p08: 'nayab-subba',
+  p09: 'anankit-dwitiya-pension',
+  p10: 'kharidar',
+  p11: 'mukhiya',
+  p12: 'bahidar',
+  p13: 'heavy-driver-5',
+  p14: 'heavy-driver-4',
+  p15: 'heavy-driver-3',
+  p16: 'heavy-driver-2',
+  p17: 'heavy-driver-1',
+  p18: 'driver-5',
+  p19: 'driver-4',
+  p20: 'driver-3',
+  p21: 'driver-2',
+  p22: 'driver-1',
+  p23: 'halkara-5',
+  p24: 'halkara-4',
+  p25: 'halkara-3',
+  p26: 'halkara-2',
+  p27: 'halkara-1',
+  p28: 'hulaki-5',
+  p29: 'hulaki-4',
+  p30: 'hulaki-3',
+  p31: 'hulaki-2',
+  p32: 'hulaki-1',
+  p33: 'karyalaya-sahyogi-5',
+  p34: 'karyalaya-sahyogi-4',
+  p35: 'karyalaya-sahyogi-3',
+  p36: 'karyalaya-sahyogi-2',
+  p37: 'karyalaya-sahyogi',
+};
+
+// Aliases for common user search queries in URL
+export const CIVIL_SLUG_ALIASES: Record<string, string> = {
+  kharidar: 'p10',
+  'khari-dar': 'p10',
+  'dwitiya-kharidar': 'p10',
+  'kharidar-salary': 'p10',
+
+  subba: 'p08',
+  'nayab-subba': 'p08',
+  nasu: 'p08',
+  'na-su': 'p08',
+  'nayab-subba-salary': 'p08',
+
+  adhikrit: 'p06',
+  'shakha-adhikrit': 'p06',
+  'section-officer': 'p06',
+  officer: 'p06',
+  'ra-pa-tritiya': 'p06',
+  'adhikrit-salary': 'p06',
+
+  upasachiv: 'p05',
+  'under-secretary': 'p05',
+  'ra-pa-dwitiya': 'p05',
+
+  sahasachiv: 'p04',
+  'joint-secretary': 'p04',
+  'ra-pa-pratham': 'p04',
+
+  sachiv: 'p02',
+  secretary: 'p02',
+  'ra-pa-vishisht': 'p02',
+
+  'chief-secretary': 'p01',
+  'mukhya-sachiv': 'p01',
+
+  mukhiya: 'p11',
+  bahidar: 'p12',
+
+  driver: 'p18',
+  chalak: 'p18',
+  'haluka-chalak': 'p18',
+  'heavy-driver': 'p13',
+
+  sahyogi: 'p37',
+  'karyalaya-sahyogi': 'p37',
+  peon: 'p37',
+  'office-helper': 'p37',
+};
+
+export function getCivilPositionSlug(posId: string): string {
+  return CIVIL_POSITION_SLUGS[posId] || 'kharidar';
+}
+
+export function getCivilPositionBySlug(slug: string): CivilPosition2083 | undefined {
+  const clean = (slug || '').toLowerCase().trim();
+  const directId = Object.keys(CIVIL_POSITION_SLUGS).find(
+    (k) => CIVIL_POSITION_SLUGS[k] === clean
+  );
+  if (directId) {
+    return getSelectedPosition(directId);
+  }
+  const aliasId = CIVIL_SLUG_ALIASES[clean];
+  if (aliasId) {
+    return getSelectedPosition(aliasId);
+  }
+  return undefined;
+}
+
+export interface CivilPositionSeoMeta {
+  posId: string;
+  slug: string;
+  h1: string;
+  heroDesc: string;
+  title: string;
+  metaDesc: string;
+}
+
+export function getCivilPositionSeoMeta(posId: string, isNp: boolean): CivilPositionSeoMeta {
+  const pos = getSelectedPosition(posId);
+  const slug = getCivilPositionSlug(posId);
+  const maxBasic = pos.base + pos.gmax * pos.grate;
+
+  // Custom polished titles for the most searched posts
+  if (pos.id === 'p10') {
+    // खरिदार
+    return {
+      posId: pos.id,
+      slug,
+      h1: isNp
+        ? 'खरिदारको तलबमान तथा सेवा सुविधा २०८३/२०८४ (Kharidar Salary in Nepal)'
+        : 'Civil Service Kharidar Salary in Nepal 2083/2084',
+      heroDesc: isNp
+        ? 'नेपाल सरकारको आधिकारिक तलबमान २०८३/२०८४ अनुसार निजामती सेवाका खरिदार (राजपत्र अनंकित द्वितीय श्रेणी) को सुरु आधारभूत तलब रु ३६,१९२, अधिकतम १० ग्रेड वृद्धि (प्रति ग्रेड रु १,२०६), महँगी तथा दुर्गम भत्ता, पोशाक र दशैं खर्च, सञ्चय कोष/नागरिक लगानी कोष कट्टी र खुद बुझ्ने तलबको आधिकारिक हिसाब।'
+        : 'Official Nepal Government Civil Service 2083/2084 pay scale for Kharidar (Non-Gazetted 2nd Class): starting base salary NPR 36,192, up to 10 grades (NPR 1,206/grade), allowances, deductions, and net take-home salary.',
+      title: isNp
+        ? 'खरिदारको तलबमान तथा सेवा सुविधा २०८३/२०८४ | Kharidar Salary in Nepal - SikshakHub'
+        : 'Kharidar Salary in Nepal 2083/2084 (Civil Service Pay Scale) - SikshakHub',
+      metaDesc: isNp
+        ? 'नेपाल सरकारको आधिकारिक तलबमान २०८३/२०८४ अनुसार खरिदारको सुरु तलब रु ३६,१९२, १० ग्रेड सहित अधिकतम तलब रु ४८,२५२, भत्ता, कर कट्टी र खुद तलबको आधिकारिक क्याल्कुलेटर।'
+        : 'Official Kharidar salary in Nepal 2083/2084: basic pay NPR 36,192 to NPR 48,252 with 10 grades, allowances, provident fund, and net take-home salary calculator.',
+    };
+  }
+
+  if (pos.id === 'p08') {
+    // नायब सुब्बा
+    return {
+      posId: pos.id,
+      slug,
+      h1: isNp
+        ? 'नायब सुब्बाको तलबमान तथा सेवा सुविधा २०८३/२०८४ (Nayab Subba Salary in Nepal)'
+        : 'Civil Service Nayab Subba Salary in Nepal 2083/2084',
+      heroDesc: isNp
+        ? 'नेपाल सरकारको आधिकारिक तलबमान २०८३/२०८४ अनुसार निजामती सेवाका नायब सुब्बा (नासु - राजपत्र अनंकित प्रथम श्रेणी) को सुरु आधारभूत तलब रु ३८,२०३, अधिकतम १० ग्रेड वृद्धि (प्रति ग्रेड रु १,२७३), महँगी तथा दुर्गम भत्ता, पोशाक र दशैं खर्च, र खुद बुझ्ने तलबको आधिकारिक विवरण।'
+        : 'Official Nepal Government Civil Service 2083/2084 pay scale for Nayab Subba (Non-Gazetted 1st Class): starting base salary NPR 38,203, up to 10 grades (NPR 1,273/grade), allowances, deductions, and take-home pay.',
+      title: isNp
+        ? 'नायब सुब्बाको तलबमान तथा सेवा सुविधा २०८३/२०८४ | Nayab Subba Salary in Nepal - SikshakHub'
+        : 'Nayab Subba Salary in Nepal 2083/2084 (Civil Service Pay Scale) - SikshakHub',
+      metaDesc: isNp
+        ? 'नेपाल सरकारको आधिकारिक तलबमान २०८३/२०८४ अनुसार नायब सुब्बा (नासु) को सुरु तलब रु ३८,२०३, १० ग्रेड सहित अधिकतम तलब रु ५०,९३३, भत्ता, कर कट्टी र खुद तलबको विवरण।'
+        : 'Official Nayab Subba salary in Nepal 2083/2084: basic pay NPR 38,203 to NPR 50,933 with 10 grades, allowances, and take-home pay calculator.',
+    };
+  }
+
+  if (pos.id === 'p06') {
+    // शाखा अधिकृत
+    return {
+      posId: pos.id,
+      slug,
+      h1: isNp
+        ? 'शाखा अधिकृत (रा.प. तृतीय) तलबमान तथा सेवा सुविधा २०८३/२०८४ (Section Officer Salary)'
+        : 'Civil Service Section Officer Salary in Nepal 2083/2084',
+      heroDesc: isNp
+        ? 'नेपाल सरकारको आधिकारिक तलबमान २०८३/२०८४ अनुसार निजामती सेवाका शाखा अधिकृत (राजपत्राङ्कित तृतीय श्रेणी) को सुरु आधारभूत तलब रु ४८,०५८, अधिकतम ८ ग्रेड (प्रति ग्रेड रु १,६०२), महँगी तथा दुर्गम भत्ता, पोशाक र दशैं बोनस, र खुद तलबको आधिकारिक विवरण।'
+        : 'Official Nepal Government Civil Service 2083/2084 pay scale for Section Officer (Gazetted 3rd Class): starting base salary NPR 48,058, up to 8 grades (NPR 1,602/grade), allowances, deductions, and net take-home salary.',
+      title: isNp
+        ? 'शाखा अधिकृत तलबमान तथा सेवा सुविधा २०८३/२०८४ | Section Officer Salary in Nepal - SikshakHub'
+        : 'Section Officer (Ra.Pa. 3rd) Salary in Nepal 2083/2084 - SikshakHub',
+      metaDesc: isNp
+        ? 'नेपाल सरकारको आधिकारिक तलबमान २०८३/२०८४ अनुसार शाखा अधिकृतको सुरु तलब रु ४८,०५८, ८ ग्रेड सहित अधिकतम तलब रु ६०,८७४, भत्ता र खुद तलब विवरण।'
+        : 'Official Section Officer salary in Nepal 2083/2084: basic pay NPR 48,058 to NPR 60,874, allowances, and take-home salary calculator.',
+    };
+  }
+
+  if (pos.id === 'p05') {
+    // उपसचिव
+    return {
+      posId: pos.id,
+      slug,
+      h1: isNp
+        ? 'उपसचिव (रा.प. द्वितीय) तलबमान तथा सेवा सुविधा २०८३/२०८४ (Under Secretary Salary)'
+        : 'Civil Service Under Secretary Salary in Nepal 2083/2084',
+      heroDesc: isNp
+        ? `नेपाल सरकारको आधिकारिक तलबमान २०८३/२०८४ अनुसार निजामती सेवाका उपसचिव (राजपत्राङ्कित द्वितीय श्रेणी) को सुरु आधारभूत तलब रु ${pos.base.toLocaleString('ne-NP')}, अधिकतम ${pos.gmax} ग्रेड, महँगी तथा दुर्गम भत्ता र खुद तलब विवरण।`
+        : `Official Nepal Government Civil Service 2083/2084 pay scale for Under Secretary (Gazetted 2nd Class): basic salary NPR ${pos.base.toLocaleString()}, ${pos.gmax} grades, and net pay.`,
+      title: isNp
+        ? 'उपसचिव तलबमान तथा सेवा सुविधा २०८३/२०८४ | Under Secretary Salary - SikshakHub'
+        : 'Under Secretary Salary in Nepal 2083/2084 - SikshakHub',
+      metaDesc: isNp
+        ? `नेपाल सरकारको आधिकारिक तलबमान २०८३/२०८४ अनुसार उपसचिवको सुरु तलब रु ${pos.base.toLocaleString('ne-NP')}, भत्ता र खुद तलब विवरण।`
+        : `Official Under Secretary salary in Nepal 2083/2084: basic pay NPR ${pos.base.toLocaleString()}, allowances, and net salary.`,
+    };
+  }
+
+  if (pos.id === 'p04') {
+    // सहसचिव
+    return {
+      posId: pos.id,
+      slug,
+      h1: isNp
+        ? 'सहसचिव (रा.प. प्रथम) तलबमान तथा सेवा सुविधा २०८३/२०८४ (Joint Secretary Salary)'
+        : 'Civil Service Joint Secretary Salary in Nepal 2083/2084',
+      heroDesc: isNp
+        ? `नेपाल सरकारको आधिकारिक तलबमान २०८३/२०८४ अनुसार निजामती सेवाका सहसचिव (राजपत्राङ्कित प्रथम श्रेणी) को सुरु आधारभूत तलब रु ${pos.base.toLocaleString('ne-NP')}, अधिकतम ${pos.gmax} ग्रेड, महँगी तथा दुर्गम भत्ता र खुद तलब विवरण।`
+        : `Official Nepal Government Civil Service 2083/2084 pay scale for Joint Secretary (Gazetted 1st Class): basic salary NPR ${pos.base.toLocaleString()}, ${pos.gmax} grades, and net pay.`,
+      title: isNp
+        ? 'सहसचिव तलबमान तथा सेवा सुविधा २०८३/२०८४ | Joint Secretary Salary - SikshakHub'
+        : 'Joint Secretary Salary in Nepal 2083/2084 - SikshakHub',
+      metaDesc: isNp
+        ? `नेपाल सरकारको आधिकारिक तलबमान २०८३/२०८४ अनुसार सहसचिवको सुरु तलब रु ${pos.base.toLocaleString('ne-NP')}, भत्ता र खुद तलब विवरण।`
+        : `Official Joint Secretary salary in Nepal 2083/2084: basic pay NPR ${pos.base.toLocaleString()}, allowances, and net salary.`,
+    };
+  }
+
+  if (pos.id === 'p02') {
+    // सचिव
+    return {
+      posId: pos.id,
+      slug,
+      h1: isNp
+        ? 'सचिव (रा.प. विशिष्ट) तलबमान तथा सेवा सुविधा २०८३/२०८४ (Secretary Salary in Nepal)'
+        : 'Civil Service Secretary Salary in Nepal 2083/2084',
+      heroDesc: isNp
+        ? `नेपाल सरकारको आधिकारिक तलबमान २०८३/२०८४ अनुसार निजामती सेवाका सचिव (राजपत्राङ्कित विशिष्ट श्रेणी) को सुरु आधारभूत तलब रु ${pos.base.toLocaleString('ne-NP')}, २ ग्रेड सहित अधिकतम तलब रु ${maxBasic.toLocaleString('ne-NP')} र सम्पूर्ण सेवा सुविधाको विवरण।`
+        : `Official Nepal Government Civil Service 2083/2084 pay scale for Secretary (Gazetted Special Class): basic salary NPR ${pos.base.toLocaleString()}, allowances, and net pay.`,
+      title: isNp
+        ? 'सचिव तलबमान तथा सेवा सुविधा २०८३/२०८४ | Secretary Salary in Nepal - SikshakHub'
+        : 'Secretary Salary in Nepal 2083/2084 - SikshakHub',
+      metaDesc: isNp
+        ? `नेपाल सरकारको आधिकारिक तलबमान २०८३/२०८४ अनुसार सचिवको सुरु तलब रु ${pos.base.toLocaleString('ne-NP')} र सेवा सुविधा विवरण।`
+        : `Official Secretary salary in Nepal 2083/2084: basic pay NPR ${pos.base.toLocaleString()}, allowances, and net salary.`,
+    };
+  }
+
+  if (pos.id === 'p01') {
+    // मुख्य सचिव
+    return {
+      posId: pos.id,
+      slug,
+      h1: isNp
+        ? 'मुख्य सचिवको तलबमान तथा सेवा सुविधा २०८३/२०८४ (Chief Secretary Salary in Nepal)'
+        : 'Civil Service Chief Secretary Salary in Nepal 2083/2084',
+      heroDesc: isNp
+        ? `नेपाल सरकारको आधिकारिक तलबमान २०८३/२०८४ अनुसार मुख्य सचिवको सुरु आधारभूत तलब रु ${pos.base.toLocaleString('ne-NP')}, २ ग्रेड सहित अधिकतम तलब रु ${maxBasic.toLocaleString('ne-NP')}, महँगी भत्ता र सम्पूर्ण सरकारी सुविधा विवरण।`
+        : `Official Nepal Government Civil Service 2083/2084 pay scale for Chief Secretary: basic salary NPR ${pos.base.toLocaleString()}, allowances, and net pay.`,
+      title: isNp
+        ? 'मुख्य सचिव तलबमान तथा सेवा सुविधा २०८३/२०८४ | Chief Secretary Salary - SikshakHub'
+        : 'Chief Secretary Salary in Nepal 2083/2084 - SikshakHub',
+      metaDesc: isNp
+        ? `नेपाल सरकारको आधिकारिक तलबमान २०८३/२०८४ अनुसार मुख्य सचिवको सुरु तलब रु ${pos.base.toLocaleString('ne-NP')} र सेवा सुविधा विवरण।`
+        : `Official Chief Secretary salary in Nepal 2083/2084: basic pay NPR ${pos.base.toLocaleString()}, allowances, and net salary.`,
+    };
+  }
+
+  // Generic fallback for any other position
+  return {
+    posId: pos.id,
+    slug,
+    h1: isNp
+      ? `${pos.label}को तलबमान तथा सेवा सुविधा २०८३/२०८४`
+      : `Civil Service ${pos.label} Salary in Nepal 2083/2084`,
+    heroDesc: isNp
+      ? `नेपाल सरकारको आधिकारिक तलबमान २०८३/२०८४ अनुसार निजामती सेवाका ${pos.label} (${pos.cat}) को सुरु आधारभूत तलब रु ${pos.base.toLocaleString('ne-NP')}, अधिकतम ${pos.gmax} ग्रेड (प्रति ग्रेड रु ${pos.grate.toLocaleString('ne-NP')}), महँगी तथा दुर्गम भत्ता र खुद तलब विवरण।`
+      : `Official Nepal Government Civil Service 2083/2084 pay scale for ${pos.label} (${pos.cat}): basic salary NPR ${pos.base.toLocaleString()}, ${pos.gmax} grades (NPR ${pos.grate.toLocaleString()}/grade), allowances, deductions, and net pay.`,
+    title: isNp
+      ? `${pos.label} तलबमान तथा सेवा सुविधा २०८३/२०८४ | Civil Service Salary - SikshakHub`
+      : `${pos.label} Salary in Nepal 2083/2084 - SikshakHub`,
+    metaDesc: isNp
+      ? `नेपाल सरकारको आधिकारिक तलबमान २०८३/२०८४ अनुसार ${pos.label}को सुरु तलब रु ${pos.base.toLocaleString('ne-NP')}, अधिकतम तलब रु ${maxBasic.toLocaleString('ne-NP')}, भत्ता र खुद तलब हिसाब।`
+      : `Official ${pos.label} salary in Nepal 2083/2084: basic pay NPR ${pos.base.toLocaleString()} to NPR ${maxBasic.toLocaleString()}, allowances, and take-home calculator.`,
+  };
+}

@@ -1,6 +1,6 @@
 export type UserRole = 'educator' | 'student' | 'institute';
 
-export type WebsiteView = 'home' | 'tools' | 'resources' | 'salary-in-nepal' | 'about' | 'blog' | 'contact' | 'disclaimer' | 'privacy-policy' | 'terms' | 'tsc-omr-sheet' | 'tsc-annual-calendar' | 'author' | 'login' | 'register' | 'dashboard';
+export type WebsiteView = 'home' | 'tools' | 'resources' | 'salary-in-nepal' | 'teacher-transfer' | 'about' | 'blog' | 'contact' | 'disclaimer' | 'privacy-policy' | 'terms' | 'tsc-omr-sheet' | 'tsc-annual-calendar' | 'author' | 'login' | 'register' | 'dashboard';
 
 export type TeacherCategory =
   | 'tsc_aspirant'      // शिक्षक सेवा आयोग तयारी (TSC Aspirant)

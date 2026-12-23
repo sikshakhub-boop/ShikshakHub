@@ -1,0 +1,231 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated educator, student, or school profile stored privately per user UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document path userId.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the user.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Email address from auth provider (optional for phone-only Facebook accounts).",
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional phone number.",
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]*$"
+        },
+        "role": {
+          "type": "string",
+          "description": "App display role category.",
+          "enum": ["educator", "student", "institute"]
+        },
+        "category": {
+          "type": "string",
+          "description": "Selected Nepal education profile category.",
+          "enum": ["tsc_aspirant", "gov_teacher", "private_teacher", "student", "school"]
+        },
+        "title": {
+          "type": "string",
+          "description": "Localized profile subtitle.",
+          "maxLength": 120
+        },
+        "institution": {
+          "type": "string",
+          "description": "School, college, or institution name.",
+          "maxLength": 160
+        },
+        "district": {
+          "type": "string",
+          "description": "District name.",
+          "maxLength": 80
+        },
+        "teachingLevel": {
+          "type": "string",
+          "description": "Optional teaching level.",
+          "maxLength": 80
+        },
+        "avatar": {
+          "type": "string",
+          "description": "Profile photo URL.",
+          "maxLength": 500
+        },
+        "subjects": {
+          "type": "array",
+          "description": "Bounded list of up to 10 teaching subjects."
+        },
+        "joinedDate": {
+          "type": "string",
+          "description": "Human-readable join date.",
+          "maxLength": 40
+        },
+        "onboardingCompleted": {
+          "type": "boolean",
+          "description": "Whether onboarding step 2 was completed."
+        },
+        "provider": {
+          "type": "string",
+          "description": "OAuth provider used to sign in.",
+          "enum": ["google.com", "facebook.com", "password"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["uid", "name", "role", "title", "institution", "joinedDate", "onboardingCompleted", "provider", "createdAt", "updatedAt"]
+    },
+    "MutualTransferRequest": {
+      "title": "MutualTransferRequest",
+      "description": "Shared mutual teacher transfer request owned by an authenticated teacher.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the teacher who posted this request.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherName": {
+          "type": "string",
+          "description": "Name of the teacher requesting mutual transfer.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional contact phone voluntarily shared by the teacher for transfer coordination.",
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]*$"
+        },
+        "level": {
+          "type": "string",
+          "description": "Teaching level.",
+          "enum": ["प्राथमिक तह", "निम्न माध्यमिक तह", "माध्यमिक तह"]
+        },
+        "rank": {
+          "type": "string",
+          "description": "Teacher rank/class.",
+          "enum": ["प्रथम श्रेणी", "द्वितीय श्रेणी", "तृतीय श्रेणी"]
+        },
+        "subject": {
+          "type": "string",
+          "description": "Teaching subject.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "currentProvinceNo": {
+          "type": "integer",
+          "description": "Current province number (1-7)."
+        },
+        "currentDistrict": {
+          "type": "string",
+          "description": "Current working district (Nepali).",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "currentLocalBody": {
+          "type": "string",
+          "description": "Optional current local body or school.",
+          "maxLength": 120
+        },
+        "desiredProvinceNo": {
+          "type": "integer",
+          "description": "Desired province number (1-7)."
+        },
+        "desiredDistrict": {
+          "type": "string",
+          "description": "Desired district (Nepali).",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "desiredLocalBody": {
+          "type": "string",
+          "description": "Optional desired local body or area.",
+          "maxLength": 120
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional notes regarding transfer preferences.",
+          "maxLength": 600
+        },
+        "status": {
+          "type": "string",
+          "description": "Listing status controlling visibility to other teachers.",
+          "enum": ["active", "paused"]
+        },
+        "createdDate": {
+          "type": "string",
+          "description": "Display date in YYYY-MM-DD format.",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "teacherName",
+        "phone",
+        "level",
+        "rank",
+        "subject",
+        "currentProvinceNo",
+        "currentDistrict",
+        "currentLocalBody",
+        "desiredProvinceNo",
+        "desiredDistrict",
+        "desiredLocalBody",
+        "notes",
+        "status",
+        "createdDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private user profile documents strictly scoped to owner UID."
+    },
+    "/mutualTransferRequests/{requestId}": {
+      "schema": {
+        "$ref": "#/entities/MutualTransferRequest"
+      },
+      "description": "Shared teacher mutual transfer listings. Active requests are readable by authenticated teachers; paused requests and mutations are strictly owner-only."
+    }
+  }
+}

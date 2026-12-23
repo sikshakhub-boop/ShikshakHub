@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { DOCUMENTS_LIST, DocumentItem } from '../../data/resourcesData';
+import { SPECIFIC_RESOURCES_LIST, SpecificResourceItem } from '../../data/specificResourcesData';
 import {
   FileText,
   Download,
@@ -12,15 +13,17 @@ import {
   BookOpen,
   Edit3,
   Eye,
-  X
+  X,
+  ArrowRight
 } from 'lucide-react';
 
 interface DocumentsViewProps {
   language?: 'np' | 'en';
   onToast: (msg: string) => void;
+  onSelectResource?: (item: SpecificResourceItem) => void;
 }
 
-export const DocumentsView: React.FC<DocumentsViewProps> = ({ language = 'np', onToast }) => {
+export const DocumentsView: React.FC<DocumentsViewProps> = ({ language = 'np', onToast, onSelectResource }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [previewDoc, setPreviewDoc] = useState<DocumentItem | null>(null);
@@ -163,7 +166,17 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ language = 'np', o
                   </div>
                 </div>
 
-                <h3 className="text-base font-extrabold text-slate-900 dark:text-white leading-snug">
+                <h3
+                  onClick={() => {
+                    const specific = SPECIFIC_RESOURCES_LIST.find((s) => s.slug === doc.id);
+                    if (specific && onSelectResource) {
+                      onSelectResource(specific);
+                    } else if (doc.previewText) {
+                      setPreviewDoc(doc);
+                    }
+                  }}
+                  className="text-base font-extrabold text-slate-900 dark:text-white leading-snug hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer transition-colors"
+                >
                   {doc.title}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
@@ -185,19 +198,31 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ language = 'np', o
                 </span>
 
                 <div className="flex items-center gap-2">
-                  {doc.previewText && (
-                    <button
-                      onClick={() => setPreviewDoc(doc)}
-                      className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <Eye className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                      <span>{language === 'np' ? 'हेर्नुहोस्' : 'Preview'}</span>
-                    </button>
-                  )}
+                  <button
+                    onClick={() => {
+                      const specific = SPECIFIC_RESOURCES_LIST.find((s) => s.slug === doc.id);
+                      if (specific && onSelectResource) {
+                        onSelectResource(specific);
+                      } else {
+                        setPreviewDoc(doc);
+                      }
+                    }}
+                    className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold inline-flex items-center gap-1 cursor-pointer hover:border-emerald-500 hover:text-emerald-600"
+                  >
+                    <Eye className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                    <span>{language === 'np' ? 'विस्तृत हेर्नुहोस्' : 'View Template'}</span>
+                  </button>
 
                   <button
-                    onClick={() => handleDownload(doc)}
-                    className="px-3.5 py-1.5 bg-amber-800 hover:bg-amber-900 text-white font-bold text-xs rounded-lg shadow-2xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    onClick={() => {
+                      const specific = SPECIFIC_RESOURCES_LIST.find((s) => s.slug === doc.id);
+                      if (specific && onSelectResource) {
+                        onSelectResource(specific);
+                      } else {
+                        handleDownload(doc);
+                      }
+                    }}
+                    className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg shadow-2xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>{language === 'np' ? 'डाउनलोड' : 'Download'}</span>

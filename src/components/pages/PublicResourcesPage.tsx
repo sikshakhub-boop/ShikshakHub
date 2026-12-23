@@ -862,7 +862,11 @@ export const PublicResourcesPage: React.FC<PublicResourcesPageProps> = ({
                   item.slug === 'shikshak-karya-sampadan-mulyankan-form' ||
                   item.slug === 'shikshak-sampati-bibaran' ||
                   item.slug === 'nirogita-praman-patra' ||
-                  item.slug === 'nepal-government-school-database'
+                  item.slug === 'nepal-government-school-database' ||
+                  item.slug === 'doc-template-leave' ||
+                  item.slug === 'doc-transfer-form' ||
+                  item.slug === 'doc-template-cas' ||
+                  item.slug === 'doc-salary-scale-2081'
               ).map((res) => (
                 <div
                   key={res.slug}
@@ -916,7 +920,7 @@ export const PublicResourcesPage: React.FC<PublicResourcesPageProps> = ({
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-4">
                 {language === 'np' ? 'थप विदा, सरुवा तथा CAS लेजर फारामहरू' : 'More Transfer, Leave & CAS Forms'}
               </h3>
-              <DocumentsView language={language} onToast={showToast} />
+              <DocumentsView language={language} onToast={showToast} onSelectResource={openSpecificResource} />
             </div>
           </div>
         )}
@@ -1039,7 +1043,7 @@ export const PublicResourcesPage: React.FC<PublicResourcesPageProps> = ({
         {/* TAB 7: ACTS, RULES & CIRCULARS */}
         {activeTab === 'acts-rules' && (
           <div className="space-y-6 animate-in fade-in duration-150">
-            <DocumentsView language={language} onToast={showToast} />
+            <DocumentsView language={language} onToast={showToast} onSelectResource={openSpecificResource} />
           </div>
         )}
 

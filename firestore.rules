@@ -1,0 +1,181 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Hardened Global Primitives ----
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // ---- Entity Validation Blueprints (verbatim from firebase-blueprint.json) ----
+    function isValidSubjects(subjects) {
+      return subjects is list
+        && subjects.size() <= 10
+        && (subjects.size() == 0 || (subjects[0] is string && subjects[0].size() <= 80));
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'name', 'role', 'title', 'institution',
+          'joinedDate', 'onboardingCompleted', 'provider',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'name', 'email', 'phone', 'role', 'category',
+          'title', 'institution', 'district', 'teachingLevel',
+          'avatar', 'subjects', 'joinedDate', 'onboardingCompleted',
+          'provider', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 20 && data.phone.matches('^[0-9+\\-\\s]*$')))
+        && data.role in ['educator', 'student', 'institute']
+        && (!('category' in data) || data.category in ['tsc_aspirant', 'gov_teacher', 'private_teacher', 'student', 'school'])
+        && data.title is string && data.title.size() <= 120
+        && data.institution is string && data.institution.size() <= 160
+        && (!('district' in data) || (data.district is string && data.district.size() <= 80))
+        && (!('teachingLevel' in data) || (data.teachingLevel is string && data.teachingLevel.size() <= 80))
+        && (!('avatar' in data) || (data.avatar is string && data.avatar.size() <= 500))
+        && (!('subjects' in data) || isValidSubjects(data.subjects))
+        && data.joinedDate is string && data.joinedDate.size() <= 40
+        && data.onboardingCompleted is bool
+        && data.provider in ['google.com', 'facebook.com', 'password']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMutualTransferRequest(data) {
+      return data.keys().hasAll([
+          'ownerId', 'teacherName', 'phone', 'level', 'rank', 'subject',
+          'currentProvinceNo', 'currentDistrict', 'currentLocalBody',
+          'desiredProvinceNo', 'desiredDistrict', 'desiredLocalBody',
+          'notes', 'status', 'createdDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'teacherName', 'phone', 'level', 'rank', 'subject',
+          'currentProvinceNo', 'currentDistrict', 'currentLocalBody',
+          'desiredProvinceNo', 'desiredDistrict', 'desiredLocalBody',
+          'notes', 'status', 'createdDate', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 120
+        && data.phone is string && data.phone.size() <= 20 && data.phone.matches('^[0-9+\\-\\s]*$')
+        && data.level in ['प्राथमिक तह', 'निम्न माध्यमिक तह', 'माध्यमिक तह']
+        && data.rank in ['प्रथम श्रेणी', 'द्वितीय श्रेणी', 'तृतीय श्रेणी']
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80
+        && data.currentProvinceNo is int && data.currentProvinceNo >= 1 && data.currentProvinceNo <= 7
+        && data.currentDistrict is string && data.currentDistrict.size() >= 1 && data.currentDistrict.size() <= 60
+        && data.currentLocalBody is string && data.currentLocalBody.size() <= 120
+        && data.desiredProvinceNo is int && data.desiredProvinceNo >= 1 && data.desiredProvinceNo <= 7
+        && data.desiredDistrict is string && data.desiredDistrict.size() >= 1 && data.desiredDistrict.size() <= 60
+        && data.desiredLocalBody is string && data.desiredLocalBody.size() <= 120
+        && data.notes is string && data.notes.size() <= 600
+        && data.status in ['active', 'paused']
+        && data.createdDate is string && data.createdDate.size() <= 10 && data.createdDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---- Collection: /users/{userId} (Strictly Private PII) ----
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'email', 'phone', 'category', 'title', 'institution',
+          'district', 'teachingLevel', 'avatar', 'subjects',
+          'onboardingCompleted', 'provider', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // ---- Collection: /mutualTransferRequests/{requestId} ----
+    match /mutualTransferRequests/{requestId} {
+      allow get: if isSignedIn()
+        && isValidId(requestId)
+        && (existing().status == 'active' || existing().ownerId == request.auth.uid);
+
+      allow list: if isSignedIn()
+        && (resource.data.status == 'active' || resource.data.ownerId == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && isValidId(requestId)
+        && isValidMutualTransferRequest(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(requestId)
+        && isValidMutualTransferRequest(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdDate == existing().createdDate
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Toggle Active / Paused Status
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ||
+          // Action: Edit Request Details
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'teacherName', 'phone', 'level', 'rank', 'subject',
+            'currentProvinceNo', 'currentDistrict', 'currentLocalBody',
+            'desiredProvinceNo', 'desiredDistrict', 'desiredLocalBody',
+            'notes', 'status', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isSignedIn()
+        && isValidId(requestId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

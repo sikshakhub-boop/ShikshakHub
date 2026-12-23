@@ -19,6 +19,12 @@ import {
 } from 'lucide-react';
 import { User, TeacherCategory } from '../types';
 import { Language, TRANSLATIONS } from '../data/translations';
+import {
+  getReadableAuthError,
+  saveUserOnboardingProfile,
+  signInWithSocialProvider,
+} from '../services/authService';
+import { auth } from '../firebase';
 
 interface RegisterProps {
   onRegisterSuccess: (user: User) => void;
@@ -72,9 +78,12 @@ export const Register: React.FC<RegisterProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [socialLoading, setSocialLoading] = useState<'Google' | 'Facebook' | null>(null);
+  const [isSavingOnboarding, setIsSavingOnboarding] = useState(false);
 
   // Intermediate User State
   const [createdUser, setCreatedUser] = useState<User | null>(null);
+  const [isFirebaseSocialUser, setIsFirebaseSocialUser] = useState(false);
 
   // Step 2: Onboarding Fields
   const [category, setCategory] = useState<TeacherCategory>('tsc_aspirant');
@@ -168,34 +177,26 @@ export const Register: React.FC<RegisterProps> = ({
     }, 450);
   };
 
-  const handleSocialRegister = (provider: 'Google' | 'Facebook') => {
-    setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
-      const socialUser: User = {
-        id: `usr_${provider.toLowerCase()}_${Date.now()}`,
-        name: provider === 'Google' ? 'SikshakHub Google User' : 'SikshakHub Facebook User',
-        email: provider === 'Google' ? 'sikshakhub@gmail.com' : 'user.sikshakhub@facebook.com',
-        role: 'educator',
-        category: 'tsc_aspirant',
-        title: 'नेपालका शिक्षक तथा अध्येता',
-        institution: 'नेपाल शिक्षा मञ्च (Nepal Education)',
-        district: 'Kathmandu',
-        avatar:
-          provider === 'Google'
-            ? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'
-            : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150',
-        subjects: ['सामान्य परीक्षा (TSC)'],
-        joinedDate: 'असोज २०८१',
-        onboardingCompleted: false,
-      };
-
-      setCreatedUser(socialUser);
+  const handleSocialRegister = async (provider: 'Google' | 'Facebook') => {
+    setErrorMessage(null);
+    setSocialLoading(provider);
+    try {
+      const { user, isNewUser } = await signInWithSocialProvider(provider);
+      if (!isNewUser && user.onboardingCompleted) {
+        onRegisterSuccess(user);
+        return;
+      }
+      setCreatedUser(user);
+      setIsFirebaseSocialUser(true);
       setStep(2);
-    }, 400);
+    } catch (error) {
+      setErrorMessage(getReadableAuthError(error, language, provider));
+    } finally {
+      setSocialLoading(null);
+    }
   };
 
-  const handleFinishOnboarding = (skip = false) => {
+  const handleFinishOnboarding = async (skip = false) => {
     if (!createdUser) return;
 
     let categoryTitle = 'नेपालका शिक्षक';
@@ -204,17 +205,45 @@ export const Register: React.FC<RegisterProps> = ({
     if (category === 'tsc_aspirant') categoryTitle = 'सेवा आयोग (TSC) परीक्षार्थी';
     if (category === 'student') categoryTitle = 'SEE / +२ विद्यार्थी';
 
+    const resolvedInstitution = skip
+      ? 'सामुदायिक / संस्थागत विद्यालय'
+      : institution.trim() || 'विद्यालय / कलेज (नेपाल)';
+    const resolvedDistrict = skip ? 'Kathmandu' : district;
+    const resolvedSubjects = skip ? ['सामान्य परीक्षा'] : [mainSubject];
+
     const finalUser: User = {
       ...createdUser,
       category,
       title: categoryTitle,
-      institution: skip
-        ? 'सामुदायिक / संस्थागत विद्यालय'
-        : institution.trim() || 'विद्यालय / कलेज (नेपाल)',
-      district: skip ? 'Kathmandu' : district,
-      subjects: skip ? ['सामान्य परीक्षा'] : [mainSubject],
+      institution: resolvedInstitution,
+      district: resolvedDistrict,
+      subjects: resolvedSubjects,
       onboardingCompleted: true,
     };
+
+    if (isFirebaseSocialUser && auth.currentUser?.uid === createdUser.id) {
+      setIsSavingOnboarding(true);
+      setErrorMessage(null);
+      try {
+        await saveUserOnboardingProfile(createdUser.id, {
+          category,
+          title: categoryTitle,
+          institution: resolvedInstitution,
+          district: resolvedDistrict,
+          subjects: resolvedSubjects,
+        });
+      } catch (error) {
+        console.error('Failed to save onboarding profile:', error);
+        setErrorMessage(
+          language === 'np'
+            ? 'प्रोफाइल सुरक्षित गर्न सकिएन। कृपया पुनः प्रयास गर्नुहोस्।'
+            : 'Could not save your profile details. Please try again.'
+        );
+        setIsSavingOnboarding(false);
+        return;
+      }
+      setIsSavingOnboarding(false);
+    }
 
     onRegisterSuccess(finalUser);
   };
@@ -433,20 +462,30 @@ export const Register: React.FC<RegisterProps> = ({
               <button
                 id="register-google-btn"
                 type="button"
+                disabled={isSubmitting || socialLoading !== null}
                 onClick={() => handleSocialRegister('Google')}
-                className="flex items-center justify-center gap-2 px-3 py-2.5 border border-slate-200 hover:border-slate-300 rounded-xl bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition-colors shadow-2xs"
+                className="flex items-center justify-center gap-2 px-3 py-2.5 border border-slate-200 hover:border-slate-300 rounded-xl bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition-colors shadow-2xs disabled:opacity-60 cursor-pointer"
               >
-                <GoogleIcon />
+                {socialLoading === 'Google' ? (
+                  <span className="w-4 h-4 border-2 border-slate-300 border-t-emerald-600 rounded-full animate-spin" />
+                ) : (
+                  <GoogleIcon />
+                )}
                 <span>Google</span>
               </button>
 
               <button
                 id="register-facebook-btn"
                 type="button"
+                disabled={isSubmitting || socialLoading !== null}
                 onClick={() => handleSocialRegister('Facebook')}
-                className="flex items-center justify-center gap-2 px-3 py-2.5 border border-slate-200 hover:border-slate-300 rounded-xl bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition-colors shadow-2xs"
+                className="flex items-center justify-center gap-2 px-3 py-2.5 border border-slate-200 hover:border-slate-300 rounded-xl bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition-colors shadow-2xs disabled:opacity-60 cursor-pointer"
               >
-                <FacebookIcon />
+                {socialLoading === 'Facebook' ? (
+                  <span className="w-4 h-4 border-2 border-slate-300 border-t-[#1877F2] rounded-full animate-spin" />
+                ) : (
+                  <FacebookIcon />
+                )}
                 <span>Facebook</span>
               </button>
             </div>
@@ -614,16 +653,27 @@ export const Register: React.FC<RegisterProps> = ({
                 </div>
               </div>
 
+              {/* Error Message on Step 2 */}
+              {errorMessage && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2.5">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                  <span>{errorMessage}</span>
+                </div>
+              )}
+
               {/* CTA Buttons */}
               <div className="pt-3 space-y-2">
                 <button
                   id="reg-finish-onboarding-btn"
                   type="button"
+                  disabled={isSavingOnboarding}
                   onClick={() => handleFinishOnboarding(false)}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-md shadow-emerald-600/20 transition-all"
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-md shadow-emerald-600/20 transition-all disabled:opacity-70 cursor-pointer"
                 >
                   <span>
-                    {language === 'np' ? 'प्रोफाइल तयार गरी ड्यासबोर्ड जानुहोस्' : 'Save & Launch Dashboard'}
+                    {isSavingOnboarding
+                      ? (language === 'np' ? 'सुरक्षित हुँदैछ...' : 'Saving...')
+                      : (language === 'np' ? 'प्रोफाइल तयार गरी ड्यासबोर्ड जानुहोस्' : 'Save & Launch Dashboard')}
                   </span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
@@ -631,8 +681,9 @@ export const Register: React.FC<RegisterProps> = ({
                 <button
                   id="reg-skip-onboarding-btn"
                   type="button"
+                  disabled={isSavingOnboarding}
                   onClick={() => handleFinishOnboarding(true)}
-                  className="w-full text-center py-2 text-xs font-semibold text-slate-400 hover:text-slate-600 transition-colors"
+                  className="w-full text-center py-2 text-xs font-semibold text-slate-400 hover:text-slate-600 transition-colors disabled:opacity-60 cursor-pointer"
                 >
                   {language === 'np' ? 'पछि भर्नेछु (अहिलेलाई छोड्नुहोस्)' : 'Skip for now, take me to dashboard'}
                 </button>

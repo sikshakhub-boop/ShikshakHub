@@ -30,6 +30,7 @@ import {
   Printer,
   Calendar,
   Wallet,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { User, WebsiteView } from '../types';
 import { Language, TRANSLATIONS } from '../data/translations';
@@ -355,6 +356,15 @@ const MEGA_MENUS: MegaMenuDef[] = [
             tag: 'वार्षिक कार्यतालिका',
             href: '#teacher-service-commision-annual-calendar',
           },
+          {
+            title: 'Teacher Transfer Portal',
+            titleNp: 'शिक्षक सरुवा पोर्टल',
+            desc: 'Rules, process, documents, notices & mutual transfer info',
+            descNp: 'सरुवा नियम, प्रक्रिया, कागजात, सूचना र पारस्परिक सरुवा जानकारी',
+            icon: ArrowLeftRight,
+            tag: 'नयाँ पोर्टल',
+            href: '/teacher-transfer/',
+          },
         ],
       },
     ],
@@ -444,6 +454,15 @@ const MEGA_MENUS: MegaMenuDef[] = [
             icon: Wrench,
             tag: 'निःशुल्क',
             href: '#tools?tool=lesson-plan',
+          },
+          {
+            title: 'Teacher Transfer Portal',
+            titleNp: 'शिक्षक सरुवा पोर्टल',
+            desc: 'Transfer rules, process, checklist & EDCU directory',
+            descNp: 'नियम, प्रक्रिया, कागजात, सूचना तथा पारस्परिक सरुवा जानकारी',
+            icon: ArrowLeftRight,
+            tag: 'नयाँ',
+            href: '/teacher-transfer/',
           },
         ],
       },
@@ -622,6 +641,12 @@ export const Navbar: React.FC<NavbarProps> = ({
       return;
     }
 
+    if (href.includes('teacher-transfer') || href.includes('mutual-transfer')) {
+      setCurrentView('teacher-transfer');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     if (href.includes('salary-in-nepal') || href.startsWith('/salary-in-nepal')) {
       setCurrentView('salary-in-nepal');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -686,7 +711,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header ref={navRef} className="sticky top-0 z-40 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 transition-colors">
-      <div className="max-w-7xl mx-auto px-3 sm:px-5 lg:px-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-14 sm:h-16 md:h-20 gap-1.5 sm:gap-3">
           {/* Brand Logo - STRICTLY SikshakHub & Logo Only. Never wrapped. */}
           <div

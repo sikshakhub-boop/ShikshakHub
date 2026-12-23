@@ -126,6 +126,14 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, language }) => {
               </li>
               <li>
                 <button
+                  onClick={() => onNavigate('teacher-transfer')}
+                  className="hover:text-emerald-400 transition-colors text-left text-emerald-400 font-semibold cursor-pointer"
+                >
+                  {language === 'np' ? 'शिक्षक सरुवा पोर्टल' : 'Teacher Transfer Portal'}
+                </button>
+              </li>
+              <li>
+                <button
                   onClick={() => onNavigate('resources')}
                   className="hover:text-emerald-400 transition-colors text-left text-slate-300"
                 >

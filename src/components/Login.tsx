@@ -15,6 +15,10 @@ import {
 import { User } from '../types';
 import { DEMO_EDUCATOR } from '../data/mockData';
 import { Language, TRANSLATIONS } from '../data/translations';
+import {
+  getReadableAuthError,
+  signInWithSocialProvider,
+} from '../services/authService';
 
 interface LoginProps {
   onLoginSuccess: (user: User) => void;
@@ -63,6 +67,7 @@ export const Login: React.FC<LoginProps> = ({
   const [rememberMe, setRememberMe] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [socialLoading, setSocialLoading] = useState<'Google' | 'Facebook' | null>(null);
   const [forgotModalOpen, setForgotModalOpen] = useState(false);
   const [forgotSubmitted, setForgotSubmitted] = useState(false);
 
@@ -145,17 +150,17 @@ export const Login: React.FC<LoginProps> = ({
     }, 250);
   };
 
-  const handleSocialLogin = (provider: 'Google' | 'Facebook') => {
-    setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
-      const socialUser: User = {
-        ...DEMO_EDUCATOR,
-        name: provider === 'Google' ? 'Narayan Prasad Sharma (Google)' : 'Narayan Prasad Sharma (Facebook)',
-        email: provider === 'Google' ? 'sikshakhub@gmail.com' : 'user.sikshakhub@facebook.com',
-      };
-      onLoginSuccess(socialUser);
-    }, 250);
+  const handleSocialLogin = async (provider: 'Google' | 'Facebook') => {
+    setErrorMessage(null);
+    setSocialLoading(provider);
+    try {
+      const { user } = await signInWithSocialProvider(provider);
+      onLoginSuccess(user);
+    } catch (error) {
+      setErrorMessage(getReadableAuthError(error, language, provider));
+    } finally {
+      setSocialLoading(null);
+    }
   };
 
   return (
@@ -388,20 +393,30 @@ export const Login: React.FC<LoginProps> = ({
             <button
               id="login-google-btn"
               type="button"
+              disabled={isSubmitting || socialLoading !== null}
               onClick={() => handleSocialLogin('Google')}
-              className="flex items-center justify-center gap-2 px-3 py-2.5 border border-slate-200 hover:border-slate-300 rounded-xl bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition-colors shadow-2xs"
+              className="flex items-center justify-center gap-2 px-3 py-2.5 border border-slate-200 hover:border-slate-300 rounded-xl bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition-colors shadow-2xs disabled:opacity-60 cursor-pointer"
             >
-              <GoogleIcon />
+              {socialLoading === 'Google' ? (
+                <span className="w-4 h-4 border-2 border-slate-300 border-t-emerald-600 rounded-full animate-spin" />
+              ) : (
+                <GoogleIcon />
+              )}
               <span>Google</span>
             </button>
 
             <button
               id="login-facebook-btn"
               type="button"
+              disabled={isSubmitting || socialLoading !== null}
               onClick={() => handleSocialLogin('Facebook')}
-              className="flex items-center justify-center gap-2 px-3 py-2.5 border border-slate-200 hover:border-slate-300 rounded-xl bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition-colors shadow-2xs"
+              className="flex items-center justify-center gap-2 px-3 py-2.5 border border-slate-200 hover:border-slate-300 rounded-xl bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition-colors shadow-2xs disabled:opacity-60 cursor-pointer"
             >
-              <FacebookIcon />
+              {socialLoading === 'Facebook' ? (
+                <span className="w-4 h-4 border-2 border-slate-300 border-t-[#1877F2] rounded-full animate-spin" />
+              ) : (
+                <FacebookIcon />
+              )}
               <span>Facebook</span>
             </button>
           </div>
