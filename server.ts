@@ -1,8 +1,10 @@
+import 'dotenv/config';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { TEACHER_TRANSFER_SEO, TRANSFER_FAQS } from './src/data/teacherTransferData';
+import { apiRouter } from './server/apiRoutes.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -73,6 +75,9 @@ function buildTeacherTransferJsonLd(): string {
 async function startServer() {
   const app = express();
   const PORT = Number(process.env.PORT) || 3000;
+
+  // Mount backend API routes before Vite SPA fallback
+  app.use('/api', apiRouter);
 
   // Create Vite server in middleware mode
   const vite = await createViteServer({

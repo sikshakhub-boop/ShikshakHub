@@ -270,6 +270,99 @@
         "matchType", "level", "subject", "message", "status", "completedSteps",
         "createdAt", "updatedAt"
       ]
+    },
+    "PublicTransferSummary": {
+      "title": "PublicTransferSummary",
+      "description": "Strictly anonymized public route summary for pre-login mutual transfer matching (zero PII: no name, phone, email, school name, ward, or owner UID).",
+      "type": "object",
+      "properties": {
+        "level": {
+          "type": "string",
+          "description": "Teaching level.",
+          "enum": ["प्राथमिक तह", "निम्न माध्यमिक तह", "माध्यमिक तह"]
+        },
+        "rank": {
+          "type": "string",
+          "description": "Teacher rank/class.",
+          "enum": ["प्रथम श्रेणी", "द्वितीय श्रेणी", "तृतीय श्रेणी"]
+        },
+        "subject": {
+          "type": "string",
+          "description": "Teaching subject.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "currentProvinceNo": {
+          "type": "integer",
+          "description": "Current province number (1-7)."
+        },
+        "currentDistrict": {
+          "type": "string",
+          "description": "Current working district (Nepali).",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "currentLocalBody": {
+          "type": "string",
+          "description": "Current local government name (Nepali).",
+          "maxLength": 120
+        },
+        "desiredProvinceNo": {
+          "type": "integer",
+          "description": "Desired province number (1-7)."
+        },
+        "desiredDistrict": {
+          "type": "string",
+          "description": "Desired district (Nepali).",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "desiredLocalBody": {
+          "type": "string",
+          "description": "Primary desired local government name.",
+          "maxLength": 120
+        },
+        "desiredLocalBodies": {
+          "type": "array",
+          "description": "Up to 5 preferred local governments within desiredDistrict."
+        },
+        "status": {
+          "type": "string",
+          "description": "Public visibility status mirroring parent mutual transfer request.",
+          "enum": ["active", "paused"]
+        },
+        "createdDate": {
+          "type": "string",
+          "description": "Display date in YYYY-MM-DD format.",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "level",
+        "rank",
+        "subject",
+        "currentProvinceNo",
+        "currentDistrict",
+        "currentLocalBody",
+        "desiredProvinceNo",
+        "desiredDistrict",
+        "desiredLocalBody",
+        "status",
+        "createdDate",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -290,6 +383,12 @@
         "$ref": "#/entities/TransferConnection"
       },
       "description": "Private two-party connection handshake and shared transfer process tracker strictly scoped to senderId and receiverId."
+    },
+    "/publicTransferSummaries/{requestId}": {
+      "schema": {
+        "$ref": "#/entities/PublicTransferSummary"
+      },
+      "description": "Anonymized route-only public preview index readable without sign-in when status is active. Zero PII stored; writes strictly verified against owning mutualTransferRequests doc."
     }
   }
 }

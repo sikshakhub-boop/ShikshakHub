@@ -256,7 +256,9 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/mutualTransferRequests/$(incoming().senderRequestId))
         && exists(/databases/$(database)/documents/mutualTransferRequests/$(incoming().receiverRequestId))
         && get(/databases/$(database)/documents/mutualTransferRequests/$(incoming().senderRequestId)).data.ownerId == request.auth.uid
-        && get(/databases/$(database)/documents/mutualTransferRequests/$(incoming().receiverRequestId)).data.ownerId == incoming().receiverId;
+        && get(/databases/$(database)/documents/mutualTransferRequests/$(incoming().senderRequestId)).data.status == 'active'
+        && get(/databases/$(database)/documents/mutualTransferRequests/$(incoming().receiverRequestId)).data.ownerId == incoming().receiverId
+        && get(/databases/$(database)/documents/mutualTransferRequests/$(incoming().receiverRequestId)).data.status == 'active';
 
       allow update: if isSignedIn()
         && isValidId(connectionId)
@@ -307,6 +309,84 @@ service cloud.firestore {
         && isValidId(connectionId)
         && existing().senderId == request.auth.uid
         && existing().status in ['pending', 'declined'];
+    }
+
+    // ---- Validation Blueprint: PublicTransferSummary (Zero PII) ----
+    function isValidPublicTransferSummary(data) {
+      return data.keys().hasAll([
+          'level', 'rank', 'subject',
+          'currentProvinceNo', 'currentDistrict', 'currentLocalBody',
+          'desiredProvinceNo', 'desiredDistrict', 'desiredLocalBody',
+          'status', 'createdDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'level', 'rank', 'subject',
+          'currentProvinceNo', 'currentDistrict', 'currentLocalBody',
+          'desiredProvinceNo', 'desiredDistrict', 'desiredLocalBody',
+          'desiredLocalBodies',
+          'status', 'createdDate', 'createdAt', 'updatedAt'
+        ])
+        && data.level in ['प्राथमिक तह', 'निम्न माध्यमिक तह', 'माध्यमिक तह']
+        && data.rank in ['प्रथम श्रेणी', 'द्वितीय श्रेणी', 'तृतीय श्रेणी']
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80
+        && data.currentProvinceNo is int && data.currentProvinceNo >= 1 && data.currentProvinceNo <= 7
+        && data.currentDistrict is string && data.currentDistrict.size() >= 1 && data.currentDistrict.size() <= 60
+        && data.currentLocalBody is string && data.currentLocalBody.size() <= 120
+        && data.desiredProvinceNo is int && data.desiredProvinceNo >= 1 && data.desiredProvinceNo <= 7
+        && data.desiredDistrict is string && data.desiredDistrict.size() >= 1 && data.desiredDistrict.size() <= 60
+        && data.desiredLocalBody is string && data.desiredLocalBody.size() <= 120
+        && (!('desiredLocalBodies' in data) || isValidDesiredLocalBodies(data.desiredLocalBodies))
+        && data.status in ['active', 'paused']
+        && data.createdDate is string && data.createdDate.size() <= 10 && data.createdDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---- Collection: /publicTransferSummaries/{requestId} (Public Read, Zero PII, Owner-Bound Write) ----
+    match /publicTransferSummaries/{requestId} {
+      allow get: if isValidId(requestId)
+        && (
+          existing().status == 'active'
+          || (
+            isSignedIn()
+            && exists(/databases/$(database)/documents/mutualTransferRequests/$(requestId))
+            && get(/databases/$(database)/documents/mutualTransferRequests/$(requestId)).data.ownerId == request.auth.uid
+          )
+        );
+
+      allow list: if resource.data.status == 'active';
+
+      allow create: if isSignedIn()
+        && isValidId(requestId)
+        && isValidPublicTransferSummary(incoming())
+        && existsAfter(/databases/$(database)/documents/mutualTransferRequests/$(requestId))
+        && getAfter(/databases/$(database)/documents/mutualTransferRequests/$(requestId)).data.ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(requestId)
+        && isValidPublicTransferSummary(incoming())
+        && exists(/databases/$(database)/documents/mutualTransferRequests/$(requestId))
+        && get(/databases/$(database)/documents/mutualTransferRequests/$(requestId)).data.ownerId == request.auth.uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdDate == existing().createdDate
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'level', 'rank', 'subject',
+            'currentProvinceNo', 'currentDistrict', 'currentLocalBody',
+            'desiredProvinceNo', 'desiredDistrict', 'desiredLocalBody',
+            'desiredLocalBodies', 'status', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isSignedIn()
+        && isValidId(requestId)
+        && exists(/databases/$(database)/documents/mutualTransferRequests/$(requestId))
+        && get(/databases/$(database)/documents/mutualTransferRequests/$(requestId)).data.ownerId == request.auth.uid;
     }
   }
 }

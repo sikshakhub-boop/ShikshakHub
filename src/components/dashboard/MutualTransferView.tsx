@@ -62,7 +62,10 @@ import {
 import {
   computeMatchSummary,
   getDesiredList,
+  isSampleId,
 } from '../../utils/mutualTransferMatch';
+import { consumeTransferSearchIntent } from '../../services/publicTransferSummaryService';
+import { apiFetch } from '../../services/apiClient';
 
 export type { MutualTransferRequest, TeachingLevelOption, RankOption };
 
@@ -150,6 +153,20 @@ interface MutualTransferSharedData {
   syncError: string | null;
 }
 
+interface MutualTransferSampleMode {
+  enabled: boolean;
+  hasActiveRequest: boolean;
+  onEnable: () => void;
+  onExit: () => void;
+  onSimulateIncoming: () => void;
+  setSampleConnections: React.Dispatch<React.SetStateAction<TransferConnection[]>>;
+}
+
+interface MutualTransferBackendHooks {
+  isSupabase: boolean;
+  onRefreshData: () => Promise<void>;
+}
+
 interface MutualTransferViewProps {
   currentUser: User;
   language: Language;
@@ -159,6 +176,8 @@ interface MutualTransferViewProps {
   onAlertCountChange?: (count: number) => void;
   subTabIntent?: { tab: TransferSubTab; nonce: number } | null;
   sharedData?: MutualTransferSharedData;
+  sampleMode?: MutualTransferSampleMode;
+  backend?: MutualTransferBackendHooks;
 }
 
 export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
@@ -170,6 +189,8 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
   onAlertCountChange,
   subTabIntent,
   sharedData,
+  sampleMode,
+  backend,
 }) => {
   const { firebaseUser, authReady } = useFirebaseAuth();
   const uid = firebaseUser?.uid || null;
@@ -220,6 +241,53 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
     }
   }, [subTabIntent?.nonce, subTabIntent?.tab]);
 
+  // Apply non-PII route intent carried over from the public landing page finder
+  useEffect(() => {
+    const intent = consumeTransferSearchIntent();
+    if (!intent) return;
+    const hasFields = Boolean(
+      intent.currentDistrict ||
+        intent.currentLocalBody ||
+        intent.desiredDistrict ||
+        intent.desiredLocalBody ||
+        intent.level ||
+        intent.subject
+    );
+    if (!hasFields) return;
+
+    if (intent.action === 'create') {
+      if (intent.level) setLevel(intent.level);
+      if (intent.subject) setSubject(intent.subject);
+      if (intent.currentDistrict) {
+        const office = EDCU_OFFICES.find((o) => o.districtNp === intent.currentDistrict);
+        if (office) setCurrentProvinceNo(office.provinceNo);
+        setCurrentDistrict(intent.currentDistrict);
+        setCurrentLocalBody(intent.currentLocalBody || '');
+      }
+      if (intent.desiredDistrict) {
+        const office = EDCU_OFFICES.find((o) => o.districtNp === intent.desiredDistrict);
+        if (office) setDesiredProvinceNo(office.provinceNo);
+        setDesiredDistrict(intent.desiredDistrict);
+        setDesiredLocalBodies(intent.desiredLocalBody ? [intent.desiredLocalBody] : []);
+      }
+      setEditingRequest(null);
+      setActiveSubTab('create');
+      onToast?.(
+        language === 'np'
+          ? 'तपाईंले खोज्नुभएको रुट फाराममा स्वतः भरियो — बाँकी विवरण पूरा गरी दर्ता गर्नुहोस्।'
+          : 'Your searched route was pre-filled — review and post your request.'
+      );
+    } else {
+      if (intent.currentDistrict) setFilterCurrentDistrict(intent.currentDistrict);
+      if (intent.currentLocalBody) setFilterCurrentPalika(intent.currentLocalBody);
+      if (intent.desiredDistrict) setFilterDesiredDistrict(intent.desiredDistrict);
+      if (intent.desiredLocalBody) setFilterDesiredPalika(intent.desiredLocalBody);
+      if (intent.level) setFilterLevel(intent.level);
+      if (intent.subject) setFilterSubject(intent.subject);
+      setActiveSubTab('browse');
+    }
+  }, []);
+
   // Connection composer & confirmation states
   const [composingConnKey, setComposingConnKey] = useState<string | null>(null);
   const [connMessageDraft, setConnMessageDraft] = useState('');
@@ -240,6 +308,7 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
   // Form state (auto-filled from user profile, editable manually)
   const [teacherName, setTeacherName] = useState(profileDefaults.teacherName);
   const [phone, setPhone] = useState(profileDefaults.phone);
+  const [showPhonePublicly, setShowPhonePublicly] = useState(true);
   const [level, setLevel] = useState<TeachingLevelOption>(profileDefaults.level);
   const [rank, setRank] = useState<RankOption>('तृतीय श्रेणी');
   const [subject, setSubject] = useState(profileDefaults.subject);
@@ -422,6 +491,9 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
   const totalExactGlobal = matchSummary.totalExactGlobal;
   const totalDistrictGlobal = matchSummary.totalDistrictGlobal;
   const selfTestMatchCount = matchSummary.selfTestMatchCount;
+  const nearMatches = matchSummary.nearMatches;
+  const myActiveCount = matchSummary.myActiveCount;
+  const otherActiveCount = matchSummary.otherActiveCount;
 
   const myMatchByCandidateId = useMemo(() => {
     const map = new Map<string, { kind: 'exact' | 'district'; myReq: MutualTransferRequest }>();
@@ -569,6 +641,7 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
     setEditingRequest(null);
     setTeacherName(profileDefaults.teacherName);
     setPhone(profileDefaults.phone);
+    setShowPhonePublicly(true);
     setLevel(profileDefaults.level);
     setRank('तृतीय श्रेणी');
     setSubject(profileDefaults.subject);
@@ -596,6 +669,7 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
     setEditingRequest(req);
     setTeacherName(req.teacherName);
     setPhone(req.phone);
+    setShowPhonePublicly(req.showPhonePublicly !== false);
     setLevel(req.level);
     setRank(req.rank);
     setSubject(req.subject);
@@ -704,11 +778,35 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
       desiredWardNo: desiredWardNo.trim(),
       desiredSchoolName: desiredSchoolName.trim(),
       notes: notes.trim(),
+      showPhonePublicly,
     };
 
     setIsSaving(true);
     try {
-      if (editingRequest) {
+      if (backend?.isSupabase) {
+        if (editingRequest) {
+          await apiFetch(`/api/transfer/requests/${editingRequest.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ ...input, status: editingRequest.status }),
+          });
+          onToast?.(
+            language === 'np'
+              ? 'तपाईंको पारस्परिक सरुवा अनुरोध सफलतापूर्वक अद्यावधिक गरियो।'
+              : 'Your mutual transfer request has been updated.'
+          );
+        } else {
+          await apiFetch('/api/transfer/requests', {
+            method: 'POST',
+            body: JSON.stringify(input),
+          });
+          onToast?.(
+            language === 'np'
+              ? 'तपाईंको पारस्परिक सरुवा अनुरोध सुरक्षित रूपमा दर्ता गरियो।'
+              : 'Your mutual transfer request has been saved.'
+          );
+        }
+        await backend.onRefreshData();
+      } else if (editingRequest) {
         await updateMutualTransferRequest(editingRequest.id, editingRequest.status, input);
         onToast?.(
           language === 'np'
@@ -720,7 +818,7 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
         onToast?.(
           language === 'np'
             ? 'तपाईंको पारस्परिक सरुवा अनुरोध सुरक्षित रूपमा डेटाबेसमा दर्ता गरियो।'
-            : 'Your mutual transfer request has been saved to Firestore.'
+            : 'Your mutual transfer request has been saved.'
         );
       }
       resetFormToProfile();
@@ -729,8 +827,8 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
       setFormError(
         isQuotaExceededError(error)
           ? language === 'np'
-            ? 'आजको Firestore डेटाबेस कोटा सकिएको छ। कृपया भोलि पुनः प्रयास गर्नुहोस्।'
-            : 'Daily Firestore quota exceeded. Please try again tomorrow.'
+            ? 'आजको डेटाबेस कोटा सकिएको छ। कृपया भोलि पुनः प्रयास गर्नुहोस्।'
+            : 'Daily database quota exceeded. Please try again tomorrow.'
           : language === 'np'
           ? 'अनुरोध सुरक्षित गर्न सकिएन। कृपया पुनः प्रयास गर्नुहोस्।'
           : 'Could not save your request. Please try again.'
@@ -743,7 +841,16 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
   const handleToggleStatus = async (req: MutualTransferRequest) => {
     setBusyId(req.id);
     try {
-      await toggleMutualTransferStatus(req.id, req.status === 'active' ? 'paused' : 'active');
+      const nextStatus = req.status === 'active' ? 'paused' : 'active';
+      if (backend?.isSupabase) {
+        await apiFetch(`/api/transfer/requests/${req.id}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status: nextStatus }),
+        });
+        await backend.onRefreshData();
+      } else {
+        await toggleMutualTransferStatus(req.id, nextStatus);
+      }
       onToast?.(
         language === 'np'
           ? req.status === 'active' ? 'अनुरोध रोकियो।' : 'अनुरोध पुनः सक्रिय गरियो।'
@@ -759,7 +866,12 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
   const handleDelete = async (id: string) => {
     setBusyId(id);
     try {
-      await deleteMutualTransferRequest(id);
+      if (backend?.isSupabase) {
+        await apiFetch(`/api/transfer/requests/${id}`, { method: 'DELETE' });
+        await backend.onRefreshData();
+      } else {
+        await deleteMutualTransferRequest(id);
+      }
       if (editingRequest?.id === id) resetFormToProfile();
       onToast?.(language === 'np' ? 'अनुरोध हटाइयो।' : 'Request removed.');
     } catch {
@@ -786,14 +898,67 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
     matchType: 'exact' | 'district'
   ) => {
     const key = buildConnectionId(myReq.id, partnerReq.id);
+    if (isSampleId(partnerReq.id) && sampleMode) {
+      const nowMs = Date.now();
+      const sampleConn: TransferConnection = {
+        id: key,
+        senderId: uid || myReq.ownerId,
+        senderName: myReq.teacherName,
+        senderPhone: myReq.phone,
+        senderRequestId: myReq.id,
+        senderLocation: `${myReq.currentDistrict}${myReq.currentLocalBody ? ` — ${myReq.currentLocalBody}` : ''}`,
+        receiverId: partnerReq.ownerId,
+        receiverName: partnerReq.teacherName,
+        receiverPhone: partnerReq.phone,
+        receiverRequestId: partnerReq.id,
+        receiverLocation: `${partnerReq.currentDistrict}${
+          partnerReq.currentLocalBody ? ` — ${partnerReq.currentLocalBody}` : ''
+        }`,
+        matchType,
+        level: myReq.level,
+        subject: myReq.subject,
+        message: connMessageDraft.trim(),
+        status: 'pending',
+        completedSteps: [],
+        createdAtMs: nowMs,
+        updatedAtMs: nowMs,
+      };
+      sampleMode.setSampleConnections((prev) => [
+        sampleConn,
+        ...prev.filter((c) => c.id !== key),
+      ]);
+      setComposingConnKey(null);
+      setConnMessageDraft('');
+      setActiveSubTab('process');
+      onToast?.(
+        language === 'np'
+          ? 'नमूना सम्पर्क प्रस्ताव पठाइयो! "स्वीकार अनुकरण" थिचेर ६-चरण ट्र्याकर परीक्षण गर्नुहोस्।'
+          : 'Sample request sent! Click "Simulate Accept" to unlock the 6-step tracker.'
+      );
+      return;
+    }
+
     setBusyConnId(key);
     try {
-      await sendTransferConnectionRequest({
-        myRequest: myReq,
-        partnerRequest: partnerReq,
-        matchType,
-        message: connMessageDraft,
-      });
+      if (backend?.isSupabase) {
+        await apiFetch('/api/transfer/connections', {
+          method: 'POST',
+          body: JSON.stringify({
+            myRequestId: myReq.id,
+            partnerRequestId: partnerReq.id,
+            matchType,
+            message: connMessageDraft,
+          }),
+        });
+        await backend.onRefreshData();
+      } else {
+        await sendTransferConnectionRequest({
+          myRequest: myReq,
+          partnerRequest: partnerReq,
+          matchType,
+          message: connMessageDraft,
+        });
+      }
       setComposingConnKey(null);
       setConnMessageDraft('');
       onToast?.(
@@ -804,7 +969,7 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
     } catch (error) {
       onToast?.(
         isQuotaExceededError(error)
-          ? language === 'np' ? 'आजको डेटाबेस कोटा सकिएको छ।' : 'Daily Firestore quota exceeded.'
+          ? language === 'np' ? 'आजको डेटाबेस कोटा सकिएको छ।' : 'Daily database quota exceeded.'
           : language === 'np' ? 'प्रस्ताव पठाउन सकिएन। कृपया पुनः प्रयास गर्नुहोस्।' : 'Could not send connection request.'
       );
     } finally {
@@ -812,10 +977,50 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
     }
   };
 
+  const handleSimulatePartnerAccept = (connId: string) => {
+    if (!sampleMode) return;
+    sampleMode.setSampleConnections((prev) =>
+      prev.map((c) =>
+        c.id === connId ? { ...c, status: 'accepted', updatedAtMs: Date.now() } : c
+      )
+    );
+    setActiveSubTab('process');
+    onToast?.(
+      language === 'np'
+        ? 'नमूना स्वीकार भयो! अब ६-चरणको साझा प्रक्रिया ट्र्याकर परीक्षण गर्नुहोस्।'
+        : 'Sample accepted! Test the shared 6-step process tracker below.'
+    );
+  };
+
   const handleRespondConnection = async (connId: string, decision: 'accepted' | 'declined') => {
+    if (isSampleId(connId) && sampleMode) {
+      sampleMode.setSampleConnections((prev) =>
+        prev.map((c) =>
+          c.id === connId ? { ...c, status: decision, updatedAtMs: Date.now() } : c
+        )
+      );
+      onToast?.(
+        decision === 'accepted'
+          ? language === 'np'
+            ? 'नमूना प्रस्ताव स्वीकार भयो! ६-चरण प्रक्रिया ट्र्याकर खुल्यो।'
+            : 'Sample request accepted! 6-step tracker is now unlocked.'
+          : language === 'np' ? 'नमूना प्रस्ताव अस्वीकार गरियो।' : 'Sample request declined.'
+      );
+      if (decision === 'accepted') setActiveSubTab('process');
+      return;
+    }
+
     setBusyConnId(connId);
     try {
-      await respondToTransferConnection(connId, decision);
+      if (backend?.isSupabase) {
+        await apiFetch(`/api/transfer/connections/${connId}/respond`, {
+          method: 'PATCH',
+          body: JSON.stringify({ decision }),
+        });
+        await backend.onRefreshData();
+      } else {
+        await respondToTransferConnection(connId, decision);
+      }
       onToast?.(
         decision === 'accepted'
           ? language === 'np'
@@ -827,7 +1032,7 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
     } catch (error) {
       onToast?.(
         isQuotaExceededError(error)
-          ? language === 'np' ? 'आजको डेटाबेस कोटा सकिएको छ।' : 'Daily Firestore quota exceeded.'
+          ? language === 'np' ? 'आजको डेटाबेस कोटा सकिएको छ।' : 'Daily database quota exceeded.'
           : language === 'np' ? 'प्रस्ताव अद्यावधिक गर्न सकिएन।' : 'Could not update request.'
       );
     } finally {
@@ -836,9 +1041,20 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
   };
 
   const handleCancelConnection = async (connId: string) => {
+    if (isSampleId(connId) && sampleMode) {
+      sampleMode.setSampleConnections((prev) => prev.filter((c) => c.id !== connId));
+      onToast?.(language === 'np' ? 'नमूना प्रस्ताव हटाइयो।' : 'Sample request removed.');
+      return;
+    }
+
     setBusyConnId(connId);
     try {
-      await cancelTransferConnection(connId);
+      if (backend?.isSupabase) {
+        await apiFetch(`/api/transfer/connections/${connId}`, { method: 'DELETE' });
+        await backend.onRefreshData();
+      } else {
+        await cancelTransferConnection(connId);
+      }
       onToast?.(language === 'np' ? 'प्रस्ताव हटाइयो।' : 'Connection request removed.');
     } catch {
       onToast?.(language === 'np' ? 'प्रस्ताव हटाउन सकिएन।' : 'Could not remove request.');
@@ -852,13 +1068,33 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
     const nextSteps = exists
       ? conn.completedSteps.filter((s) => s !== stepId)
       : [...conn.completedSteps, stepId];
+
+    if (isSampleId(conn.id) && sampleMode) {
+      sampleMode.setSampleConnections((prev) =>
+        prev.map((c) =>
+          c.id === conn.id
+            ? { ...c, completedSteps: nextSteps, updatedAtMs: Date.now() }
+            : c
+        )
+      );
+      return;
+    }
+
     setBusyConnId(conn.id);
     try {
-      await updateTransferConnectionSteps(conn.id, nextSteps, false);
+      if (backend?.isSupabase) {
+        await apiFetch(`/api/transfer/connections/${conn.id}/steps`, {
+          method: 'PATCH',
+          body: JSON.stringify({ completedSteps: nextSteps, markCompleted: false }),
+        });
+        await backend.onRefreshData();
+      } else {
+        await updateTransferConnectionSteps(conn.id, nextSteps, false);
+      }
     } catch (error) {
       onToast?.(
         isQuotaExceededError(error)
-          ? language === 'np' ? 'आजको डेटाबेस कोटा सकिएको छ।' : 'Daily Firestore quota exceeded.'
+          ? language === 'np' ? 'आजको डेटाबेस कोटा सकिएको छ।' : 'Daily database quota exceeded.'
           : language === 'np' ? 'चरण अद्यावधिक गर्न सकिएन।' : 'Could not update step.'
       );
     } finally {
@@ -867,20 +1103,50 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
   };
 
   const handleMarkCompleted = async (conn: TransferConnection) => {
+    const allSteps = TRANSFER_PROCESS_STEPS.map((s) => s.id);
+    if (isSampleId(conn.id) && sampleMode) {
+      sampleMode.setSampleConnections((prev) =>
+        prev.map((c) =>
+          c.id === conn.id
+            ? {
+                ...c,
+                completedSteps: allSteps,
+                status: 'completed',
+                updatedAtMs: Date.now(),
+              }
+            : c
+        )
+      );
+      setConfirmCompleteId(null);
+      onToast?.(
+        language === 'np'
+          ? 'नमूना सरुवा सम्पन्न चिन्ह लगाइयो! तपाईंको वास्तविक अनुरोध सुरक्षित र सक्रिय नै छ।'
+          : 'Sample transfer marked completed! Your real request remains active.'
+      );
+      return;
+    }
+
     setBusyConnId(conn.id);
     try {
-      const allSteps = TRANSFER_PROCESS_STEPS.map((s) => s.id);
-      await updateTransferConnectionSteps(conn.id, allSteps, true);
-      setConfirmCompleteId(null);
+      if (backend?.isSupabase) {
+        await apiFetch(`/api/transfer/connections/${conn.id}/steps`, {
+          method: 'PATCH',
+          body: JSON.stringify({ completedSteps: allSteps, markCompleted: true }),
+        });
+        setConfirmCompleteId(null);
+        await backend.onRefreshData();
+      } else {
+        await updateTransferConnectionSteps(conn.id, allSteps, true);
+        setConfirmCompleteId(null);
 
-      // Pause my corresponding active listing automatically
-      const myReqId = conn.senderId === uid ? conn.senderRequestId : conn.receiverRequestId;
-      const myReqObj = myRequests.find((r) => r.id === myReqId && r.status === 'active');
-      if (myReqObj) {
-        try {
-          await toggleMutualTransferStatus(myReqObj.id, 'paused');
-        } catch {
-          // Non-fatal: connection is already completed
+        const myReqId = conn.senderId === uid ? conn.senderRequestId : conn.receiverRequestId;
+        const myReqObj = myRequests.find((r) => r.id === myReqId && r.status === 'active');
+        if (myReqObj) {
+          try {
+            await toggleMutualTransferStatus(myReqObj.id, 'paused');
+          } catch {
+            // Non-fatal: connection is already completed
+          }
         }
       }
 
@@ -892,7 +1158,7 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
     } catch (error) {
       onToast?.(
         isQuotaExceededError(error)
-          ? language === 'np' ? 'आजको डेटाबेस कोटा सकिएको छ।' : 'Daily Firestore quota exceeded.'
+          ? language === 'np' ? 'आजको डेटाबेस कोटा सकिएको छ।' : 'Daily database quota exceeded.'
           : language === 'np' ? 'सरुवा सम्पन्न चिन्ह लगाउन सकिएन।' : 'Could not mark transfer completed.'
       );
     } finally {
@@ -1043,7 +1309,7 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
             )}
           </div>
 
-          {req.phone && (
+          {req.phone ? (
             <div className="flex items-center gap-1.5">
               <a
                 href={`tel:${req.phone.replace(/\s+/g, '')}`}
@@ -1065,7 +1331,13 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
                 )}
               </button>
             </div>
-          )}
+          ) : req.phoneHidden ? (
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              {language === 'np'
+                ? 'सम्पर्क नम्बर आपसी सहमतिपछि देखिनेछ'
+                : 'Phone reveals after mutual accept'}
+            </span>
+          ) : null}
         </div>
 
         {/* Two-Party Connection Handshake Strip (only inside My Matches tab) */}
@@ -1320,6 +1592,46 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
         </div>
       )}
 
+      {/* Sample Match Preview Mode Bar (In-Memory Only, Never Saved to Firestore) */}
+      {sampleMode?.enabled && (
+        <div
+          role="status"
+          className="rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-300 dark:border-indigo-800 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div className="flex items-start gap-2.5 text-xs text-indigo-950 dark:text-indigo-100">
+            <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <p className="font-bold">
+                {language === 'np'
+                  ? 'नमूना परीक्षण मोड सक्रिय — वास्तविक डेटा होइन'
+                  : 'Sample Preview Mode Active — Not Saved to Database'}
+              </p>
+              <p className="text-[11px] text-indigo-800 dark:text-indigo-200/90 mt-0.5">
+                {language === 'np'
+                  ? 'डेटाबेसमा कुनै नक्कली डेटा सुरक्षित छैन। मिलान अलर्ट, घण्टी सूचना, प्रस्ताव र ६-चरण प्रक्रिया ट्र्याकर परीक्षण गर्नुहोस्।'
+                  : 'No fake profiles are stored in Firestore. Test match alerts, Bell notifications, handshakes, and the 6-step tracker safely.'}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={sampleMode.onSimulateIncoming}
+              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer"
+            >
+              {language === 'np' ? 'आएको प्रस्ताव अनुकरण' : 'Simulate Incoming Request'}
+            </button>
+            <button
+              type="button"
+              onClick={sampleMode.onExit}
+              className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-indigo-300 dark:border-indigo-700 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-xs font-bold cursor-pointer"
+            >
+              {language === 'np' ? 'नमूना हटाउनुहोस्' : 'Exit Sample Mode'}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Real-Time In-App Match & Connection Alert Banner */}
       {uid &&
         (incomingPending.length > 0 || myMatchTotal > 0) &&
@@ -1444,7 +1756,11 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
         <button
           type="button"
           onClick={() => setActiveSubTab('matches')}
-          className="text-left bg-white dark:bg-slate-900 hover:border-emerald-400 dark:hover:border-emerald-700 rounded-xl border border-emerald-200 dark:border-emerald-900/60 p-4 transition-colors cursor-pointer"
+          className={`text-left rounded-xl border p-4 transition-colors cursor-pointer ${
+            myMatches.exact.length > 0
+              ? 'bg-emerald-50/70 dark:bg-emerald-950/35 border-emerald-500 ring-1 ring-emerald-500/30'
+              : 'bg-white dark:bg-slate-900 hover:border-emerald-400 dark:hover:border-emerald-700 border-emerald-200 dark:border-emerald-900/60'
+          }`}
         >
           <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
             {language === 'np' ? 'सटीक पालिका मिलान' : 'Exact Palika Matches'}
@@ -1453,7 +1769,13 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
             {myMatches.exact.length}
           </p>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
-            {language === 'np'
+            {myMatches.exact.length > 0
+              ? language === 'np' ? 'जोडी हेर्न क्लिक गर्नुहोस् →' : 'Click to view matches →'
+              : nearMatches.length > 0
+              ? language === 'np'
+                ? `नजिकको मिलान जाँच: ${nearMatches.length}`
+                : `Check near matches: ${nearMatches.length}`
+              : language === 'np'
               ? `पोर्टल कुल: ${totalExactGlobal}`
               : `Portal total: ${totalExactGlobal}`}
           </p>
@@ -1462,7 +1784,11 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
         <button
           type="button"
           onClick={() => setActiveSubTab('matches')}
-          className="text-left bg-white dark:bg-slate-900 hover:border-teal-400 dark:hover:border-teal-700 rounded-xl border border-teal-200 dark:border-teal-900/60 p-4 transition-colors cursor-pointer"
+          className={`text-left rounded-xl border p-4 transition-colors cursor-pointer ${
+            myMatches.district.length > 0
+              ? 'bg-teal-50/70 dark:bg-teal-950/35 border-teal-500 ring-1 ring-teal-500/30'
+              : 'bg-white dark:bg-slate-900 hover:border-teal-400 dark:hover:border-teal-700 border-teal-200 dark:border-teal-900/60'
+          }`}
         >
           <p className="text-xs font-semibold text-teal-700 dark:text-teal-400">
             {language === 'np' ? 'जिल्ला-स्तरीय मिलान' : 'District Matches'}
@@ -1471,7 +1797,13 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
             {myMatches.district.length}
           </p>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
-            {language === 'np'
+            {myMatches.district.length > 0
+              ? language === 'np' ? 'जोडी हेर्न क्लिक गर्नुहोस् →' : 'Click to view matches →'
+              : selfTestMatchCount > 0
+              ? language === 'np'
+                ? 'एउटै खातामा २ मिल्दो अनुरोध'
+                : 'Same-account pair detected'
+              : language === 'np'
               ? `पोर्टल कुल: ${totalDistrictGlobal}`
               : `Portal total: ${totalDistrictGlobal}`}
           </p>
@@ -1730,6 +2062,16 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
                   <Plus className="w-4 h-4" aria-hidden="true" />
                   <span>{language === 'np' ? 'आफ्नो अनुरोध दर्ता गर्नुहोस्' : 'Create Your Request'}</span>
                 </button>
+                {sampleMode && !sampleMode.enabled && (
+                  <button
+                    type="button"
+                    onClick={sampleMode.onEnable}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-xs sm:text-sm font-bold cursor-pointer"
+                  >
+                    <Sparkles className="w-4 h-4" aria-hidden="true" />
+                    <span>{language === 'np' ? 'नमूना जोडी परीक्षण' : 'Try Sample Match'}</span>
+                  </button>
+                )}
               </div>
             </div>
           ) : (
@@ -1776,23 +2118,133 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
               </button>
             </div>
           ) : myMatchTotal === 0 ? (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center space-y-2.5">
-              <p className="text-sm font-bold text-slate-900 dark:text-white">
-                {language === 'np'
-                  ? 'अहिलेसम्म तपाईंको तह, विषय र स्थानीय तहसँग मिल्ने जोडी भेटिएको छैन।'
-                  : 'No reciprocal matches found for your active requests yet.'}
-              </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-                {language === 'np'
-                  ? 'अन्य शिक्षकले तपाईंको हालको जिल्ला/पालिकामा आउन चाहने र मिल्दो तह/विषयको अनुरोध दर्ता गर्नासाथ यहाँ स्वतः देखिनेछ।'
-                  : 'As soon as another teacher posts a compatible reciprocal request, it will appear here automatically.'}
-              </p>
-              {selfTestMatchCount > 0 && (
-                <div className="mt-3 max-w-lg mx-auto rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800 px-4 py-3 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+            <div className="space-y-4">
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-7 text-center space-y-2.5">
+                <p className="text-sm font-bold text-slate-900 dark:text-white">
                   {language === 'np'
-                    ? 'नोट: तपाईंकै खाताबाट दर्ता भएका २ अनुरोधहरू आपसमा मिल्दो देखिन्छन्, तर वास्तविक पारस्परिक सरुवाका लागि दोस्रो शिक्षकको फरक Google/Facebook खाताबाट अनुरोध दर्ता हुनुपर्छ।'
-                    : 'Note: Two of your own requests match each other, but real mutual transfers require two separate teacher accounts.'}
-                </div>
+                    ? 'अहिलेसम्म तपाईंको तह, विषय र स्थानीय तहसँग पूर्ण मिल्ने जोडी भेटिएको छैन।'
+                    : 'No exact or district-level reciprocal matches found yet.'}
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 max-w-lg mx-auto tabular-nums">
+                  {language === 'np'
+                    ? `लाइभ स्थिति: मेरा सक्रिय अनुरोध ${myActiveCount} · अन्य शिक्षकका सक्रिय अनुरोध ${otherActiveCount}`
+                    : `Live status: ${myActiveCount} active request(s) by you · ${otherActiveCount} active request(s) by other teachers`}
+                </p>
+                {selfTestMatchCount > 0 && (
+                  <div className="mt-2 max-w-lg mx-auto rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800 px-4 py-3 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+                    {language === 'np'
+                      ? 'नोट: तपाईंकै खाताबाट दर्ता भएका २ अनुरोधहरू आपसमा मिल्दो देखिन्छन्, तर वास्तविक पारस्परिक सरुवाका लागि दोस्रो शिक्षकको फरक Google/Facebook खाताबाट अनुरोध दर्ता हुनुपर्छ।'
+                      : 'Note: Two of your own requests match each other, but real mutual transfers require two separate teacher accounts.'}
+                  </div>
+                )}
+                {sampleMode && !sampleMode.enabled && (
+                  <div className="pt-2 flex flex-col items-center gap-2">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-md">
+                      {language === 'np'
+                        ? 'डेटाबेस ठीकसँग जोडिएको छ; हाल अर्को शिक्षक खाताबाट मिल्दो अनुरोध नभएको हो। सबै सुविधा परीक्षण गर्न तलको नमूना बटन थिच्नुहोस्:'
+                        : 'Firestore is connected — there is simply no matching second teacher account yet. Preview the full flow safely:'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={sampleMode.onEnable}
+                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm cursor-pointer"
+                    >
+                      <Sparkles className="w-4 h-4" aria-hidden="true" />
+                      <span>
+                        {language === 'np'
+                          ? 'नमूना जोडी परीक्षण (Try Sample Match)'
+                          : 'Try Sample Match'}
+                      </span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Live Match Diagnostic — exact reasons why candidate pairs did not match */}
+              {nearMatches.length > 0 && (
+                <section className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-extrabold text-amber-700 dark:text-amber-400">
+                      {language === 'np'
+                        ? `मिलान जाँच — नजिकका अनुरोधहरू (${nearMatches.length})`
+                        : `Match Diagnostic — Near Matches (${nearMatches.length})`}
+                    </h3>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {language === 'np'
+                        ? 'यी अनुरोधमा कुन विवरण फरक छ तल देखाइएको छ'
+                        : 'Exact differences blocking a mutual match are listed below'}
+                    </span>
+                  </div>
+                  <div className="space-y-2.5">
+                    {nearMatches.map(({ candidate, myReq, reasons }) => {
+                      const reasonLabels = reasons.map((r) => {
+                        if (r === 'same_owner') {
+                          return language === 'np'
+                            ? 'एउटै खाताबाट दर्ता (फरक खाता आवश्यक)'
+                            : 'Same account (needs separate teacher account)';
+                        }
+                        if (r === 'level_mismatch') {
+                          return language === 'np'
+                            ? `तह फरक: ${myReq.level} ≠ ${candidate.level}`
+                            : `Level mismatch: ${myReq.level} ≠ ${candidate.level}`;
+                        }
+                        if (r === 'subject_mismatch') {
+                          return language === 'np'
+                            ? `विषय फरक: ${myReq.subject} ≠ ${candidate.subject}`
+                            : `Subject mismatch: ${myReq.subject} ≠ ${candidate.subject}`;
+                        }
+                        if (r === 'paused') {
+                          return language === 'np'
+                            ? 'तपाईंको अनुरोध रोकिएको (Paused) छ'
+                            : 'Your request is paused';
+                        }
+                        return language === 'np'
+                          ? 'एकातर्फी जिल्ला मात्र मिल्यो (दोहोरो आवश्यक)'
+                          : 'One-way district only (must be reciprocal)';
+                      });
+
+                      return (
+                        <div
+                          key={`${myReq.id}__${candidate.id}`}
+                          className="bg-white dark:bg-slate-900 rounded-xl border border-amber-200 dark:border-amber-900/70 p-4 space-y-2 text-xs"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              <span className="font-bold text-slate-900 dark:text-white">
+                                {candidate.teacherName}
+                              </span>
+                              <span className="text-slate-500 dark:text-slate-400">
+                                {' '}
+                                · {candidate.currentDistrict} → {candidate.desiredDistrict}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleStartEdit(myReq)}
+                              className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                            >
+                              {language === 'np' ? 'मेरो अनुरोध सम्पादन' : 'Edit My Request'}
+                            </button>
+                          </div>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {candidate.level} · {candidate.subject}
+                            {candidate.currentLocalBody ? ` · ${candidate.currentLocalBody}` : ''}
+                          </p>
+                          <div className="flex flex-wrap gap-1.5 pt-0.5">
+                            {reasonLabels.map((lbl) => (
+                              <span
+                                key={lbl}
+                                className="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-[11px] font-semibold text-amber-800 dark:text-amber-300"
+                              >
+                                {lbl}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
               )}
             </div>
           ) : (
@@ -2222,14 +2674,25 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
                             <p className="text-slate-500 dark:text-slate-400 italic">“{conn.message}”</p>
                           )}
                         </div>
-                        <button
-                          type="button"
-                          disabled={busyConnId === conn.id}
-                          onClick={() => handleCancelConnection(conn.id)}
-                          className="px-3.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 shrink-0 disabled:opacity-60 cursor-pointer"
-                        >
-                          {language === 'np' ? 'रद्द गर्नुहोस्' : 'Cancel'}
-                        </button>
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          {isSampleId(conn.id) && sampleMode && (
+                            <button
+                              type="button"
+                              onClick={() => handleSimulatePartnerAccept(conn.id)}
+                              className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white cursor-pointer"
+                            >
+                              {language === 'np' ? 'स्वीकार अनुकरण' : 'Simulate Accept'}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={busyConnId === conn.id}
+                            onClick={() => handleCancelConnection(conn.id)}
+                            className="px-3.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 disabled:opacity-60 cursor-pointer"
+                          >
+                            {language === 'np' ? 'रद्द गर्नुहोस्' : 'Cancel'}
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -2445,21 +2908,36 @@ export const MutualTransferView: React.FC<MutualTransferViewProps> = ({
               />
             </label>
 
-            <label className="block space-y-1.5">
-              <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                {language === 'np'
-                  ? 'सम्पर्क फोन नम्बर (ऐच्छिक — लगइन गरेका शिक्षकलाई देखिने)'
-                  : 'Phone Number (Optional — visible to signed-in teachers)'}
-              </span>
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                maxLength={20}
-                placeholder="98XXXXXXXX"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
-            </label>
+            <div className="space-y-1.5">
+              <label className="block space-y-1.5">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                  {language === 'np'
+                    ? 'सम्पर्क फोन नम्बर (ऐच्छिक)'
+                    : 'Phone Number (Optional)'}
+                </span>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  maxLength={20}
+                  placeholder="98XXXXXXXX"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </label>
+              <label className="flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-400 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={showPhonePublicly}
+                  onChange={(e) => setShowPhonePublicly(e.target.checked)}
+                  className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                />
+                <span>
+                  {language === 'np'
+                    ? 'कार्डमै फोन नम्बर देखाउने (हटाएमा आपसी सहमतिपछि मात्र देखिनेछ)'
+                    : 'Show phone number on card (uncheck to reveal only after mutual accept)'}
+                </span>
+              </label>
+            </div>
 
             <label className="block space-y-1.5">
               <span className="text-xs font-bold text-slate-700 dark:text-slate-300">

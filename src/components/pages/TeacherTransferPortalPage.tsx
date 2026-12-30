@@ -40,6 +40,7 @@ import {
   TRANSFER_TOOL_CARDS,
   TransferSearchItem,
 } from '../../data/teacherTransferData';
+import { PublicRouteFinder } from '../transfer/PublicRouteFinder';
 
 interface TeacherTransferPortalPageProps {
   language: Language;
@@ -406,10 +407,13 @@ export const TeacherTransferPortalPage: React.FC<TeacherTransferPortalPageProps>
             {/* Primary & Secondary CTAs matching Home.tsx */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2">
               <a
-                href="/dashboard#mutual-transfer"
+                href="#mutual-transfer-feature"
                 onClick={(e) => {
                   e.preventDefault();
-                  if (onOpenMutualTransferPortal) {
+                  const el = document.getElementById('mutual-transfer-feature');
+                  if (el) {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  } else if (onOpenMutualTransferPortal) {
                     onOpenMutualTransferPortal();
                   } else {
                     onNavigate('dashboard');
@@ -417,7 +421,7 @@ export const TeacherTransferPortalPage: React.FC<TeacherTransferPortalPageProps>
                 }}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 min-h-[48px] text-sm sm:text-base font-bold text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500 rounded-xl shadow-lg shadow-emerald-600/25 transition-all hover:-translate-y-0.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
               >
-                <span>पारस्परिक सरुवा पार्टनर खोज्नुहोस्</span>
+                <span>{language === 'np' ? 'प्रत्यक्ष मिल्दो रुट खोज्नुहोस्' : 'Search Live Transfer Routes'}</span>
                 <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
               </a>
 
@@ -579,7 +583,9 @@ export const TeacherTransferPortalPage: React.FC<TeacherTransferPortalPageProps>
           {/* Centralized Section Heading */}
           <div className="text-center max-w-3xl mx-auto mb-10 space-y-3">
             <p className="text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400 tracking-wide">
-              पारस्परिक सरुवा सुविधा · आगामी समर्पित सेवा
+              {language === 'np'
+                ? 'पारस्परिक सरुवा सुविधा · लाइभ सेवा (साइन इन नगरी रुट जाँच गर्नुहोस्)'
+                : 'Mutual Transfer Service · Live Now (Check Routes Without Sign-In)'}
             </p>
             <h2
               id="mutual-transfer-heading"
@@ -636,86 +642,18 @@ export const TeacherTransferPortalPage: React.FC<TeacherTransferPortalPageProps>
               </p>
             </div>
 
-            {/* Right Visual Diagram: Reciprocal Location Matching Example (Illustrative Only) */}
+            {/* Right Interactive Live Route Match Finder (Privacy-Safe, Zero PII) */}
             <div className="lg:col-span-6 flex items-center">
-              <div className="w-full bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6 shadow-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-200 dark:border-slate-800">
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                    पारस्परिक मिलानको उदाहरण
-                  </h3>
-                  <span className="text-xs text-slate-500 dark:text-slate-400">
-                    उदाहरण मात्र · वास्तविक प्रोफाइल होइन
-                  </span>
-                </div>
-
-                {/* Reciprocal Visual Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-4 items-center">
-                  {/* Teacher A */}
-                  <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
-                    <p className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
-                      शिक्षक A
-                    </p>
-                    <div className="space-y-2 text-sm">
-                      <div>
-                        <span className="block text-xs text-slate-500 dark:text-slate-400">
-                          हालको स्थान
-                        </span>
-                        <span className="font-semibold text-slate-900 dark:text-white">
-                          काठमाडौँ
-                        </span>
-                      </div>
-                      <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                        <span className="block text-xs text-slate-500 dark:text-slate-400">
-                          जान चाहेको स्थान
-                        </span>
-                        <span className="font-semibold text-teal-700 dark:text-teal-400">
-                          चितवन
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Reciprocal Swap Connector */}
-                  <div className="flex sm:flex-col items-center justify-center gap-1 py-1 text-emerald-700 dark:text-emerald-400">
-                    <div className="w-10 h-10 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center">
-                      <ArrowLeftRight className="w-5 h-5" aria-hidden="true" />
-                    </div>
-                    <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 whitespace-nowrap">
-                      स्थान मिलान
-                    </span>
-                  </div>
-
-                  {/* Teacher B */}
-                  <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
-                    <p className="text-sm font-bold text-teal-700 dark:text-teal-400">
-                      शिक्षक B
-                    </p>
-                    <div className="space-y-2 text-sm">
-                      <div>
-                        <span className="block text-xs text-slate-500 dark:text-slate-400">
-                          हालको स्थान
-                        </span>
-                        <span className="font-semibold text-slate-900 dark:text-white">
-                          चितवन
-                        </span>
-                      </div>
-                      <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                        <span className="block text-xs text-slate-500 dark:text-slate-400">
-                          जान चाहेको स्थान
-                        </span>
-                        <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                          काठमाडौँ
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Explanation below example */}
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed pt-2 border-t border-slate-200 dark:border-slate-800">
-                  यी दुवै शिक्षकले प्रचलित आधिकारिक योग्यता, तह–विषय मिलान तथा सम्बन्धित निकायको स्वीकृति सर्तहरूको अधीनमा रही सम्भावित पारस्परिक सरुवा अवसरबारे छलफल र प्रक्रिया अघि बढाउन सक्नेछन्।
-                </p>
-              </div>
+              <PublicRouteFinder
+                language={language}
+                onProceedToPortal={() => {
+                  if (onOpenMutualTransferPortal) {
+                    onOpenMutualTransferPortal();
+                  } else {
+                    onNavigate('dashboard');
+                  }
+                }}
+              />
             </div>
           </div>
         </div>

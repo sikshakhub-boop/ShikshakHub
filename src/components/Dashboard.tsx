@@ -86,6 +86,7 @@ import { useFirebaseAuth } from '../context/AuthContext';
 import { isQuotaExceededError } from '../firebase';
 import {
   MutualTransferRequest,
+  ensurePublicSummariesSynced,
   subscribeActiveTransferRequests,
   subscribeMyTransferRequests,
 } from '../services/mutualTransferService';
@@ -93,7 +94,17 @@ import {
   TransferConnection,
   subscribeMyTransferConnections,
 } from '../services/transferConnectionService';
-import { computeMatchSummary } from '../utils/mutualTransferMatch';
+import { getLocalGovernmentsByDistrict } from '../data/nepalLocalGovernments';
+import {
+  buildSampleMatchesForRequest,
+  computeMatchSummary,
+} from '../utils/mutualTransferMatch';
+import {
+  DataSourceMode,
+  apiFetch,
+  getDataSourceMode,
+  subscribeLiveEvents,
+} from '../services/apiClient';
 
 export type DashboardTab =
   | 'overview'
@@ -169,8 +180,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [transferConnections, setTransferConnections] = useState<TransferConnection[]>([]);
   const [transferLoading, setTransferLoading] = useState<boolean>(false);
   const [transferSyncError, setTransferSyncError] = useState<string | null>(null);
+  const [sampleMatchMode, setSampleMatchMode] = useState<boolean>(false);
+  const [sampleConnections, setSampleConnections] = useState<TransferConnection[]>([]);
+  const [dataSourceMode, setDataSourceMode] = useState<DataSourceMode>('firestore');
   const prevIncomingIdsRef = useRef<Set<string> | null>(null);
   const prevMatchIdsRef = useRef<Set<string> | null>(null);
+  const didInitialMatchNotifyRef = useRef<boolean>(false);
+  const didSyncPublicSummariesRef = useRef<boolean>(false);
 
   const openMutualTransferSubTab = (tab: 'browse' | 'matches' | 'process' | 'my' | 'create') => {
     setActiveTab('mutual-transfer');
@@ -184,6 +200,40 @@ export const Dashboard: React.FC<DashboardProps> = ({
     }
   };
 
+  const refreshSupabaseTransfers = async () => {
+    try {
+      const [reqRes, connRes] = await Promise.all([
+        apiFetch<{
+          activeRequests: MutualTransferRequest[];
+          myRequests: MutualTransferRequest[];
+        }>('/api/transfer/requests'),
+        apiFetch<{ connections: TransferConnection[] }>('/api/transfer/connections'),
+      ]);
+      setActiveTransferRequests(Array.isArray(reqRes.activeRequests) ? reqRes.activeRequests : []);
+      setMyTransferRequests(Array.isArray(reqRes.myRequests) ? reqRes.myRequests : []);
+      setTransferConnections(Array.isArray(connRes.connections) ? connRes.connections : []);
+      setTransferSyncError(null);
+    } catch {
+      setTransferSyncError(
+        language === 'np'
+          ? 'डेटाबेसबाट पारस्परिक सरुवा विवरण लोड गर्न सकिएन।'
+          : 'Could not load mutual transfer data.'
+      );
+    } finally {
+      setTransferLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    getDataSourceMode().then((mode) => {
+      if (active) setDataSourceMode(mode);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   useEffect(() => {
     const uid = firebaseUser?.uid;
     if (!authReady || !uid) {
@@ -193,9 +243,34 @@ export const Dashboard: React.FC<DashboardProps> = ({
       setTransferLoading(false);
       setTransferSyncError(null);
       setTransferAlertCount(0);
+      setSampleMatchMode(false);
+      setSampleConnections([]);
       prevIncomingIdsRef.current = null;
       prevMatchIdsRef.current = null;
+      didInitialMatchNotifyRef.current = false;
+      didSyncPublicSummariesRef.current = false;
       return;
+    }
+
+    if (dataSourceMode === 'supabase') {
+      setTransferLoading(true);
+      setTransferSyncError(null);
+      void apiFetch('/api/users/sync', { method: 'POST' }).catch(() => {});
+      void refreshSupabaseTransfers();
+
+      const unsubLive = subscribeLiveEvents((evt) => {
+        if (evt.type === 'notification') {
+          const title = typeof evt.data.title === 'string' ? evt.data.title : '';
+          if (title) triggerToast(title);
+          void refreshSupabaseTransfers();
+        } else if (evt.type === 'transfers_updated' || evt.type === 'connections_updated') {
+          void refreshSupabaseTransfers();
+        }
+      });
+
+      return () => {
+        unsubLive();
+      };
     }
 
     setTransferLoading(true);
@@ -274,33 +349,157 @@ export const Dashboard: React.FC<DashboardProps> = ({
       unsubMine();
       unsubConnections();
     };
-  }, [authReady, firebaseUser?.uid, language]);
+  }, [authReady, firebaseUser?.uid, language, dataSourceMode]);
+
+  const firstActiveMyRequest = useMemo(
+    () => myTransferRequests.find((r) => r.status === 'active') || null,
+    [myTransferRequests]
+  );
+
+  // One-shot session sync so legacy active listings appear in the public route finder (Firestore mode)
+  useEffect(() => {
+    if (dataSourceMode !== 'firestore' || !firebaseUser?.uid || transferLoading || didSyncPublicSummariesRef.current) return;
+    if (myTransferRequests.some((r) => r.status === 'active')) {
+      didSyncPublicSummariesRef.current = true;
+      void ensurePublicSummariesSynced(myTransferRequests);
+    }
+  }, [dataSourceMode, firebaseUser?.uid, transferLoading, myTransferRequests]);
+
+  const effectiveActiveRequests = useMemo(() => {
+    if (!sampleMatchMode || !firstActiveMyRequest) return activeTransferRequests;
+    const samples = buildSampleMatchesForRequest(
+      firstActiveMyRequest,
+      getLocalGovernmentsByDistrict
+    );
+    return [...samples, ...activeTransferRequests];
+  }, [sampleMatchMode, firstActiveMyRequest, activeTransferRequests]);
+
+  const effectiveConnections = useMemo(
+    () => (sampleMatchMode ? [...sampleConnections, ...transferConnections] : transferConnections),
+    [sampleMatchMode, sampleConnections, transferConnections]
+  );
 
   const transferMatchSummary = useMemo(
-    () => computeMatchSummary(firebaseUser?.uid || null, activeTransferRequests, myTransferRequests),
-    [firebaseUser?.uid, activeTransferRequests, myTransferRequests]
+    () => computeMatchSummary(firebaseUser?.uid || null, effectiveActiveRequests, myTransferRequests),
+    [firebaseUser?.uid, effectiveActiveRequests, myTransferRequests]
   );
 
   const incomingTransferConnections = useMemo(() => {
     const uid = firebaseUser?.uid;
     return uid
-      ? transferConnections.filter((c) => c.status === 'pending' && c.receiverId === uid)
+      ? effectiveConnections.filter((c) => c.status === 'pending' && c.receiverId === uid)
       : [];
-  }, [transferConnections, firebaseUser?.uid]);
+  }, [effectiveConnections, firebaseUser?.uid]);
 
   const acceptedTransferConnections = useMemo(
-    () => transferConnections.filter((c) => c.status === 'accepted'),
-    [transferConnections]
+    () => effectiveConnections.filter((c) => c.status === 'accepted'),
+    [effectiveConnections]
   );
 
-  // Toast whenever a NEW match appears for the signed-in user after initial load
+  const handleEnableSampleMode = () => {
+    if (!firstActiveMyRequest) {
+      openMutualTransferSubTab('create');
+      triggerToast(
+        language === 'np'
+          ? 'नमूना जोडी परीक्षण गर्न पहिले कम्तीमा एउटा सक्रिय अनुरोध दर्ता गर्नुहोस्।'
+          : 'Please post at least one active request before trying Sample Match Mode.'
+      );
+      return;
+    }
+    setSampleConnections([]);
+    setSampleMatchMode(true);
+    openMutualTransferSubTab('matches');
+    triggerToast(
+      language === 'np'
+        ? 'नमूना परीक्षण मोड सक्रिय भयो: १ सटीक पालिका मिलान र १ जिल्ला-स्तरीय मिलान थपियो (डेटाबेसमा सुरक्षित छैन)।'
+        : 'Sample preview enabled: 1 exact palika match & 1 district match added (not saved to Firestore).'
+    );
+  };
+
+  const handleExitSampleMode = () => {
+    setSampleMatchMode(false);
+    setSampleConnections([]);
+    triggerToast(
+      language === 'np'
+        ? 'नमूना डेटा हटाइयो — अब वास्तविक डेटाबेस स्थिति देखाइएको छ।'
+        : 'Sample preview exited — showing live Firestore data only.'
+    );
+  };
+
+  const handleSimulateIncomingSample = () => {
+    const uid = firebaseUser?.uid;
+    if (!uid || !firstActiveMyRequest) return;
+    const samples = buildSampleMatchesForRequest(
+      firstActiveMyRequest,
+      getLocalGovernmentsByDistrict
+    );
+    const exactSample = samples[0];
+    const sorted = [firstActiveMyRequest.id, exactSample.id].sort();
+    const connId = `conn-${sorted[0]}__${sorted[1]}`.slice(0, 128);
+
+    setSampleMatchMode(true);
+    setSampleConnections((prev) => {
+      if (prev.some((c) => c.id === connId)) {
+        return prev;
+      }
+      const nowMs = Date.now();
+      const incomingConn: TransferConnection = {
+        id: connId,
+        senderId: exactSample.ownerId,
+        senderName: exactSample.teacherName,
+        senderPhone: exactSample.phone,
+        senderRequestId: exactSample.id,
+        senderLocation: `${exactSample.currentDistrict} — ${exactSample.currentLocalBody}`,
+        receiverId: uid,
+        receiverName: firstActiveMyRequest.teacherName,
+        receiverPhone: firstActiveMyRequest.phone,
+        receiverRequestId: firstActiveMyRequest.id,
+        receiverLocation: `${firstActiveMyRequest.currentDistrict}${
+          firstActiveMyRequest.currentLocalBody ? ` — ${firstActiveMyRequest.currentLocalBody}` : ''
+        }`,
+        matchType: 'exact',
+        level: firstActiveMyRequest.level,
+        subject: firstActiveMyRequest.subject,
+        message:
+          language === 'np'
+            ? 'नमस्ते! मेरो विवरण तपाईंसँग पूर्ण मिल्छ। कृपया सहमति भएमा ६-चरण प्रक्रिया सुरु गरौँ (नमूना सन्देश)।'
+            : 'Hello! Our transfer preferences match exactly. Let us start the 6-step process (sample message).',
+        status: 'pending',
+        completedSteps: [],
+        createdAtMs: nowMs,
+        updatedAtMs: nowMs,
+      };
+      return [incomingConn, ...prev];
+    });
+    openMutualTransferSubTab('process');
+    triggerToast(
+      language === 'np'
+        ? 'नमूना सम्पर्क प्रस्ताव प्राप्त भयो! स्वीकार/अस्वीकार परीक्षण गर्न सक्नुहुन्छ।'
+        : 'Sample incoming connection request received! Try Accept or Decline.'
+    );
+  };
+
+  // Toast once on load when existing matches/requests exist, and again when new matches arrive
   useEffect(() => {
     if (!firebaseUser?.uid || transferLoading) return;
     const currentMatchIds = new Set([
       ...transferMatchSummary.exactMatches.map((m) => m.candidate.id),
       ...transferMatchSummary.districtMatches.map((m) => m.candidate.id),
     ]);
-    if (prevMatchIdsRef.current !== null) {
+    const incomingCount = incomingTransferConnections.length;
+
+    if (!didInitialMatchNotifyRef.current && (currentMatchIds.size > 0 || incomingCount > 0)) {
+      didInitialMatchNotifyRef.current = true;
+      triggerToast(
+        incomingCount > 0
+          ? language === 'np'
+            ? `तपाईंलाई ${incomingCount} नयाँ सम्पर्क प्रस्ताव र ${currentMatchIds.size} मिल्दो जोडी उपलब्ध छन्!`
+            : `${incomingCount} incoming request(s) and ${currentMatchIds.size} transfer match(es) waiting!`
+          : language === 'np'
+          ? `बधाई छ! तपाईंको अनुरोधसँग मिल्ने ${currentMatchIds.size} जोडी भेटियो।`
+          : `Match found! ${currentMatchIds.size} compatible transfer match(es) available.`
+      );
+    } else if (prevMatchIdsRef.current !== null) {
       let hasNewMatch = false;
       currentMatchIds.forEach((id) => {
         if (!prevMatchIdsRef.current?.has(id)) hasNewMatch = true;
@@ -319,6 +518,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     transferLoading,
     transferMatchSummary.exactMatches,
     transferMatchSummary.districtMatches,
+    incomingTransferConnections.length,
     language,
   ]);
 
@@ -2734,11 +2934,23 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 onAlertCountChange={setTransferAlertCount}
                 subTabIntent={transferSubTabIntent}
                 sharedData={{
-                  activeRequests: activeTransferRequests,
+                  activeRequests: effectiveActiveRequests,
                   myRequests: myTransferRequests,
-                  connections: transferConnections,
+                  connections: effectiveConnections,
                   loadingList: transferLoading,
                   syncError: transferSyncError,
+                }}
+                sampleMode={{
+                  enabled: sampleMatchMode,
+                  hasActiveRequest: Boolean(firstActiveMyRequest),
+                  onEnable: handleEnableSampleMode,
+                  onExit: handleExitSampleMode,
+                  onSimulateIncoming: handleSimulateIncomingSample,
+                  setSampleConnections,
+                }}
+                backend={{
+                  isSupabase: dataSourceMode === 'supabase',
+                  onRefreshData: refreshSupabaseTransfers,
                 }}
               />
             )}

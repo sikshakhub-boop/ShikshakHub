@@ -1,13 +1,13 @@
 import {
   collection,
   doc,
+  getDoc,
   query,
   where,
   limit,
   onSnapshot,
   setDoc,
-  updateDoc,
-  deleteDoc,
+  writeBatch,
   serverTimestamp,
   Timestamp,
 } from 'firebase/firestore';
@@ -25,6 +25,8 @@ export interface MutualTransferRequest {
   ownerId: string;
   teacherName: string;
   phone: string;
+  showPhonePublicly?: boolean;
+  phoneHidden?: boolean;
   level: TeachingLevelOption;
   rank: RankOption;
   subject: string;
@@ -62,9 +64,11 @@ export interface CreateMutualTransferInput {
   desiredWardNo: string;
   desiredSchoolName: string;
   notes: string;
+  showPhonePublicly?: boolean;
 }
 
 const COLLECTION_NAME = 'mutualTransferRequests';
+const PUBLIC_SUMMARY_COLLECTION = 'publicTransferSummaries';
 
 // Limits mirroring firebase-blueprint.json verbatim
 const LIMITS = {
@@ -249,6 +253,22 @@ function buildNormalizedFields(input: CreateMutualTransferInput) {
   };
 }
 
+function buildPublicSummaryFields(fields: ReturnType<typeof buildNormalizedFields>, status: 'active' | 'paused') {
+  return {
+    level: fields.level,
+    rank: fields.rank,
+    subject: fields.subject,
+    currentProvinceNo: fields.currentProvinceNo,
+    currentDistrict: fields.currentDistrict,
+    currentLocalBody: fields.currentLocalBody,
+    desiredProvinceNo: fields.desiredProvinceNo,
+    desiredDistrict: fields.desiredDistrict,
+    desiredLocalBody: fields.desiredLocalBody,
+    desiredLocalBodies: fields.desiredLocalBodies,
+    status,
+  };
+}
+
 export async function createMutualTransferRequest(
   ownerId: string,
   input: CreateMutualTransferInput
@@ -267,8 +287,18 @@ export async function createMutualTransferRequest(
     updatedAt: serverTimestamp(),
   };
 
+  const summaryPayload = {
+    ...buildPublicSummaryFields(fields, 'active'),
+    createdDate: today,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
   try {
-    await setDoc(doc(db, COLLECTION_NAME, requestId), payload);
+    const batch = writeBatch(db);
+    batch.set(doc(db, COLLECTION_NAME, requestId), payload);
+    batch.set(doc(db, PUBLIC_SUMMARY_COLLECTION, requestId), summaryPayload);
+    await batch.commit();
     return requestId;
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
@@ -282,13 +312,30 @@ export async function updateMutualTransferRequest(
 ): Promise<void> {
   const path = `${COLLECTION_NAME}/${id}`;
   const fields = buildNormalizedFields(input);
+  const summaryRef = doc(db, PUBLIC_SUMMARY_COLLECTION, id);
 
   try {
-    await updateDoc(doc(db, COLLECTION_NAME, id), {
+    const summarySnap = await getDoc(summaryRef);
+    const batch = writeBatch(db);
+    batch.update(doc(db, COLLECTION_NAME, id), {
       ...fields,
       status,
       updatedAt: serverTimestamp(),
     });
+    if (summarySnap.exists()) {
+      batch.update(summaryRef, {
+        ...buildPublicSummaryFields(fields, status),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      batch.set(summaryRef, {
+        ...buildPublicSummaryFields(fields, status),
+        createdDate: new Date().toISOString().slice(0, 10),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
@@ -299,11 +346,21 @@ export async function toggleMutualTransferStatus(
   nextStatus: 'active' | 'paused'
 ): Promise<void> {
   const path = `${COLLECTION_NAME}/${id}`;
+  const summaryRef = doc(db, PUBLIC_SUMMARY_COLLECTION, id);
   try {
-    await updateDoc(doc(db, COLLECTION_NAME, id), {
+    const summarySnap = await getDoc(summaryRef);
+    const batch = writeBatch(db);
+    batch.update(doc(db, COLLECTION_NAME, id), {
       status: nextStatus,
       updatedAt: serverTimestamp(),
     });
+    if (summarySnap.exists()) {
+      batch.update(summaryRef, {
+        status: nextStatus,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
@@ -311,9 +368,61 @@ export async function toggleMutualTransferStatus(
 
 export async function deleteMutualTransferRequest(id: string): Promise<void> {
   const path = `${COLLECTION_NAME}/${id}`;
+  const summaryRef = doc(db, PUBLIC_SUMMARY_COLLECTION, id);
   try {
-    await deleteDoc(doc(db, COLLECTION_NAME, id));
+    const summarySnap = await getDoc(summaryRef);
+    const batch = writeBatch(db);
+    if (summarySnap.exists()) {
+      batch.delete(summaryRef);
+    }
+    batch.delete(doc(db, COLLECTION_NAME, id));
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+/**
+ * One-shot helper that publishes anonymized public route summaries for any
+ * existing active requests created before /publicTransferSummaries was added.
+ */
+export async function ensurePublicSummariesSynced(
+  myRequests: MutualTransferRequest[]
+): Promise<void> {
+  const active = myRequests.filter((r) => r.status === 'active').slice(0, 10);
+  for (const req of active) {
+    try {
+      const summaryRef = doc(db, PUBLIC_SUMMARY_COLLECTION, req.id);
+      const snap = await getDoc(summaryRef);
+      if (snap.exists()) continue;
+
+      const desiredList = sanitizeDesiredList(
+        req.desiredLocalBodies.length > 0
+          ? req.desiredLocalBodies
+          : req.desiredLocalBody
+          ? [req.desiredLocalBody]
+          : []
+      );
+      await setDoc(summaryRef, {
+        level: req.level,
+        rank: req.rank,
+        subject: clip(req.subject, LIMITS.subject),
+        currentProvinceNo: clampProvince(req.currentProvinceNo),
+        currentDistrict: clip(req.currentDistrict, LIMITS.district),
+        currentLocalBody: clip(req.currentLocalBody, LIMITS.localBody),
+        desiredProvinceNo: clampProvince(req.desiredProvinceNo),
+        desiredDistrict: clip(req.desiredDistrict, LIMITS.district),
+        desiredLocalBody: desiredList[0] || '',
+        ...(desiredList.length > 0 ? { desiredLocalBodies: desiredList } : {}),
+        status: 'active',
+        createdDate: /^\d{4}-\d{2}-\d{2}$/.test(req.createdAt)
+          ? req.createdAt
+          : new Date().toISOString().slice(0, 10),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } catch {
+      // Non-fatal background sync
+    }
   }
 }
